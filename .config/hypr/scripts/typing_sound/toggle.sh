@@ -6,7 +6,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 DAEMON="$SCRIPT_DIR/typing_sound.py"
 
 VENV="${HOME}/.local/share/typing-sound/venv"
@@ -56,7 +56,40 @@ is_running() {
 	[[ -d /proc/$pid ]] || return 1
 	current=$(starttime_of "$pid") || return 1
 	[[ $current == "$start" ]] || return 1
-	grep -qaF -- "$DAEMON" "/proc/$pid/cmdline" 2>/dev/null || return 1
+	# Match on the ready-file argument, not the script path: toggle.sh can be
+	# invoked via ~/.config/hypr/... or the real Dot_Files/... path, and the
+	# daemon keeps whichever form started it. The path check used to fail
+	# across those forms and started duplicate daemons.
+	tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null |
+		grep -qxF -- "$READYFILE" || return 1
+	return 0
+}
+
+# PID recorded by the daemon itself; authoritative even if setsid forked.
+ready_pid() {
+	local tag pid
+	[[ -r $READYFILE ]] || return 1
+	read -r tag pid _ <"$READYFILE" || return 1
+	[[ $tag == ready && -n ${pid:-} ]] || return 1
+	printf '%s' "$pid"
+}
+
+# Any process started by this feature (recorded or orphaned).
+stray_pids() {
+	pgrep -f -- "--ready-file $READYFILE" 2>/dev/null || true
+}
+
+# Enforce a single daemon: clean up orphans left by older buggy starts.
+kill_strays() {
+	local pids
+	pids=$(stray_pids)
+	[[ -n $pids ]] || return 0
+	log "Stopping stray daemon(s): $(printf '%s ' $pids)"
+	# shellcheck disable=SC2086
+	kill -TERM $pids 2>/dev/null || true
+	sleep 0.4
+	# shellcheck disable=SC2086
+	kill -KILL $pids 2>/dev/null || true
 	return 0
 }
 
@@ -69,6 +102,7 @@ do_start() {
 	if is_running; then
 		return 0
 	fi
+	kill_strays
 	if [[ ! -x $PYTHON ]]; then
 		log "ERROR: venv missing at $VENV — run setup.sh first."
 		return 1
@@ -82,28 +116,37 @@ do_start() {
 	log "Starting typing sound daemon"
 	setsid nohup "$PYTHON" -B "$DAEMON" --ready-file "$READYFILE" "$PACK" \
 		>>"$LOG" 2>&1 </dev/null 9>&- &
-	local pid=$!
+	local launcher=$!
 
-	local attempt
+	local attempt pid
 	for attempt in $(seq 1 50); do
 		if [[ -f $READYFILE ]]; then
+			pid=$(ready_pid) || pid=""
+			if [[ -z $pid ]]; then
+				log "ERROR: malformed ready file $READYFILE"
+				return 1
+			fi
 			if write_pidfile "$pid"; then
 				log "Started (pid $pid)"
 				return 0
 			fi
-			log "ERROR: could not record pid for $pid"
+			log "ERROR: could not record pid $pid"
 			return 1
 		fi
-		if ! kill -0 "$pid" 2>/dev/null; then
-			log "ERROR: daemon exited during startup; see $LOG"
-			rm -f -- "$PIDFILE" "$READYFILE"
-			return 1
+		if [[ $attempt -ge 5 ]] && ! kill -0 "$launcher" 2>/dev/null; then
+			# setsid may fork, so a dead launcher does not always mean a dead
+			# daemon. Only fail if no daemon with our ready path is alive.
+			if [[ -z $(stray_pids) ]]; then
+				log "ERROR: daemon exited during startup; see $LOG"
+				rm -f -- "$PIDFILE" "$READYFILE"
+				return 1
+			fi
 		fi
 		sleep 0.1
 	done
 
 	log "ERROR: daemon did not become ready within 5s"
-	kill -TERM "$pid" 2>/dev/null || true
+	kill_strays
 	rm -f -- "$PIDFILE" "$READYFILE"
 	return 1
 }
@@ -111,6 +154,7 @@ do_start() {
 do_stop() {
 	if ! is_running; then
 		rm -f -- "$PIDFILE" "$READYFILE"
+		kill_strays
 		return 0
 	fi
 
@@ -132,6 +176,7 @@ do_stop() {
 	fi
 
 	rm -f -- "$PIDFILE" "$READYFILE"
+	kill_strays
 	return 0
 }
 

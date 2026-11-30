@@ -57,12 +57,33 @@ TOUCHPAD_KEYWORDS = (
     "clickpad",
     "magic trackpad",
 )
+# Fn-row/media keys are delivered by firmware hotkey devices, not by the
+# keyboard itself. They are real key presses but expose no letter keys, so
+# match them by name instead of by keyboard capabilities.
+HOTKEY_DEVICE_KEYWORDS = (
+    "asus wmi hotkeys",
+    "asus wireless radio control",
+    "video bus",
+    "intel hid events",
+)
+# Some Fn keys are reported by more than one firmware interface; ignore a
+# repeat of the same keycode from another device within this window.
+DUPLICATE_WINDOW_SECONDS = 0.03
+# Fn+F5 (fan/performance mode) is handled entirely by firmware: it changes the
+# ACPI platform profile and emits no input event. Watch the sysfs attributes so
+# the key still clicks, and report it as KEY_FN_F5 so the pack can map it.
+PLATFORM_PROFILE_FILES = (
+    Path("/sys/firmware/acpi/platform_profile"),
+    Path("/sys/devices/platform/asus-nb-wmi/throttle_thermal_policy"),
+)
+PLATFORM_PROFILE_KEYCODE = getattr(evdev.ecodes, "KEY_FN_F5", 470)
 
 IN_CREATE = 0x00000100
 IN_DELETE = 0x00000200
 IN_MOVED_FROM = 0x00000040
 IN_MOVED_TO = 0x00000080
 IN_ATTRIB = 0x00000004
+IN_MODIFY = 0x00000002
 IN_DELETE_SELF = 0x00000400
 IN_MOVE_SELF = 0x00000800
 IN_IGNORED = 0x00008000
@@ -165,6 +186,71 @@ class DeviceWatcher:
         )
         if watch < 0:
             log(f"[WARN] Lost inotify watch on {self.directory}")
+
+    def close(self) -> None:
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+
+
+class FileChangeWatcher:
+    """inotify watch on sysfs attributes that stand in for a key press.
+
+    Fn+F5 on ASUS laptops cycles the fan profile and writes the ACPI platform
+    profile, but never emits an input event. Watching the attribute lets that
+    key click like the rest of the Fn row. Firmware writes both the ACPI and
+    the legacy ASUS attribute, so callers de-duplicate the resulting click.
+    """
+
+    def __init__(self, paths: tuple[Path, ...]) -> None:
+        libc = _libc()
+        fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        if fd < 0:
+            errno = ctypes.get_errno()
+            raise OSError(errno, f"inotify_init1: {os.strerror(errno)}")
+        self.fd = fd
+        self.paths = paths
+        self.names: dict[int, str] = {}
+        self._arm()
+
+    def _arm(self) -> None:
+        for path in self.paths:
+            if not path.exists():
+                continue
+            watch = _libc().inotify_add_watch(
+                self.fd, os.fsencode(str(path)), IN_MODIFY | IN_ATTRIB
+            )
+            if watch < 0:
+                log(f"[WARN] Cannot watch {path}: {os.strerror(ctypes.get_errno())}")
+                continue
+            self.names[watch] = str(path)
+
+    def fileno(self) -> int:
+        return self.fd
+
+    def drain(self) -> bool:
+        """Consume pending events; True if a watched file changed."""
+        changed = False
+        while True:
+            try:
+                chunk = os.read(self.fd, 65536)
+            except BlockingIOError:
+                return changed
+            except OSError:
+                return changed
+            if not chunk:
+                return changed
+            offset = 0
+            while offset + INOTIFY_EVENT.size <= len(chunk):
+                wd, mask, _cookie, name_len = INOTIFY_EVENT.unpack_from(chunk, offset)
+                offset += INOTIFY_EVENT.size + name_len
+                if mask & IN_IGNORED:
+                    path = self.names.pop(wd, None)
+                    if path is not None:
+                        log(f"[WARN] Lost watch on {path}")
+                elif mask & (IN_MODIFY | IN_ATTRIB):
+                    changed = True
 
     def close(self) -> None:
         try:
@@ -292,6 +378,12 @@ def is_keyboard(caps: dict[int, list[int]], name: str) -> bool:
     return letter_count >= 8 and evdev.ecodes.KEY_SPACE in keys
 
 
+def is_hotkey_device(name: str) -> bool:
+    """True for firmware hotkey interfaces (Fn row, media keys)."""
+    lower_name = name.casefold()
+    return any(keyword in lower_name for keyword in HOTKEY_DEVICE_KEYWORDS)
+
+
 def write_ready(ready_file: str) -> None:
     if not ready_file:
         return
@@ -340,11 +432,12 @@ def scan_devices(devices: dict[str, evdev.InputDevice]) -> None:
             dev = evdev.InputDevice(path, readonly=True)
             caps = dev.capabilities(absinfo=False)
             name = dev.name or "<unnamed>"
-            if EV_KEY not in caps or not is_keyboard(caps, name):
+            keyboard = is_keyboard(caps, name)
+            if EV_KEY not in caps or not (keyboard or is_hotkey_device(name)):
                 dev.close()
                 continue
             devices[path] = dev
-            log(f"[+] Connected: {name} ({path})")
+            log(f"[+] Connected: {name} ({path}, {'keyboard' if keyboard else 'hotkeys'})")
             dev = None
         except OSError:
             continue
@@ -365,13 +458,26 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
     devices: dict[str, evdev.InputDevice] = {}
     ready_written = False
     warned_empty = False
+    last_played: dict[int, float] = {}
 
     def mark_ready() -> None:
         nonlocal ready_written
         if devices and not ready_written:
             write_ready(ready_file)
             ready_written = True
-            log(f"[CORE] Monitoring {len(devices)} keyboard device(s)")
+            log(f"[CORE] Monitoring {len(devices)} key device(s)")
+
+    def play_if_new(code: int) -> None:
+        """Play a keycode unless the same one just played.
+
+        Firmware often reports one physical press through several interfaces;
+        the duplicate window keeps that to a single click.
+        """
+        now = time.monotonic()
+        last = last_played.get(code)
+        if last is None or now - last >= DUPLICATE_WINDOW_SECONDS:
+            last_played[code] = now
+            playback.play(code)
 
     watcher: DeviceWatcher | None
     try:
@@ -383,6 +489,19 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
             f"[WARN] inotify unavailable ({exc}); "
             f"falling back to {RESCAN_SECONDS:.0f}s polling"
         )
+
+    profile_watcher: FileChangeWatcher | None
+    try:
+        profile_watcher = FileChangeWatcher(PLATFORM_PROFILE_FILES)
+    except OSError as exc:
+        profile_watcher = None
+        log(f"[WARN] Cannot watch platform profile: {exc}")
+    else:
+        if profile_watcher.names:
+            log("[CORE] Watching ACPI platform profile for Fn+F5")
+        else:
+            profile_watcher.close()
+            profile_watcher = None
 
     next_scan: float | None = None
 
@@ -405,6 +524,8 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
             timeout = SIGNAL_POLL_SECONDS
             if watcher is not None:
                 watch_fds.append(watcher.fileno())
+            if profile_watcher is not None:
+                watch_fds.append(profile_watcher.fileno())
             if next_scan is not None:
                 timeout = min(timeout, max(0.0, next_scan - time.monotonic()))
 
@@ -421,6 +542,10 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                 # The scan may have added or closed devices.
                 fds = {dev.fileno(): path for path, dev in devices.items()}
 
+            if profile_watcher is not None and profile_watcher.fileno() in readable:
+                if profile_watcher.drain():
+                    play_if_new(PLATFORM_PROFILE_KEYCODE)
+
             for fd in readable:
                 path = fds.get(fd)
                 if path is None:
@@ -434,18 +559,20 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                         if event is None:
                             break
                         if event.type == EV_KEY and event.value == 1:
-                            playback.play(event.code)
+                            play_if_new(event.code)
                 except OSError:
                     close_device(devices, path)
 
             if devices:
                 warned_empty = False
             elif _running and not warned_empty:
-                log("[WARN] No keyboard devices currently attached")
+                log("[WARN] No key devices currently attached")
                 warned_empty = True
     finally:
         if watcher is not None:
             watcher.close()
+        if profile_watcher is not None:
+            profile_watcher.close()
         for path in list(devices):
             close_device(devices, path)
         remove_ready(ready_file)

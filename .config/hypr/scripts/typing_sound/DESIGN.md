@@ -6,7 +6,7 @@
 - Toggle it on/off with `SUPER + U`.
 - Enable automatically at Hyprland login; the keybind stops/starts it during the session.
 - Download Dusky's WayClick soundpack collection and use its default pack.
-- Play sounds for physical keyboard presses only; touchpads, touchscreens and mice stay silent.
+- Play sounds for physical keyboard and firmware-hotkey presses only; touchpads, touchscreens and mice stay silent.
 - Non-goals: no Dusky TUI, no Dusky Center integration, no keypress logging/analytics, no OSD key display.
 
 ## Assumptions
@@ -28,7 +28,7 @@
 | 2 | Toggle with `SUPER + U` | `SUPER + SHIFT + U`; another combo | Matches Dusky and is unused in the current config. |
 | 3 | Start automatically at login | Off until toggled; remember last state | User explicitly chose automatic start. |
 | 4 | Download Dusky soundpacks | Generate clicks; user-provided files | User chose the Dusky sound. |
-| 5 | Keyboard-only device filtering | All EV_KEY events; configurable allow/deny | Avoids phantom touchpad/touchscreen sounds. |
+| 5 | Keyboard + firmware-hotkey device filtering | All EV_KEY events; configurable allow/deny | Avoids phantom touchpad/touchscreen sounds while still clicking the Fn row. |
 | 6 | Python venv + `pygame-ce` + `evdev` | System packages; `pw-play` per key; other audio libs | Isolated, reproducible, low-latency, no packaging conflicts. |
 | 7 | `pygame-ce` mixer at 48 kHz / 128 samples / 16 channels, with 256/512 fallback | Single fixed buffer | Low latency by default without crackle on weaker audio setups. |
 | 8 | Autostart via `autostart.lua`, stop via `hyprland.shutdown` | systemd user unit; login hook | Keeps the feature inside the existing dotfiles/Hyprland workflow. |
@@ -36,6 +36,7 @@
 | 10 | Sound packs live in `~/.config/typing-sound/<pack>/` | `~/.config/wayclick/`; `~/.local/share/` | Clear ownership and WayClick-compatible `config.json` layout. |
 | 11 | No desktop notifications by default | Notify on every toggle | Keeps toggling quiet; log + `status` provide troubleshooting. |
 | 12 | Play only on `EV_KEY` value `1` | Also play on release/autorepeat | Prevents doubled sounds and machine-gun effects while holding keys. |
+| 13 | Detect Fn+F5 via inotify on the ACPI platform profile | Ignore it; poll sysfs; require `asusd` | The key emits no input event, so sysfs is the only signal. inotify is immediate, needs no daemon and no extra dependency. |
 
 ## Final design
 
@@ -115,7 +116,20 @@ Device filter:
 - Must have keyboard-like coverage of standard keycodes.
 - Skip devices exposing `ABS_MT_POSITION_X` or `BTN_TOOL_FINGER`.
 - Skip device names containing `touchpad`, `trackpad`, `glidepoint`, `clickpad`.
+- Also accept firmware hotkey devices by name (`Asus WMI hotkeys`, `Asus Wireless Radio Control`, `Video Bus`, `Intel HID events`); they expose real Fn-row keycodes but no letters.
+- De-duplicate the same keycode from multiple devices within 0.03 s, because firmware often reports one physical press through several interfaces.
 - Watch `/dev/input` with inotify for hotplug; fall back to a 1 s poll only if inotify is unavailable.
+
+Fn+F5 design note: on this ASUS TUF the fan/performance key is handled
+entirely by firmware. It writes `/sys/firmware/acpi/platform_profile` (and the
+legacy `throttle_thermal_policy`) and emits no input event, so no `/dev/input`
+reader can see it. The daemon adds an inotify watch on those two attributes and
+plays the synthetic keycode `470` (`KEY_FN_F5`) on a change. Firmware writes
+both attributes in the same millisecond, so the normal 0.03 s de-dupe collapses
+them into one click. Verified: one press → one `IN_MODIFY` pair → one
+`Played keycode 470`. Caveat: any other writer of `platform_profile`
+(`power-profiles-daemon`, a manual `powerprofilesctl set`) also produces a
+click, because the kernel exposes no way to tell who wrote it.
 
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
