@@ -15,11 +15,14 @@ Layout of the sound pack (WayClick-compatible):
 from __future__ import annotations
 
 import argparse
+import ctypes
+import ctypes.util
 import json
 import os
 import random
 import select
 import signal
+import struct
 import sys
 import time
 from pathlib import Path
@@ -39,7 +42,13 @@ BTN_TOOL_FINGER = 0x145
 DEFAULT_PACK = Path("~/.config/typing-sound/audio_pack_1")
 SAMPLE_RATE = 48000
 MIX_CHANNELS = 16
+# Fallback hotplug poll, only used when inotify is unavailable.
 RESCAN_SECONDS = 1.0
+# Follow-up scan after a hotplug event, so a device that is still being
+# initialised by udev is picked up as soon as it is readable.
+DEBOUNCE_SECONDS = 0.25
+# Upper bound on select() so signals are noticed promptly when idle.
+SIGNAL_POLL_SECONDS = 1.0
 BUFFER_CANDIDATES = (128, 256, 512)
 TOUCHPAD_KEYWORDS = (
     "touchpad",
@@ -48,6 +57,25 @@ TOUCHPAD_KEYWORDS = (
     "clickpad",
     "magic trackpad",
 )
+
+IN_CREATE = 0x00000100
+IN_DELETE = 0x00000200
+IN_MOVED_FROM = 0x00000040
+IN_MOVED_TO = 0x00000080
+IN_ATTRIB = 0x00000004
+IN_DELETE_SELF = 0x00000400
+IN_MOVE_SELF = 0x00000800
+IN_IGNORED = 0x00008000
+INOTIFY_MASK = (
+    IN_CREATE
+    | IN_DELETE
+    | IN_MOVED_FROM
+    | IN_MOVED_TO
+    | IN_ATTRIB
+    | IN_DELETE_SELF
+    | IN_MOVE_SELF
+)
+INOTIFY_EVENT = struct.Struct("iIII")  # wd, mask, cookie, name_len
 
 LETTER_CODES = tuple(
     getattr(evdev.ecodes, f"KEY_{letter}") for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -63,6 +91,86 @@ def log(message: str) -> None:
 def _handle_signal(_signum: int, _frame: object) -> None:
     global _running
     _running = False
+
+
+_LIBC: ctypes.CDLL | None = None
+
+
+def _libc() -> ctypes.CDLL:
+    """Load libc once with the inotify prototypes we need."""
+    global _LIBC
+    if _LIBC is None:
+        libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
+        libc.inotify_init1.argtypes = (ctypes.c_int,)
+        libc.inotify_init1.restype = ctypes.c_int
+        libc.inotify_add_watch.argtypes = (
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint32,
+        )
+        libc.inotify_add_watch.restype = ctypes.c_int
+        _LIBC = libc
+    return _LIBC
+
+
+class DeviceWatcher:
+    """inotify watch on /dev/input for keyboard hotplug.
+
+    Polling /dev/input every second meant opening every input device to read
+    its capabilities, which blocked the event loop for ~100 ms per scan. A
+    keystroke arriving during a scan was heard late. Watching the directory
+    instead keeps the loop free and reacts to a plug/unplug immediately.
+    """
+
+    def __init__(self, directory: str = "/dev/input") -> None:
+        libc = _libc()
+        fd = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        if fd < 0:
+            errno = ctypes.get_errno()
+            raise OSError(errno, f"inotify_init1: {os.strerror(errno)}")
+        watch = libc.inotify_add_watch(fd, os.fsencode(directory), INOTIFY_MASK)
+        if watch < 0:
+            errno = ctypes.get_errno()
+            os.close(fd)
+            raise OSError(
+                errno, f"inotify_add_watch({directory}): {os.strerror(errno)}"
+            )
+        self.fd = fd
+        self.directory = directory
+
+    def fileno(self) -> int:
+        return self.fd
+
+    def drain(self) -> None:
+        """Consume pending events without blocking."""
+        while True:
+            try:
+                chunk = os.read(self.fd, 65536)
+            except BlockingIOError:
+                return
+            except OSError:
+                return
+            if not chunk:
+                return
+            offset = 0
+            while offset + INOTIFY_EVENT.size <= len(chunk):
+                _wd, mask, _cookie, name_len = INOTIFY_EVENT.unpack_from(chunk, offset)
+                offset += INOTIFY_EVENT.size + name_len
+                if mask & IN_IGNORED:
+                    self._rearm()
+
+    def _rearm(self) -> None:
+        watch = _libc().inotify_add_watch(
+            self.fd, os.fsencode(self.directory), INOTIFY_MASK
+        )
+        if watch < 0:
+            log(f"[WARN] Lost inotify watch on {self.directory}")
+
+    def close(self) -> None:
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
 
 
 class Playback:
@@ -256,29 +364,62 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
 
     devices: dict[str, evdev.InputDevice] = {}
     ready_written = False
-    next_scan = 0.0
+    warned_empty = False
+
+    def mark_ready() -> None:
+        nonlocal ready_written
+        if devices and not ready_written:
+            write_ready(ready_file)
+            ready_written = True
+            log(f"[CORE] Monitoring {len(devices)} keyboard device(s)")
+
+    watcher: DeviceWatcher | None
+    try:
+        watcher = DeviceWatcher("/dev/input")
+        log("[CORE] Watching /dev/input for hotplug (inotify)")
+    except OSError as exc:
+        watcher = None
+        log(
+            f"[WARN] inotify unavailable ({exc}); "
+            f"falling back to {RESCAN_SECONDS:.0f}s polling"
+        )
+
+    next_scan: float | None = None
 
     try:
-        while _running:
-            now = time.monotonic()
-            if now >= next_scan:
-                scan_devices(devices)
-                next_scan = now + RESCAN_SECONDS
-                if devices and not ready_written:
-                    write_ready(ready_file)
-                    ready_written = True
-                    log(f"[CORE] Monitoring {len(devices)} keyboard device(s)")
+        scan_devices(devices)
+        mark_ready()
+        if watcher is None:
+            next_scan = time.monotonic() + RESCAN_SECONDS
 
-            if not devices:
-                time.sleep(min(RESCAN_SECONDS, max(0.0, next_scan - time.monotonic())))
-                continue
+        while _running:
+            if next_scan is not None and time.monotonic() >= next_scan:
+                scan_devices(devices)
+                mark_ready()
+                next_scan = (
+                    time.monotonic() + RESCAN_SECONDS if watcher is None else None
+                )
 
             fds = {dev.fileno(): path for path, dev in devices.items()}
-            timeout = max(0.0, next_scan - time.monotonic())
+            watch_fds = list(fds)
+            timeout = SIGNAL_POLL_SECONDS
+            if watcher is not None:
+                watch_fds.append(watcher.fileno())
+            if next_scan is not None:
+                timeout = min(timeout, max(0.0, next_scan - time.monotonic()))
+
             try:
-                readable, _, _ = select.select(list(fds), [], [], timeout)
+                readable, _, _ = select.select(watch_fds, [], [], timeout)
             except (OSError, ValueError):
                 readable = []
+
+            if watcher is not None and watcher.fileno() in readable:
+                watcher.drain()
+                scan_devices(devices)
+                mark_ready()
+                next_scan = time.monotonic() + DEBOUNCE_SECONDS
+                # The scan may have added or closed devices.
+                fds = {dev.fileno(): path for path, dev in devices.items()}
 
             for fd in readable:
                 path = fds.get(fd)
@@ -297,9 +438,14 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                 except OSError:
                     close_device(devices, path)
 
-            if not devices and _running:
+            if devices:
+                warned_empty = False
+            elif _running and not warned_empty:
                 log("[WARN] No keyboard devices currently attached")
+                warned_empty = True
     finally:
+        if watcher is not None:
+            watcher.close()
         for path in list(devices):
             close_device(devices, path)
         remove_ready(ready_file)

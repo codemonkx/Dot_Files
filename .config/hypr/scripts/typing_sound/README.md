@@ -73,7 +73,8 @@ Edit `typing_sound.py`:
 - `SAMPLE_RATE` (default 48000)
 - `MIX_CHANNELS` (default 16)
 - `BUFFER_CANDIDATES` (default 128 → 256 → 512 fallback)
-- `RESCAN_SECONDS` (default 1.0 s hotplug poll)
+- `DEBOUNCE_SECONDS` (default 0.25 s follow-up scan after a hotplug event)
+- `RESCAN_SECONDS` (1.0 s poll, only used if inotify is unavailable)
 - `TOUCHPAD_KEYWORDS` (name filter)
 
 Run the daemon manually with `--debug` to print played keycodes:
@@ -91,7 +92,7 @@ Run the daemon manually with `--debug` to print played keycodes:
 | No sound | `toggle.sh status`, then `tail -n 40 ~/.local/state/typing-sound.log` |
 | Permission denied | `id -nG \| tr ' ' '\n' \| grep input` |
 | Crackles / pops | Raise `BUFFER_CANDIDATES` order or run at a higher buffer |
-| No sound after replug | Wait ~1 s for the hotplug rescan, or `toggle.sh restart` |
+| No sound after replug | Hotplug is detected in ~0.1 s; if it stays silent, `toggle.sh restart` and check the log |
 | Touchpad clicks audible | Add its name keyword to `TOUCHPAD_KEYWORDS` |
 | Wrong pack loaded | Ensure `~/.config/typing-sound/audio_pack_1/config.json` exists |
 
