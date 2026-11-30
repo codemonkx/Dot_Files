@@ -93,6 +93,8 @@ Edit `typing_sound.py`:
 - `COMBO_SYNTHETIC_KEYCODES` (chord codes suppressed after a trigger)
 - `COMBO_SUPPRESS_SECONDS` (suppression window, default 0.05 s)
 - `CHORD_MODIFIER_KEYCODES` / `CHORD_KEY_KEYCODES` (modifier+key pairs the firmware fakes, e.g. Meta+P for Fn+F9)
+- `CHORD_FIRST_KEY_SUPPRESS_SECONDS` (first P of the chord is covered by the Meta click)
+- `CHORD_KEY_QUIET_SECONDS` (gap that separates a new F9 tap from one tap's double pulse)
 - `PLATFORM_PROFILE_FILES` (sysfs attributes that signal Fn+F5)
 - `PLATFORM_PROFILE_KEYCODE` (synthetic keycode for Fn+F5, default 470)
 

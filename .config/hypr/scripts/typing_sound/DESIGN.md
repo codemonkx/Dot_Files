@@ -139,15 +139,21 @@ timestamp, and for 0.05 s after a `COMBO_TRIGGER_KEYCODES` event ignores the
 `COMBO_SYNTHETIC_KEYCODES`. Verified with injected uinput devices: the burst
 produces one `Played keycode 530`, while a real Ctrl and A still play 29 and 30.
 
-Fn+F9 design note: the firmware emulates the Windows Win+P display switch as
-`Meta` down, then `P`, repeating P while the key is held. Captured as one Meta
-plus 2–4 P presses. The daemon tracks the modifier: while a
-`CHORD_MODIFIER_KEYCODES` key is held, `CHORD_KEY_KEYCODES` presses are skipped.
-The Meta press itself still clicks, so the whole combo is one click. Verified:
-the synthetic burst plays only 125, while a real P alone plays 25 and a real
-Meta+U plays 125 and 22. Trade-off: a genuine Super+P press also plays one click
-instead of two, because the kernel makes it indistinguishable from the firmware
-chord.
+Fn+F9 design note: the firmware emulates the Windows Win+P display switch. While
+Fn is held it sends `Meta` down **once**, then each F9 tap sends only `P` (often
+as a double pulse within one tap); `Meta` is released only when Fn is released.
+A first version skipped every `P` while Meta was held, so the first tap clicked
+but later taps while Fn stayed down were silent.
+
+The daemon now clicks once for the Meta press and once per separate `P` tap:
+the first `P` of the chord (within `CHORD_FIRST_KEY_SUPPRESS_SECONDS`) is covered
+by the Meta click, later `P` presses need a quiet gap of
+`CHORD_KEY_QUIET_SECONDS` since the previous release (which collapses the double
+pulse of a single tap), and `value=2` autorepeat never clicks. Captured sequence
+(hold Fn, tap F9, wait 2 s, tap F9 again, release Fn): one Meta-down, P at +2 ms,
+P at +1.3 s, two P pulses at +7 s, Meta-up at +11 s. Verified with injected
+uinput: two taps play 125 then 25, a double-pulse tap plays one 25, and holding
+Fn+F9 plays only 125. Real Ctrl/A/Meta+U/P still play 29/30/125+22/25.
 
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
