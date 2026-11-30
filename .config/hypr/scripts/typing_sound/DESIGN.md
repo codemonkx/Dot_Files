@@ -131,6 +131,14 @@ them into one click. Verified: one press → one `IN_MODIFY` pair → one
 (`power-profiles-daemon`, a manual `powerprofilesctl set`) also produces a
 click, because the kernel exposes no way to tell who wrote it.
 
+Fn+F10 design note: one physical press emits `KEY_TOUCHPAD_TOGGLE` (530) from
+`Asus WMI hotkeys` and, ~5 ms later, a synthetic `Ctrl+Meta+F24` chord (29, 125,
+194) from the keyboard. Four plays of the same sample overlap into a thicker,
+louder click. The loop buffers each select() batch, sorts it by kernel
+timestamp, and for 0.05 s after a `COMBO_TRIGGER_KEYCODES` event ignores the
+`COMBO_SYNTHETIC_KEYCODES`. Verified with injected uinput devices: the burst
+produces one `Played keycode 530`, while a real Ctrl and A still play 29 and 30.
+
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
 keystrokes typed at that moment (measured p99 ≈ 80 ms). inotify removes the

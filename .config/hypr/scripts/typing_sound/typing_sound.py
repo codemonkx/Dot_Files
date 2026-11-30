@@ -69,6 +69,14 @@ HOTKEY_DEVICE_KEYWORDS = (
 # Some Fn keys are reported by more than one firmware interface; ignore a
 # repeat of the same keycode from another device within this window.
 DUPLICATE_WINDOW_SECONDS = 0.03
+# Fn+F10 (touchpad toggle) is one physical press, but besides
+# KEY_TOUCHPAD_TOGGLE the firmware also sends a synthetic Ctrl+Meta+F24 chord
+# from the keyboard. Without this, one press plays four overlapping clicks.
+COMBO_TRIGGER_KEYCODES = frozenset({evdev.ecodes.KEY_TOUCHPAD_TOGGLE})
+COMBO_SYNTHETIC_KEYCODES = frozenset(
+    (evdev.ecodes.KEY_LEFTCTRL, evdev.ecodes.KEY_LEFTMETA, evdev.ecodes.KEY_F24)
+)
+COMBO_SUPPRESS_SECONDS = 0.05
 # Fn+F5 (fan/performance mode) is handled entirely by firmware: it changes the
 # ACPI platform profile and emits no input event. Watch the sysfs attributes so
 # the key still clicks, and report it as KEY_FN_F5 so the pack can map it.
@@ -504,6 +512,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
             profile_watcher = None
 
     next_scan: float | None = None
+    combo_suppress_until = 0.0
 
     try:
         scan_devices(devices)
@@ -546,6 +555,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                 if profile_watcher.drain():
                     play_if_new(PLATFORM_PROFILE_KEYCODE)
 
+            batch: list[tuple[float, int]] = []
             for fd in readable:
                 path = fds.get(fd)
                 if path is None:
@@ -559,9 +569,21 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                         if event is None:
                             break
                         if event.type == EV_KEY and event.value == 1:
-                            play_if_new(event.code)
+                            batch.append((event.timestamp(), event.code))
                 except OSError:
                     close_device(devices, path)
+
+            # Play in kernel timestamp order, so a hotkey trigger is seen before
+            # the synthetic chord the firmware emits a few milliseconds later.
+            for _stamp, code in sorted(batch):
+                now = time.monotonic()
+                if code in COMBO_TRIGGER_KEYCODES:
+                    combo_suppress_until = now + COMBO_SUPPRESS_SECONDS
+                    play_if_new(code)
+                elif now < combo_suppress_until and code in COMBO_SYNTHETIC_KEYCODES:
+                    continue
+                else:
+                    play_if_new(code)
 
             if devices:
                 warned_empty = False
