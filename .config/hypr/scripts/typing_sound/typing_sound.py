@@ -79,15 +79,13 @@ COMBO_SYNTHETIC_KEYCODES = frozenset(
 )
 COMBO_SUPPRESS_SECONDS = 0.05
 # Fn+F9 emulates the Windows Win+P display switch. While Fn is held the
-# firmware presses Meta once, then each F9 tap sends P (and repeats P, or emits
-# value=2, while F9 is held). Click once for the Meta press and once per separate
-# P tap, so tapping F9 again while Fn is held still clicks. The first P of the
-# chord is covered by the Meta click, and the short second pulse some firmware
-# emits for a single tap is collapsed.
+# firmware presses Meta once, then every F9 tap sends only P (and value=2
+# autorepeat while F9 itself is held). Unlike every other Fn key, this is not a
+# single keycode, so it needs the chord handled explicitly: click for the Meta
+# press, skip exactly the first P (which belongs to that same press), then click
+# every later P. No timing gap is involved, so fast repeated taps still click.
 CHORD_MODIFIER_KEYCODES = frozenset({evdev.ecodes.KEY_LEFTMETA})
 CHORD_KEY_KEYCODES = frozenset({evdev.ecodes.KEY_P})
-CHORD_FIRST_KEY_SUPPRESS_SECONDS = 0.10
-CHORD_KEY_QUIET_SECONDS = 0.30
 # Fn+F5 (fan/performance mode) is handled entirely by firmware: it changes the
 # ACPI platform profile and emits no input event. Watch the sysfs attributes so
 # the key still clicks, and report it as KEY_FN_F5 so the pack can map it.
@@ -552,8 +550,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
     next_scan: float | None = None
     combo_suppress_until = 0.0
     chord_modifier: int | None = None
-    chord_suppress_until = 0.0
-    chord_last_key_release = 0.0
+    chord_skip_first_key = False
 
     try:
         scan_devices(devices)
@@ -620,8 +617,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                 if value == 0:
                     if code == chord_modifier:
                         chord_modifier = None
-                    elif chord_modifier is not None and code in CHORD_KEY_KEYCODES:
-                        chord_last_key_release = time.monotonic()
+                        chord_skip_first_key = False
                     continue
                 if value != 1:
                     # value=2 is kernel autorepeat. Holding a key clicks once.
@@ -634,18 +630,16 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                     continue
                 elif chord_modifier is not None and code in CHORD_KEY_KEYCODES:
                     # The first P belongs to the press that already clicked for
-                    # Meta. A later P is a new tap of F9 while Fn is still held,
-                    # so it clicks; pulses within one tap are collapsed.
-                    if now < chord_suppress_until:
-                        continue
-                    if now - chord_last_key_release < CHORD_KEY_QUIET_SECONDS:
+                    # Meta. Every later P is another F9 tap while Fn is held, so
+                    # it clicks immediately; no gap is required.
+                    if chord_skip_first_key:
+                        chord_skip_first_key = False
                         continue
                     play_if_new(code)
                 else:
-                    if code in CHORD_MODIFIER_KEYCODES:
+                    if code in CHORD_MODIFIER_KEYCODES and chord_modifier is None:
                         chord_modifier = code
-                        chord_suppress_until = now + CHORD_FIRST_KEY_SUPPRESS_SECONDS
-                        chord_last_key_release = now
+                        chord_skip_first_key = True
                     play_if_new(code)
 
             if devices:

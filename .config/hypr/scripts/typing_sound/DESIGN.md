@@ -139,21 +139,20 @@ timestamp, and for 0.05 s after a `COMBO_TRIGGER_KEYCODES` event ignores the
 `COMBO_SYNTHETIC_KEYCODES`. Verified with injected uinput devices: the burst
 produces one `Played keycode 530`, while a real Ctrl and A still play 29 and 30.
 
-Fn+F9 design note: the firmware emulates the Windows Win+P display switch. While
-Fn is held it sends `Meta` down **once**, then each F9 tap sends only `P` (often
-as a double pulse within one tap); `Meta` is released only when Fn is released.
-A first version skipped every `P` while Meta was held, so the first tap clicked
-but later taps while Fn stayed down were silent.
+Fn+F9 design note: unlike every other Fn key, this one is not a single keycode.
+The firmware emulates the Windows Win+P display switch: while Fn is held it sends
+`Meta` down **once**, every F9 tap sends only `P`, and `Meta` is released only
+when Fn is released. A held F9 adds `value=2` autorepeat events.
 
-The daemon now clicks once for the Meta press and once per separate `P` tap:
-the first `P` of the chord (within `CHORD_FIRST_KEY_SUPPRESS_SECONDS`) is covered
-by the Meta click, later `P` presses need a quiet gap of
-`CHORD_KEY_QUIET_SECONDS` since the previous release (which collapses the double
-pulse of a single tap), and `value=2` autorepeat never clicks. Captured sequence
-(hold Fn, tap F9, wait 2 s, tap F9 again, release Fn): one Meta-down, P at +2 ms,
-P at +1.3 s, two P pulses at +7 s, Meta-up at +11 s. Verified with injected
-uinput: two taps play 125 then 25, a double-pulse tap plays one 25, and holding
-Fn+F9 plays only 125. Real Ctrl/A/Meta+U/P still play 29/30/125+22/25.
+Earlier versions tried to infer taps from timing. Skipping every `P` while Meta
+was held made later taps silent; requiring a quiet gap between `P` presses fixed
+slow taps but muted fast ones, which is not how other keys behave. The daemon no
+longer uses timing: it clicks for the Meta press, skips exactly the first `P`
+(which belongs to that same press), and clicks every later `P` immediately.
+`value=2` autorepeat still never clicks, and the normal 30 ms de-dupe still
+merges the same event seen on two devices. Verified with injected uinput: Meta
+plus eleven P taps (5 at 120 ms and 6 at 60 ms spacing) play 125 + 11×25, and
+holding Fn+F9 plays only 125. Real Ctrl/A/Meta+U/P still play 29/30/125+22/25.
 
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
