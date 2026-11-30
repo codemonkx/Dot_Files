@@ -18,6 +18,9 @@ hl.bind(
 	)
 )
 
+-- # Toggle Typing Sound
+hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh toggle"))
+
 -- ## Window Management
 
 -- # Close Active Window

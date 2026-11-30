@@ -1,0 +1,158 @@
+# Typing Sound — Design
+
+## Understanding summary
+
+- Build a local typing-sound feature for the user's CachyOS + Hyprland setup.
+- Toggle it on/off with `SUPER + U`.
+- Enable automatically at Hyprland login; the keybind stops/starts it during the session.
+- Download Dusky's WayClick soundpack collection and use its default pack.
+- Play sounds for physical keyboard presses only; touchpads, touchscreens and mice stay silent.
+- Non-goals: no Dusky TUI, no Dusky Center integration, no keypress logging/analytics, no OSD key display.
+
+## Assumptions
+
+- Target is a single-user, single-machine desktop with one or more keyboards.
+- Low latency matters: target roughly 3–10 ms keypress-to-sound.
+- Idle CPU should stay minimal; no per-key subprocesses and no per-key disk I/O.
+- `pygame-ce` and `evdev` are acceptable dependencies.
+- The user already belongs to the `input` group.
+- No network access is required at runtime after the soundpack download.
+- Keycodes are processed in memory only; nothing is persisted or transmitted.
+- Python 3.14 is the target interpreter (no Python 3.15 `lazy import` syntax).
+
+## Decision log
+
+| # | Decision | Alternatives considered | Why |
+|---|---|---|---|
+| 1 | Compact Python daemon adapted from WayClick | Full WayClick port; `keyd` + `pw-play` | Small surface area, proven audio path, no root service, low latency. |
+| 2 | Toggle with `SUPER + U` | `SUPER + SHIFT + U`; another combo | Matches Dusky and is unused in the current config. |
+| 3 | Start automatically at login | Off until toggled; remember last state | User explicitly chose automatic start. |
+| 4 | Download Dusky soundpacks | Generate clicks; user-provided files | User chose the Dusky sound. |
+| 5 | Keyboard-only device filtering | All EV_KEY events; configurable allow/deny | Avoids phantom touchpad/touchscreen sounds. |
+| 6 | Python venv + `pygame-ce` + `evdev` | System packages; `pw-play` per key; other audio libs | Isolated, reproducible, low-latency, no packaging conflicts. |
+| 7 | `pygame-ce` mixer at 48 kHz / 128 samples / 16 channels, with 256/512 fallback | Single fixed buffer | Low latency by default without crackle on weaker audio setups. |
+| 8 | Autostart via `autostart.lua`, stop via `hyprland.shutdown` | systemd user unit; login hook | Keeps the feature inside the existing dotfiles/Hyprland workflow. |
+| 9 | Scripts live in `.config/hypr/scripts/typing_sound/` | `user_scripts/`; system-wide location | Fits the user's existing script layout and stays versioned. |
+| 10 | Sound packs live in `~/.config/typing-sound/<pack>/` | `~/.config/wayclick/`; `~/.local/share/` | Clear ownership and WayClick-compatible `config.json` layout. |
+| 11 | No desktop notifications by default | Notify on every toggle | Keeps toggling quiet; log + `status` provide troubleshooting. |
+| 12 | Play only on `EV_KEY` value `1` | Also play on release/autorepeat | Prevents doubled sounds and machine-gun effects while holding keys. |
+
+## Final design
+
+### Layout
+
+```
+~/.config/hypr/scripts/typing_sound/
+├── typing_sound.py   # long-running daemon
+├── toggle.sh         # start/stop/toggle/status/restart
+├── setup.sh          # venv + dependencies + soundpack download
+├── DESIGN.md         # this document
+└── README.md         # usage and troubleshooting (implementation phase)
+```
+
+Runtime paths:
+
+- venv: `~/.local/share/typing-sound/venv`
+- sound pack: `~/.config/typing-sound/audio_pack_1/`
+- PID/lock: `$XDG_RUNTIME_DIR/typing-sound.pid`, `$XDG_RUNTIME_DIR/typing-sound.lock`
+- ready flag: `$XDG_RUNTIME_DIR/typing-sound.ready`
+- log: `~/.local/state/typing-sound.log`
+
+### Integration
+
+In `.config/hypr/autostart.lua`:
+
+```lua
+hl.on("hyprland.start", function()
+    -- existing entries...
+    hl.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh start")
+end)
+
+hl.on("hyprland.shutdown", function()
+    hl.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh stop")
+end)
+```
+
+In `.config/hypr/keybinds.lua`:
+
+```lua
+hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh toggle"))
+```
+
+### Lifecycle
+
+`toggle.sh` subcommands:
+
+- `start` — start if stopped.
+- `stop` — stop if running.
+- `toggle` — no-argument behavior used by the keybind.
+- `status` — exit 0 when running, 1 when stopped.
+- `restart` — stop then start.
+
+Start/stop rules:
+
+1. Acquire a `flock` to serialize rapid toggles.
+2. Validate a running PID with `/proc/<pid>/stat` start time and the daemon path in `/proc/<pid>/cmdline`.
+3. Stop with `SIGTERM`, wait up to ~3 s, then `SIGKILL`.
+4. Start the venv Python detached with `setsid`/`nohup`; redirect output to the log.
+5. Wait up to ~5 s for the ready flag written after mixer init and first device scan.
+6. Report failure in the log and return non-zero; the next toggle retries.
+7. On `hyprland.shutdown`, stop the daemon.
+
+### Daemon
+
+Startup:
+
+1. Load and validate `config.json` (`mappings`, `defaults`).
+2. Preload referenced WAV files.
+3. Build a dense keycode→sound table plus a sparse fallback.
+4. Initialize `pygame-ce` mixer: 48 kHz, stereo, 128-sample buffer, 16 channels; retry 256/512 on failure.
+5. Scan `/dev/input` and open eligible devices read-only.
+
+Device filter:
+
+- Must expose `EV_KEY`.
+- Must have keyboard-like coverage of standard keycodes.
+- Skip devices exposing `ABS_MT_POSITION_X` or `BTN_TOOL_FINGER`.
+- Skip device names containing `touchpad`, `trackpad`, `glidepoint`, `clickpad`.
+- Rescan every second for hotplugged keyboards.
+
+Event handling:
+
+- Play only `EV_KEY` with `value == 1`.
+- Ignore release and autorepeat.
+- Use a random `defaults` sound for unmapped keycodes.
+- No key logging; optional `--debug` prints keycodes only when explicitly requested.
+
+### Sound pack
+
+- `setup.sh` downloads `https://github.com/dusklinux/wayclick_soundpacks/archive/refs/heads/main.zip`.
+- Extracts the default `audio_pack_1` into `~/.config/typing-sound/audio_pack_1/`.
+- Keeps the WayClick `config.json` + WAV layout, so other packs can be swapped in.
+- Download failure preserves any existing pack and exits non-zero.
+
+### Failure handling
+
+- Missing venv/pack: log “run setup first”; toggle retries later.
+- No eligible keyboard: daemon exits with a clear log line.
+- Audio init failure: daemon exits with the mixer error; no silent failure.
+- Missing `input` group: explicit permission message.
+- Stale/recycled PID: treated as stopped; never kills an unrelated process.
+- Partial download: cleaned up; previous pack left intact.
+
+### Testing
+
+1. `bash -n toggle.sh setup.sh`; compile-check the Python.
+2. `setup.sh`; `toggle.sh start`; confirm exactly one process.
+3. Type on internal and external keyboards; confirm touchpad taps are silent.
+4. Hammer `SUPER + U`; then `kill -9` the daemon and toggle again.
+5. Relogin/reboot; confirm autostart and `toggle.sh status`.
+6. Inspect the log for skipped devices and audio-buffer fallback.
+7. Optional: `evtest` to verify device identity while diagnosing.
+
+### Rollback
+
+- `toggle.sh stop`.
+- Remove the two Hyprland integration edits.
+- Delete `~/.config/hypr/scripts/typing_sound/`, `~/.config/typing-sound/`, and `~/.local/share/typing-sound/`.
+- Revert the dotfiles commit if desired.
