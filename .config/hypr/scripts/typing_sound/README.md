@@ -113,6 +113,7 @@ Run the daemon manually with `--debug` to print played keycodes:
 | Crackles / pops | Raise `BUFFER_CANDIDATES` order or run at a higher buffer |
 | No sound after replug | Hotplug is detected in ~0.1 s; if it stays silent, `toggle.sh restart` and check the log |
 | Fn-row key silent | Run with `--debug`; most Fn keys print a keycode. Fn+F5 has no key event and is detected via `platform_profile` instead. A key that prints nothing at all is handled purely in firmware |
+| Fn alone is silent | Expected: no device reports `KEY_FN`; the keyboard controller consumes it, so Fn acts as a silent modifier like Shift. Only Fn+key combinations produce events |
 | Duplicate sounds | Increase `DUPLICATE_WINDOW_SECONDS`; firmware often reports one press from several devices |
 | One key sounds thicker/doubled | The firmware adds a synthetic chord: Fn+F10 sends `KEY_TOUCHPAD_TOGGLE` + `Ctrl+Meta+F24`; Fn+F9 emulates `Meta+P` and repeats P while held. Add the trigger to `COMBO_TRIGGER_KEYCODES`, or the modifier/key pair to `CHORD_MODIFIER_KEYCODES` / `CHORD_KEY_KEYCODES` |
 | Fn+F5 clicks on its own | Something else (e.g. `powerprofilesctl`) changed the profile; the Fn+F5 click follows any platform-profile write |

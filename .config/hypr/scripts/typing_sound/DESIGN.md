@@ -154,6 +154,17 @@ merges the same event seen on two devices. Verified with injected uinput: Meta
 plus eleven P taps (5 at 120 ms and 6 at 60 ms spacing) play 125 + 11×25, and
 holding Fn+F9 plays only 125. Real Ctrl/A/Meta+U/P still play 29/30/125+22/25.
 
+Fn-alone design note: the Fn key itself can never click on this laptop. None of
+the 13 input devices advertises `KEY_FN` (464) in its key capabilities, and the
+keyboard is PS/2 (`i8042`), so Fn is consumed by the keyboard controller before
+it becomes an input event; only a second key makes the controller emit a
+rewritten scancode. Measured with a `/proc/interrupts` probe: three A presses
+produced tight bursts up to 16 interrupts per 250 ms sample, while five Fn presses
+produced only the same even 1-per-250 ms trickle the line shows when idle (no
+press-shaped burst). Fn alone is therefore a silent modifier like Shift or Ctrl;
+the only theoretical route is root-level polling of the embedded controller,
+which is model-specific, misses fast taps, and is not implemented.
+
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
 keystrokes typed at that moment (measured p99 ≈ 80 ms). inotify removes the
