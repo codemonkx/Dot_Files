@@ -24,6 +24,7 @@ import select
 import signal
 import struct
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -127,13 +128,35 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def _handle_signal(signum: int, _frame: object) -> None:
-    global _running
+def _describe_sender(pid: int) -> str:
     try:
-        name = signal.Signals(signum).name
+        cmd = (
+            Path(f"/proc/{pid}/cmdline")
+            .read_bytes()
+            .replace(b"\0", b" ")
+            .decode(errors="replace")
+            .strip()
+        )
+    except OSError:
+        return f"pid {pid}"
+    return f"pid {pid} ({cmd})" if cmd else f"pid {pid}"
+
+
+def _watch_stop_signals() -> None:
+    """Handle SIGINT/SIGTERM and log who sent the signal.
+
+    The signals are blocked in every thread so sigwaitinfo can report si_pid;
+    an unexplained kill then arrives with the sender's command line instead of
+    leaving no trace.
+    """
+    global _running
+    info = signal.sigwaitinfo({signal.SIGINT, signal.SIGTERM})
+    try:
+        name = signal.Signals(info.si_signo).name
     except ValueError:
-        name = str(signum)
-    log(f"Received {name}; shutting down")
+        name = str(info.si_signo)
+    sender = _describe_sender(getattr(info, "si_pid", 0))
+    log(f"Received {name} from {sender}; shutting down")
     _running = False
 
 
@@ -661,8 +684,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    signal.signal(signal.SIGINT, _handle_signal)
-    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+    threading.Thread(target=_watch_stop_signals, daemon=True).start()
 
     pack_dir = Path(args.pack).expanduser()
     return run(pack_dir, args.ready_file, args.debug)
