@@ -92,6 +92,7 @@ Edit `typing_sound.py`:
 - `COMBO_TRIGGER_KEYCODES` (keycodes whose firmware emits a synthetic chord)
 - `COMBO_SYNTHETIC_KEYCODES` (chord codes suppressed after a trigger)
 - `COMBO_SUPPRESS_SECONDS` (suppression window, default 0.05 s)
+- `CHORD_MODIFIER_KEYCODES` / `CHORD_KEY_KEYCODES` (modifier+key pairs the firmware fakes, e.g. Meta+P for Fn+F9)
 - `PLATFORM_PROFILE_FILES` (sysfs attributes that signal Fn+F5)
 - `PLATFORM_PROFILE_KEYCODE` (synthetic keycode for Fn+F5, default 470)
 
@@ -113,7 +114,7 @@ Run the daemon manually with `--debug` to print played keycodes:
 | No sound after replug | Hotplug is detected in ~0.1 s; if it stays silent, `toggle.sh restart` and check the log |
 | Fn-row key silent | Run with `--debug`; most Fn keys print a keycode. Fn+F5 has no key event and is detected via `platform_profile` instead. A key that prints nothing at all is handled purely in firmware |
 | Duplicate sounds | Increase `DUPLICATE_WINDOW_SECONDS`; firmware often reports one press from several devices |
-| One key sounds thicker/doubled | The firmware adds a synthetic chord: Fn+F10 sends `KEY_TOUCHPAD_TOGGLE` plus `Ctrl+Meta+F24`. Add the trigger to `COMBO_TRIGGER_KEYCODES` |
+| One key sounds thicker/doubled | The firmware adds a synthetic chord: Fn+F10 sends `KEY_TOUCHPAD_TOGGLE` + `Ctrl+Meta+F24`; Fn+F9 emulates `Meta+P` and repeats P while held. Add the trigger to `COMBO_TRIGGER_KEYCODES`, or the modifier/key pair to `CHORD_MODIFIER_KEYCODES` / `CHORD_KEY_KEYCODES` |
 | Fn+F5 clicks on its own | Something else (e.g. `powerprofilesctl`) changed the profile; the Fn+F5 click follows any platform-profile write |
 | Touchpad clicks audible | Add its name keyword to `TOUCHPAD_KEYWORDS` |
 | Wrong pack loaded | Ensure `~/.config/typing-sound/audio_pack_1/config.json` exists |

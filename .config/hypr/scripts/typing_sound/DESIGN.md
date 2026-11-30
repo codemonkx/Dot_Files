@@ -139,6 +139,16 @@ timestamp, and for 0.05 s after a `COMBO_TRIGGER_KEYCODES` event ignores the
 `COMBO_SYNTHETIC_KEYCODES`. Verified with injected uinput devices: the burst
 produces one `Played keycode 530`, while a real Ctrl and A still play 29 and 30.
 
+Fn+F9 design note: the firmware emulates the Windows Win+P display switch as
+`Meta` down, then `P`, repeating P while the key is held. Captured as one Meta
+plus 2–4 P presses. The daemon tracks the modifier: while a
+`CHORD_MODIFIER_KEYCODES` key is held, `CHORD_KEY_KEYCODES` presses are skipped.
+The Meta press itself still clicks, so the whole combo is one click. Verified:
+the synthetic burst plays only 125, while a real P alone plays 25 and a real
+Meta+U plays 125 and 22. Trade-off: a genuine Super+P press also plays one click
+instead of two, because the kernel makes it indistinguishable from the firmware
+chord.
+
 Hotplug design note: the old 1 s poll opened every input device to read its
 capabilities, which blocked the event loop for 100–120 ms per scan and delayed
 keystrokes typed at that moment (measured p99 ≈ 80 ms). inotify removes the

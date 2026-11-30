@@ -77,6 +77,11 @@ COMBO_SYNTHETIC_KEYCODES = frozenset(
     (evdev.ecodes.KEY_LEFTCTRL, evdev.ecodes.KEY_LEFTMETA, evdev.ecodes.KEY_F24)
 )
 COMBO_SUPPRESS_SECONDS = 0.05
+# Fn+F9 emulates the Windows Win+P display switch: the keyboard sends Meta
+# down, then P, repeating P while the key is held. While Meta is held, P is part
+# of that one physical press and must not add extra clicks.
+CHORD_MODIFIER_KEYCODES = frozenset({evdev.ecodes.KEY_LEFTMETA})
+CHORD_KEY_KEYCODES = frozenset({evdev.ecodes.KEY_P})
 # Fn+F5 (fan/performance mode) is handled entirely by firmware: it changes the
 # ACPI platform profile and emits no input event. Watch the sysfs attributes so
 # the key still clicks, and report it as KEY_FN_F5 so the pack can map it.
@@ -513,6 +518,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
 
     next_scan: float | None = None
     combo_suppress_until = 0.0
+    chord_modifier: int | None = None
 
     try:
         scan_devices(devices)
@@ -555,7 +561,7 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                 if profile_watcher.drain():
                     play_if_new(PLATFORM_PROFILE_KEYCODE)
 
-            batch: list[tuple[float, int]] = []
+            batch: list[tuple[float, int, int]] = []
             for fd in readable:
                 path = fds.get(fd)
                 if path is None:
@@ -568,21 +574,31 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
                         event = dev.read_one()
                         if event is None:
                             break
-                        if event.type == EV_KEY and event.value == 1:
-                            batch.append((event.timestamp(), event.code))
+                        if event.type == EV_KEY:
+                            batch.append((event.timestamp(), event.code, event.value))
                 except OSError:
                     close_device(devices, path)
 
             # Play in kernel timestamp order, so a hotkey trigger is seen before
             # the synthetic chord the firmware emits a few milliseconds later.
-            for _stamp, code in sorted(batch):
+            for _stamp, code, value in sorted(batch):
+                if value == 0:
+                    if code == chord_modifier:
+                        chord_modifier = None
+                    continue
+                if value != 1:
+                    continue
                 now = time.monotonic()
                 if code in COMBO_TRIGGER_KEYCODES:
                     combo_suppress_until = now + COMBO_SUPPRESS_SECONDS
                     play_if_new(code)
                 elif now < combo_suppress_until and code in COMBO_SYNTHETIC_KEYCODES:
                     continue
+                elif chord_modifier is not None and code in CHORD_KEY_KEYCODES:
+                    continue
                 else:
+                    if code in CHORD_MODIFIER_KEYCODES:
+                        chord_modifier = code
                     play_if_new(code)
 
             if devices:
