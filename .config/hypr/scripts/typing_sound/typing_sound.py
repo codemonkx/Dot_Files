@@ -122,8 +122,13 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def _handle_signal(_signum: int, _frame: object) -> None:
+def _handle_signal(signum: int, _frame: object) -> None:
     global _running
+    try:
+        name = signal.Signals(signum).name
+    except ValueError:
+        name = str(signum)
+    log(f"Received {name}; shutting down")
     _running = False
 
 
