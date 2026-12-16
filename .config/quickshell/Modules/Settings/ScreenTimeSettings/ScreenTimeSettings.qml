@@ -11,7 +11,7 @@ AppContainer {
 
     property string selectedDate: ScreenTimeService.currentDate
 
-    readonly property var segmentPalette: ["#2589FF", "#52D1FF", "#FF9F1C", "#8B93A7"]
+    readonly property color barAccentColor: Theme.accent
 
     readonly property var weekDays: {
         // Touch reactive properties so the chart updates live every tick
@@ -50,38 +50,6 @@ AppContainer {
     }
 
     readonly property var selectedDayApps: selectedDayInfo.apps || []
-
-    function appSegmentColor(index) {
-        if (index < 3)
-            return root.segmentPalette[index];
-        return root.segmentPalette[3];
-    }
-
-    function buildDaySegments(day) {
-        let total = day.totalSeconds || 0;
-        if (total <= 0)
-            return [];
-        let apps = day.apps || [];
-        let segs = [];
-        let used = 0;
-        let topCount = Math.min(3, apps.length);
-        for (let i = 0; i < topCount; i++) {
-            segs.push({
-                "color": root.segmentPalette[i],
-                "share": apps[i].seconds / total
-            });
-            used += apps[i].seconds;
-        }
-        if (total > used) {
-            segs.push({
-                "color": root.segmentPalette[3],
-                "share": (total - used) / total
-            });
-        }
-        // Reverse so largest (blue) is at the bottom of the stacked Column
-        segs.reverse();
-        return segs;
-    }
 
     AppGroup {
         title: "Daily Screen Time"
@@ -164,7 +132,7 @@ AppContainer {
                     onPaint: {
                         let ctx = getContext("2d");
                         ctx.clearRect(0, 0, width, height);
-                        ctx.strokeStyle = "#34D399";
+                        ctx.strokeStyle = Theme.muted;
                         ctx.lineWidth = 1.5;
                         ctx.setLineDash([4, 4]);
                         ctx.beginPath();
@@ -183,7 +151,7 @@ AppContainer {
                     text: "avg"
                     customSize: Constants.size2Xs
                     font.bold: true
-                    color: "#34D399"
+                    color: Theme.muted
                 }
 
                 RowLayout {
@@ -201,7 +169,6 @@ AppContainer {
                             readonly property real barHeight: modelData.totalSeconds > 0
                                 ? Math.max(8, (modelData.totalSeconds / Math.max(1, root.maxWeekSeconds)) * chartArea.plotHeight)
                                 : 0
-                            readonly property var segments: root.buildDaySegments(modelData)
 
                             Layout.fillWidth: true
                             Layout.fillHeight: true
@@ -226,28 +193,15 @@ AppContainer {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
 
-                                    Item {
+                                    Rectangle {
                                         anchors.bottom: parent.bottom
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         width: Math.min(28, Math.max(14, parent.width * 0.45))
                                         height: dayCol.barHeight
-                                        clip: true
-
-                                        Column {
-                                            anchors.fill: parent
-                                            spacing: 1
-
-                                            Repeater {
-                                                model: dayCol.segments
-
-                                                delegate: Rectangle {
-                                                    width: parent.width
-                                                    height: Math.max(2, (dayCol.barHeight - Math.max(0, dayCol.segments.length - 1)) * modelData.share)
-                                                    color: modelData.color
-                                                    radius: 2
-                                                }
-                                            }
-                                        }
+                                        radius: 4
+                                        color: dayCol.isSelected
+                                            ? Theme.accent
+                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
                                     }
                                 }
 
@@ -302,8 +256,6 @@ AppContainer {
                 model: root.selectedDayApps
 
                 delegate: Rectangle {
-                    readonly property color segColor: root.appSegmentColor(index)
-
                     Layout.fillWidth: true
                     Layout.preferredHeight: 54
                     radius: Constants.sizeSm
@@ -323,14 +275,6 @@ AppContainer {
                             Layout.fillWidth: true
                             spacing: Constants.sizeSm
 
-                            Rectangle {
-                                width: 8
-                                height: 8
-                                radius: 4
-                                color: segColor
-                                Layout.alignment: Qt.AlignVCenter
-                            }
-
                             ThemedText {
                                 text: modelData.name
                                 customSize: Constants.sizeMd
@@ -344,7 +288,7 @@ AppContainer {
                                 text: ScreenTimeService.formatDuration(modelData.seconds) + "  (" + Math.round(modelData.share * 100) + "%)"
                                 customSize: Constants.sizeSm
                                 font.bold: true
-                                color: segColor
+                                color: Theme.accent
                             }
                         }
 
@@ -358,7 +302,7 @@ AppContainer {
                                 width: Math.max(6, parent.width * Math.min(1, modelData.share))
                                 height: parent.height
                                 radius: 3
-                                color: segColor
+                                color: Theme.accent
                             }
                         }
                     }
