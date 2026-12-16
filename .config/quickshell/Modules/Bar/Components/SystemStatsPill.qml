@@ -40,14 +40,14 @@ Item {
         spacing: Constants.sizeSm
 
         Row {
-            spacing: 4
+            spacing: 5
             Layout.alignment: Qt.AlignVCenter
 
-            SvgIcon {
-                icon: "cpu"
-                iconColor: SystemStats.cpuUsage >= 80 ? Theme.accentComplementary : Theme.muted
-                iconSize: Constants.sizeSm
-                flat: true
+            Text {
+                text: "\uf4bc"
+                font.family: "JetBrainsMono NF"
+                font.pixelSize: 13
+                color: SystemStats.cpuUsage >= 80 ? Theme.accentComplementary : Theme.muted
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -59,14 +59,14 @@ Item {
         }
 
         Row {
-            spacing: 4
+            spacing: 5
             Layout.alignment: Qt.AlignVCenter
 
-            SvgIcon {
-                icon: "memory"
-                iconColor: SystemStats.memUsage >= 85 ? Theme.accentComplementary : Theme.muted
-                iconSize: Constants.sizeSm
-                flat: true
+            Text {
+                text: "\uefc5"
+                font.family: "JetBrainsMono NF"
+                font.pixelSize: 13
+                color: SystemStats.memUsage >= 85 ? Theme.accentComplementary : Theme.muted
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -78,14 +78,14 @@ Item {
         }
 
         Row {
-            spacing: 4
+            spacing: 5
             Layout.alignment: Qt.AlignVCenter
 
-            SvgIcon {
-                icon: "gpu"
-                iconColor: root.gpuUsage >= 85 ? Theme.accentComplementary : Theme.muted
-                iconSize: Constants.sizeSm
-                flat: true
+            Text {
+                text: "\udb82\udcae"
+                font.family: "JetBrainsMono NF"
+                font.pixelSize: 14
+                color: root.gpuUsage >= 85 ? Theme.accentComplementary : Theme.muted
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -97,14 +97,14 @@ Item {
         }
 
         Row {
-            spacing: 4
+            spacing: 5
             Layout.alignment: Qt.AlignVCenter
 
-            SvgIcon {
-                icon: SystemInfoService.isPluggedIn ? "battery-charging" : "battery"
-                iconColor: SystemInfoService.isPluggedIn ? Theme.accent : Theme.fg
-                iconSize: Constants.sizeSm
-                flat: true
+            Text {
+                text: SystemInfoService.isPluggedIn ? "\udb80\udc84" : "\udb80\udc79"
+                font.family: "JetBrainsMono NF"
+                font.pixelSize: 14
+                color: SystemInfoService.isPluggedIn ? Theme.accent : Theme.fg
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
