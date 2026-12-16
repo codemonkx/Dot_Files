@@ -37,6 +37,13 @@ AppContainer {
     onShowingDarkChanged: {
         if (!Theme.generateFromWallpaper) {
             let t = Theme.themes[0];
+            let baseName = Theme.currentScheme.replace(" Light", "");
+            for (let i = 0; i < Theme.themes.length; i++) {
+                if (Theme.themes[i].name === baseName) {
+                    t = Theme.themes[i];
+                    break;
+                }
+            }
             let scheme = showingDark ? t.dark : t.light;
             Theme.applyScheme(scheme);
         } else {

@@ -24,6 +24,118 @@ QtObject {
             "accent": '#7040e8',
             "accentComplementary": '#e840a1'
         }
+    }, {
+        "name": "Catppuccin Sapphire",
+        "dark": {
+            "name": "Catppuccin Sapphire",
+            "bg": '#11111b',
+            "fg": '#cdd6f4',
+            "accent": '#89b4fa',
+            "accentComplementary": '#cba6f7'
+        },
+        "light": {
+            "name": "Catppuccin Sapphire Light",
+            "bg": '#eff1f5',
+            "fg": '#4c4f69',
+            "accent": '#1e66f5',
+            "accentComplementary": '#8839ef'
+        }
+    }, {
+        "name": "Tokyo Night",
+        "dark": {
+            "name": "Tokyo Night",
+            "bg": '#16161e',
+            "fg": '#c0caf5',
+            "accent": '#7aa2f7',
+            "accentComplementary": '#bb9af7'
+        },
+        "light": {
+            "name": "Tokyo Night Light",
+            "bg": '#e1e2e7',
+            "fg": '#3760bf',
+            "accent": '#2e7de9',
+            "accentComplementary": '#9854f1'
+        }
+    }, {
+        "name": "Nord",
+        "dark": {
+            "name": "Nord",
+            "bg": '#242933',
+            "fg": '#eceff4',
+            "accent": '#88c0d0',
+            "accentComplementary": '#81a1c1'
+        },
+        "light": {
+            "name": "Nord Light",
+            "bg": '#eceff4',
+            "fg": '#2e3440',
+            "accent": '#5e81ac',
+            "accentComplementary": '#81a1c1'
+        }
+    }, {
+        "name": "Gruvbox",
+        "dark": {
+            "name": "Gruvbox",
+            "bg": '#1d2021',
+            "fg": '#ebdbb2',
+            "accent": '#d79921',
+            "accentComplementary": '#fe8019'
+        },
+        "light": {
+            "name": "Gruvbox Light",
+            "bg": '#fbf1c7',
+            "fg": '#3c3836',
+            "accent": '#b57614',
+            "accentComplementary": '#af3a03'
+        }
+    }, {
+        "name": "Rose Pine",
+        "dark": {
+            "name": "Rose Pine",
+            "bg": '#191724',
+            "fg": '#e0def4',
+            "accent": '#ebbcba',
+            "accentComplementary": '#c4a7e7'
+        },
+        "light": {
+            "name": "Rose Pine Light",
+            "bg": '#faf4ed',
+            "fg": '#575279',
+            "accent": '#d7827e',
+            "accentComplementary": '#907aa9'
+        }
+    }, {
+        "name": "Dracula",
+        "dark": {
+            "name": "Dracula",
+            "bg": '#1e1f29',
+            "fg": '#f8f8f2',
+            "accent": '#bd93f9',
+            "accentComplementary": '#ff79c6'
+        },
+        "light": {
+            "name": "Dracula Light",
+            "bg": '#f8f8f2',
+            "fg": '#282a36',
+            "accent": '#7c4dff',
+            "accentComplementary": '#e91e63'
+        }
+    }, {
+        "name": "Everforest",
+        "dark": {
+            "name": "Everforest",
+            "bg": '#232a2e',
+            "fg": '#d3c6aa',
+            "accent": '#a7c080',
+            "accentComplementary": '#83c092'
+        },
+        "light": {
+            "name": "Everforest Light",
+            "bg": '#fdf6e3',
+            "fg": '#5c6a72',
+            "accent": '#8da101',
+            "accentComplementary": '#35a77c'
+        }
     }]
     property string currentScheme: "Default"
     property real bgOpacity: 0.92
