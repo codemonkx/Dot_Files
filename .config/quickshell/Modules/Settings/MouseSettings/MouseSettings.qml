@@ -15,7 +15,7 @@ AppContainer {
     Process {
         id: fetchCursorsProc
 
-        command: ["sh", "-c", "find /usr/share/icons ~/.local/share/icons ~/.icons -type d -name 'cursors' 2>/dev/null | awk -F'/' '{print $(NF-1)}' | sort -u"]
+        command: ["sh", "-c", "find /usr/share/icons ~/.local/share/icons ~/.icons -mindepth 2 -maxdepth 2 -type d -name 'cursors' 2>/dev/null | awk -F'/' '{print $(NF-1)}' | sort -u"]
         Component.onCompleted: running = true
 
         stdout: SplitParser {
