@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -25,9 +24,9 @@ def sanitize_name(name: str) -> str:
 
 def ensure_config(pack_dir: Path) -> bool:
     cfg = pack_dir / "config.json"
-    wavs = sorted(p.name for p in pack_dir.glob("*.wav"))
     if cfg.is_file():
         return True
+    wavs = sorted(p.name for p in pack_dir.glob("*.wav"))
     if not wavs:
         return False
     cfg.write_text(json.dumps({"mappings": {}, "defaults": wavs}, indent=2) + "\n")
@@ -35,7 +34,7 @@ def ensure_config(pack_dir: Path) -> bool:
 
 
 def find_sample(pack_dir: Path) -> str:
-    for candidate in ("key1.wav", "space1.wav", "sound.wav"):
+    for candidate in ("key1.wav", "space1.wav", "sound.wav", "a.wav", "space.wav"):
         p = pack_dir / candidate
         if p.is_file():
             return str(p)
@@ -43,19 +42,24 @@ def find_sample(pack_dir: Path) -> str:
     return str(wavs[0]) if wavs else ""
 
 
+def _resolve_pack_dir(pack_id: str) -> Path:
+    p = (BASE_DIR / pack_id).resolve()
+    base = BASE_DIR.resolve()
+    if p == base or base not in p.parents:
+        raise ValueError(f"Invalid pack path: {pack_id}")
+    return p
+
+
 def get_active_pack() -> str:
     if ACTIVE_FILE.is_file():
         val = ACTIVE_FILE.read_text().strip()
-        if val and (BASE_DIR / val / "config.json").is_file():
-            return val
+        if val:
+            try:
+                if (_resolve_pack_dir(val) / "config.json").is_file():
+                    return val
+            except ValueError:
+                pass
     return BUILTIN_PACK
-
-
-def restart_if_running() -> None:
-    if TOGGLE_SH.is_file():
-        res = subprocess.run([str(TOGGLE_SH), "status"], capture_output=True)
-        if res.returncode == 0:
-            subprocess.run([str(TOGGLE_SH), "restart"], check=False)
 
 
 def get_volume() -> int:
@@ -67,6 +71,75 @@ def get_volume() -> int:
     return 100
 
 
+def restart_if_running() -> None:
+    if TOGGLE_SH.is_file():
+        res = subprocess.run([str(TOGGLE_SH), "status"], capture_output=True)
+        if res.returncode == 0:
+            subprocess.run([str(TOGGLE_SH), "restart"], check=False)
+
+
+def _discover_packs() -> list[dict]:
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    seen: set[Path] = set()
+    packs: list[dict] = []
+
+    # First ensure any top-level folder with .wav files has config.json
+    for entry in BASE_DIR.iterdir():
+        if entry.is_dir():
+            ensure_config(entry)
+
+    # Discover all config.json up to 3 levels deep (supports nested repo folders)
+    for cfg in sorted(BASE_DIR.rglob("config.json")):
+        pack_dir = cfg.parent
+        rel_parts = pack_dir.relative_to(BASE_DIR).parts
+        if not rel_parts or len(rel_parts) > 3:
+            continue
+        if any(part.startswith(".") or part == "__MACOSX" for part in rel_parts):
+            continue
+        if pack_dir in seen:
+            continue
+        wavs = list(pack_dir.glob("*.wav"))
+        if not wavs:
+            continue
+        seen.add(pack_dir)
+        pack_id = pack_dir.relative_to(BASE_DIR).as_posix()
+        display_name = pack_dir.name.replace("_", " ").replace("-", " ")
+        packs.append({
+            "id": pack_id,
+            "name": pack_dir.name,
+            "label": f"{display_name} ({len(wavs)})",
+            "wavCount": len(wavs),
+            "sample": find_sample(pack_dir),
+            "builtin": pack_id == BUILTIN_PACK,
+        })
+
+    packs.sort(key=lambda x: (0 if x["builtin"] else 1, x["name"].lower()))
+    return packs
+
+
+def cmd_list() -> None:
+    print(json.dumps({
+        "active": get_active_pack(),
+        "volume": get_volume(),
+        "packs": _discover_packs(),
+    }))
+
+
+def cmd_select(pack_id: str) -> None:
+    try:
+        pack_dir = _resolve_pack_dir(pack_id)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+    if not ensure_config(pack_dir):
+        print(f"Invalid sound pack: {pack_id}", file=sys.stderr)
+        sys.exit(1)
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    ACTIVE_FILE.write_text(pack_id + "\n")
+    restart_if_running()
+    cmd_list()
+
+
 def cmd_volume(val_str: str) -> None:
     try:
         vol = max(0, min(100, int(float(val_str))))
@@ -75,36 +148,6 @@ def cmd_volume(val_str: str) -> None:
         sys.exit(1)
     BASE_DIR.mkdir(parents=True, exist_ok=True)
     VOLUME_FILE.write_text(f"{vol}\n")
-    cmd_list()
-
-
-def cmd_list() -> None:
-    BASE_DIR.mkdir(parents=True, exist_ok=True)
-    active = get_active_pack()
-    packs = []
-    for entry in sorted(BASE_DIR.iterdir()):
-        if not entry.is_dir():
-            continue
-        if not ensure_config(entry):
-            continue
-        wavs = list(entry.glob("*.wav"))
-        packs.append({
-            "name": entry.name,
-            "wavCount": len(wavs),
-            "sample": find_sample(entry),
-            "builtin": entry.name == BUILTIN_PACK,
-        })
-    print(json.dumps({"active": active, "volume": get_volume(), "packs": packs}))
-
-
-def cmd_select(name: str) -> None:
-    pack_dir = BASE_DIR / name
-    if not ensure_config(pack_dir):
-        print(f"Invalid sound pack: {name}", file=sys.stderr)
-        sys.exit(1)
-    BASE_DIR.mkdir(parents=True, exist_ok=True)
-    ACTIVE_FILE.write_text(name + "\n")
-    restart_if_running()
     cmd_list()
 
 
@@ -156,14 +199,18 @@ def cmd_import_folder(src_dir: str, custom_name: str = "") -> None:
     cmd_list()
 
 
-def cmd_delete(name: str) -> None:
-    if name == BUILTIN_PACK:
+def cmd_delete(pack_id: str) -> None:
+    if pack_id == BUILTIN_PACK:
         print("Cannot delete built-in pack", file=sys.stderr)
         sys.exit(1)
-    pack_dir = BASE_DIR / name
+    try:
+        pack_dir = _resolve_pack_dir(pack_id)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
     if pack_dir.is_dir():
         shutil.rmtree(pack_dir)
-    if get_active_pack() == name:
+    if get_active_pack() == pack_id:
         ACTIVE_FILE.write_text(BUILTIN_PACK + "\n")
         restart_if_running()
     cmd_list()

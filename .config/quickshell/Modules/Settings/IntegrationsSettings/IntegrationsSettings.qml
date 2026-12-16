@@ -213,15 +213,70 @@ AppContainer {
             Layout.fillWidth: true
             spacing: Constants.sizeSm
 
+            ThemedSelect {
+                id: packSelect
+
+                label: "Sound Pack"
+                description: root.typingPacks.length + " packs available in ~/.config/typing-sound"
+                model: {
+                    let ids = [];
+                    for (let i = 0; i < root.typingPacks.length; i++)
+                        ids.push(root.typingPacks[i].id);
+                    return ids;
+                }
+                currentIndex: {
+                    let idx = model.indexOf(root.activeTypingPack);
+                    return idx !== -1 ? idx : 0;
+                }
+                textMap: {
+                    let map = {};
+                    for (let i = 0; i < root.typingPacks.length; i++) {
+                        let p = root.typingPacks[i];
+                        map[p.id] = p.label;
+                    }
+                    return map;
+                }
+                onActivated: (index) => {
+                    if (index >= 0 && index < model.length) {
+                        root.runPackAction(["select", model[index]]);
+                    }
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
+                spacing: Constants.sizeSm
 
-                ThemedText {
-                    text: "Sound Packs"
-                    customSize: Constants.sizeMd
-                    font.weight: Font.Medium
-                    color: Theme.fg
+                Item {
                     Layout.fillWidth: true
+                }
+
+                ThemedButton {
+                    readonly property string activeSample: {
+                        for (let i = 0; i < root.typingPacks.length; i++) {
+                            if (root.typingPacks[i].id === root.activeTypingPack)
+                                return root.typingPacks[i].sample || "";
+                        }
+                        return "";
+                    }
+
+                    text: "Test Sound"
+                    enabled: activeSample !== ""
+                    onClicked: Quickshell.execDetached(["paplay", "--volume=" + Math.round(root.typingVolume * 65536 / 100), activeSample])
+                }
+
+                ThemedButton {
+                    readonly property bool canDelete: {
+                        for (let i = 0; i < root.typingPacks.length; i++) {
+                            if (root.typingPacks[i].id === root.activeTypingPack)
+                                return !root.typingPacks[i].builtin;
+                        }
+                        return false;
+                    }
+
+                    text: "Delete Pack"
+                    visible: canDelete
+                    onClicked: root.runPackAction(["delete", root.activeTypingPack])
                 }
 
                 ThemedButton {
@@ -232,76 +287,6 @@ AppContainer {
                 ThemedButton {
                     text: "Refresh"
                     onClicked: root.refreshTypingPacks()
-                }
-            }
-
-            Repeater {
-                model: root.typingPacks
-
-                delegate: Rectangle {
-                    readonly property bool isActive: modelData.name === root.activeTypingPack
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 52
-                    radius: Constants.sizeSm
-                    color: isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Theme.bgTertiary
-                    border.width: 1
-                    border.color: isActive ? Theme.accent : Theme.border
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Constants.sizeMd
-                        anchors.rightMargin: Constants.sizeSm
-                        spacing: Constants.sizeSm
-
-                        Rectangle {
-                            width: 8
-                            height: 8
-                            radius: 4
-                            color: isActive ? Theme.accent : Theme.muted
-                            opacity: isActive ? 1.0 : 0.45
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: 2
-
-                            ThemedText {
-                                text: modelData.name
-                                customSize: Constants.sizeMd
-                                font.weight: isActive ? Font.DemiBold : Font.Medium
-                                color: isActive ? Theme.accent : Theme.fg
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-
-                            ThemedText {
-                                text: modelData.wavCount + (modelData.wavCount === 1 ? " sound" : " sounds") + (isActive ? "  •  Active" : "")
-                                customSize: Constants.sizeXs
-                                color: Theme.muted
-                            }
-                        }
-
-                        ThemedButton {
-                            text: "Test"
-                            visible: modelData.sample !== ""
-                            onClicked: Quickshell.execDetached(["paplay", "--volume=" + Math.round(root.typingVolume * 65536 / 100), modelData.sample])
-                        }
-
-                        ThemedButton {
-                            text: isActive ? "Active" : "Use"
-                            enabled: !isActive
-                            onClicked: root.runPackAction(["select", modelData.name])
-                        }
-
-                        ThemedButton {
-                            text: "Delete"
-                            visible: !modelData.builtin
-                            onClicked: root.runPackAction(["delete", modelData.name])
-                        }
-                    }
                 }
             }
         }
