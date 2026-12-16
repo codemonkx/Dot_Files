@@ -67,7 +67,7 @@ hl.config({
 	cursor = {
 		inactive_timeout = 5,
 		warp_on_change_workspace = true,
-		no_warps = false,
+		no_warps = true,
 	},
 	input = {
 		kb_rules = "evdev",
