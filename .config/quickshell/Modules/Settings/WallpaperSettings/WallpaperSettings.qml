@@ -230,7 +230,6 @@ AppContainer {
 
             ThemedButton {
                 text: "Add"
-                primary: true
                 onClicked: wallpaperRoot.addFolderPath(folderInput.text)
             }
 
