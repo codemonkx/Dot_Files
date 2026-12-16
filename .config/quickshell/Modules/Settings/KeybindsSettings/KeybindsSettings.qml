@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -7,7 +8,7 @@ import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Settings.Components
 
-AppContainer {
+Item {
     id: root
 
     property var allBinds: []
@@ -16,12 +17,10 @@ AppContainer {
     property string filterText: ""
     property int recordingLine: -1
 
-    readonly property var groupedBinds: {
+    readonly property var filteredBinds: {
         let q = filterText.trim().toLowerCase();
         let cat = selectedCategory;
-        let groupsMap = {};
-        let groupOrder = [];
-
+        let out = [];
         for (let i = 0; i < allBinds.length; i++) {
             let b = allBinds[i];
             if (cat !== "All" && b.category !== cat)
@@ -31,33 +30,9 @@ AppContainer {
                 && b.title.toLowerCase().indexOf(q) === -1
                 && b.category.toLowerCase().indexOf(q) === -1)
                 continue;
-            if (!groupsMap[b.category]) {
-                groupsMap[b.category] = [];
-                groupOrder.push(b.category);
-            }
-            groupsMap[b.category].push(b);
+            out.push(b);
         }
-
-        let result = [];
-        for (let j = 0; j < groupOrder.length; j++) {
-            let name = groupOrder[j];
-            result.push({
-                "category": name,
-                "items": groupsMap[name]
-            });
-        }
-        return result;
-    }
-
-    function categoryIcon(cat) {
-        let c = cat.toLowerCase();
-        if (c.indexOf("app") !== -1) return "apps";
-        if (c.indexOf("window") !== -1) return "monitor";
-        if (c.indexOf("volume") !== -1) return "volume";
-        if (c.indexOf("bright") !== -1) return "sun";
-        if (c.indexOf("media") !== -1) return "music";
-        if (c.indexOf("tool") !== -1) return "sliders";
-        return "keyboard";
+        return out;
     }
 
     function reloadKeybinds() {
@@ -250,9 +225,8 @@ AppContainer {
             + "        k = re.sub(r'\\s*\\+\\s*', ' + ', k)\n"
             + "        k = re.sub(r'\\s+', ' ', k)\n"
             + "        if k and 'mouse:' not in k and 'workspace' not in k_expr.lower():\n"
-            + "            parts = [pt.strip() for pt in k.split('+') if pt.strip()]\n"
             + "            title = pending_desc if pending_desc else (humanize(act_expr) or k)\n"
-            + "            out.append({'line': key_line, 'keys': k, 'parts': parts, 'title': title, 'category': cur_cat})\n"
+            + "            out.append({'line': key_line, 'keys': k, 'title': title, 'category': cur_cat})\n"
             + "        pending_desc = ''\n"
             + "    i += 1\n"
             + "cats = ['All']\n"
@@ -273,185 +247,194 @@ AppContainer {
         stdout: StdioCollector { id: keybindsOut }
     }
 
-    // Search, Filter & Quick Actions Bar
-    AppGroup {
-        title: "Shortcut Filter"
-        icon: "keyboard"
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Constants.size2Xl
+        spacing: Constants.sizeLg
 
-        RowLayout {
+        // Centered max-width container matching AppContainer (880px)
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
+            Layout.fillHeight: true
+            Layout.maximumWidth: 880
+            Layout.alignment: Qt.AlignHCenter
+            spacing: Constants.sizeLg
 
-            ThemedTextField {
-                Layout.fillWidth: true
-                placeholderText: "Search by action or key (e.g. Terminal, Screenshot, SUPER + V)..."
-                text: root.filterText
-                onTextChanged: root.filterText = text
-            }
+            AppGroup {
+                title: "Shortcut Filter"
+                icon: "keyboard"
 
-            ThemedButton {
-                text: "Overlay"
-                onClicked: AppState.openWidget("minflair_keybinds")
-            }
-
-            ThemedButton {
-                text: "Edit File"
-                onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/hypr/keybinds.lua"])
-            }
-        }
-
-        ThemedSelect {
-            label: "Category"
-            description: root.allBinds.length + " shortcuts configured in keybinds.lua"
-            comboWidth: 220
-            model: root.categories
-            currentIndex: {
-                let idx = model.indexOf(root.selectedCategory);
-                return idx !== -1 ? idx : 0;
-            }
-            onActivated: (index) => {
-                if (index >= 0 && index < model.length)
-                    root.selectedCategory = model[index];
-            }
-        }
-    }
-
-    ThemedText {
-        visible: root.groupedBinds.length === 0
-        text: root.allBinds.length === 0 ? "Loading keybinds..." : "No matching shortcuts found."
-        customSize: Constants.sizeSm
-        color: Theme.muted
-        horizontalAlignment: Text.AlignHCenter
-        Layout.fillWidth: true
-    }
-
-    // Grouped Shortcut Cards (one AppGroup per category, matching Settings style)
-    Repeater {
-        model: root.groupedBinds
-
-        delegate: AppGroup {
-            title: modelData.category
-            icon: root.categoryIcon(modelData.category)
-
-            Repeater {
-                model: modelData.items
-
-                delegate: Item {
-                    readonly property bool isRecording: root.recordingLine === modelData.line
-
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
+                    spacing: Constants.sizeSm
 
-                    RowLayout {
-                        anchors.fill: parent
-                        spacing: Constants.sizeMd
+                    ThemedTextField {
+                        Layout.fillWidth: true
+                        placeholderText: "Search by action or key (e.g. Terminal, Screenshot, SUPER + V)..."
+                        text: root.filterText
+                        onTextChanged: root.filterText = text
+                    }
+
+                    ThemedButton {
+                        text: "Overlay"
+                        onClicked: AppState.openWidget("minflair_keybinds")
+                    }
+
+                    ThemedButton {
+                        text: "Edit File"
+                        onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/hypr/keybinds.lua"])
+                    }
+                }
+
+                ThemedSelect {
+                    label: "Category"
+                    description: root.allBinds.length + " shortcuts configured in keybinds.lua"
+                    comboWidth: 220
+                    model: root.categories
+                    currentIndex: {
+                        let idx = model.indexOf(root.selectedCategory);
+                        return idx !== -1 ? idx : 0;
+                    }
+                    onActivated: (index) => {
+                        if (index >= 0 && index < model.length)
+                            root.selectedCategory = model[index];
+                    }
+                }
+            }
+
+            // Fast virtualized ListView for all shortcuts
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: Constants.sizeMd
+                color: Theme.bgSecondary
+                border.width: 1
+                border.color: Theme.border
+                clip: true
+
+                ThemedText {
+                    anchors.centerIn: parent
+                    visible: root.filteredBinds.length === 0
+                    text: root.allBinds.length === 0 ? "Loading keybinds..." : "No matching shortcuts found."
+                    customSize: Constants.sizeMd
+                    color: Theme.muted
+                }
+
+                ListView {
+                    id: bindsListView
+
+                    anchors.fill: parent
+                    anchors.margins: Constants.sizeSm
+                    clip: true
+                    spacing: 4
+                    boundsBehavior: Flickable.StopAtBounds
+                    maximumFlickVelocity: 4000
+                    flickDeceleration: 2500
+                    cacheBuffer: 400
+                    model: root.filteredBinds
+                    visible: root.filteredBinds.length > 0
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                    }
+
+                    section.property: "category"
+                    section.criteria: ViewSection.FullString
+                    section.delegate: Item {
+                        width: bindsListView.width
+                        height: 36
 
                         ThemedText {
-                            text: modelData.title
-                            customSize: Constants.sizeMd
-                            font.weight: Font.Medium
-                            color: isRecording ? Theme.accent : Theme.fg
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+                            anchors.left: parent.left
+                            anchors.leftMargin: Constants.sizeSm
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: section.toUpperCase()
+                            customSize: Constants.sizeXs
+                            font.bold: true
+                            font.letterSpacing: 1
+                            color: Theme.accent
+                        }
+                    }
+
+                    delegate: Rectangle {
+                        readonly property bool isRecording: root.recordingLine === modelData.line
+
+                        width: bindsListView.width - 10
+                        height: 54
+                        radius: 10
+                        color: isRecording
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                            : (rowHover.hovered ? Theme.bgTertiary : "transparent")
+                        border.width: isRecording ? 1 : 0
+                        border.color: Theme.accent
+
+                        HoverHandler {
+                            id: rowHover
                         }
 
-                        // Recording state pill
-                        Rectangle {
-                            visible: isRecording
-                            implicitWidth: recLbl.implicitWidth + 24
-                            implicitHeight: 30
-                            radius: 8
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            border.width: 1
-                            border.color: Theme.accent
-                            Layout.alignment: Qt.AlignVCenter
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Constants.sizeMd
+                            anchors.rightMargin: Constants.sizeSm
+                            spacing: Constants.sizeMd
 
                             ThemedText {
-                                id: recLbl
-
-                                anchors.centerIn: parent
-                                text: "Press keys... (Esc to cancel)"
-                                customSize: Constants.sizeXs
-                                font.weight: Font.DemiBold
-                                color: Theme.accent
+                                text: modelData.title
+                                customSize: Constants.sizeMd
+                                font.weight: Font.Medium
+                                color: isRecording ? Theme.accent : Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
                             }
-                        }
 
-                        // Clickable keycap combination
-                        Rectangle {
-                            visible: !isRecording
-                            implicitWidth: capsRow.implicitWidth + 12
-                            implicitHeight: 30
-                            radius: 8
-                            color: capsMouse.containsMouse
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-                                : "transparent"
-                            border.width: capsMouse.containsMouse ? 1 : 0
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
-                            Layout.alignment: Qt.AlignVCenter
+                            // Readable keycap pill (click to rebind)
+                            Rectangle {
+                                implicitWidth: keyText.implicitWidth + 24
+                                implicitHeight: 32
+                                radius: 8
+                                color: isRecording
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (keyMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15) : Theme.bgTertiary)
+                                border.width: 1
+                                border.color: isRecording || keyMouse.containsMouse ? Theme.accent : Theme.border
+                                Layout.alignment: Qt.AlignVCenter
 
-                            RowLayout {
-                                id: capsRow
+                                ThemedText {
+                                    id: keyText
 
-                                anchors.centerIn: parent
-                                spacing: 4
+                                    anchors.centerIn: parent
+                                    text: isRecording ? "Press keys... (Esc to cancel)" : modelData.keys
+                                    customSize: Constants.sizeSm
+                                    font.bold: true
+                                    color: isRecording ? Theme.accent : Theme.fg
+                                }
 
-                                Repeater {
-                                    model: modelData.parts
+                                MouseArea {
+                                    id: keyMouse
 
-                                    delegate: RowLayout {
-                                        spacing: 4
-
-                                        ThemedText {
-                                            visible: index > 0
-                                            text: "+"
-                                            customSize: Constants.sizeXs
-                                            color: Theme.muted
-                                        }
-
-                                        Rectangle {
-                                            implicitWidth: capTxt.implicitWidth + 14
-                                            implicitHeight: 24
-                                            radius: 6
-                                            color: Theme.bgTertiary
-                                            border.width: 1
-                                            border.color: Theme.border
-
-                                            ThemedText {
-                                                id: capTxt
-
-                                                anchors.centerIn: parent
-                                                text: modelData
-                                                customSize: Constants.sizeXs
-                                                font.bold: true
-                                                color: Theme.fg
-                                            }
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (isRecording) {
+                                            root.recordingLine = -1;
+                                        } else {
+                                            root.recordingLine = modelData.line;
+                                            keyCaptureItem.forceActiveFocus();
                                         }
                                     }
                                 }
                             }
 
-                            MouseArea {
-                                id: capsMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
+                            ThemedButton {
+                                text: isRecording ? "Cancel" : "Edit"
                                 onClicked: {
-                                    root.recordingLine = modelData.line;
-                                    keyCaptureItem.forceActiveFocus();
-                                }
-                            }
-                        }
-
-                        ThemedButton {
-                            text: isRecording ? "Cancel" : "Edit"
-                            onClicked: {
-                                if (isRecording) {
-                                    root.recordingLine = -1;
-                                } else {
-                                    root.recordingLine = modelData.line;
-                                    keyCaptureItem.forceActiveFocus();
+                                    if (isRecording) {
+                                        root.recordingLine = -1;
+                                    } else {
+                                        root.recordingLine = modelData.line;
+                                        keyCaptureItem.forceActiveFocus();
+                                    }
                                 }
                             }
                         }
