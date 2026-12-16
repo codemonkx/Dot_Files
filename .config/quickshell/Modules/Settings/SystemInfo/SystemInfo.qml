@@ -33,8 +33,21 @@ AppContainer {
         RowLayout {
             spacing: Constants.sizeLg
 
-            AnimatedMinflair {
-                iconSize: Constants.size5Xl
+            Rectangle {
+                width: Constants.size5Xl
+                height: Constants.size5Xl
+                radius: Constants.sizeMd
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                border.width: 1
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    flat: true
+                    icon: "monitor"
+                    iconSize: Constants.size2Xl
+                    iconColor: Theme.accent
+                }
             }
 
             ColumnLayout {

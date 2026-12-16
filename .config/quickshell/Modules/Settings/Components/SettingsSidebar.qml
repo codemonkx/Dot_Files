@@ -75,7 +75,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "sparkles"
         labelText: "Visual Effects"
-        visible: sidebarRoot.matchesSearch(labelText, "animations blur shadows opacity night light temperature caffeine")
+        visible: sidebarRoot.matchesSearch(labelText, "animations blur shadows opacity night light temperature caffeine idle lock sleep suspend dpms")
         isActive: sidebarRoot.activeTab === 2
         onRowClicked: sidebarRoot.tabClicked(2)
     }
@@ -112,6 +112,15 @@ AppSidebar {
         visible: sidebarRoot.matchesSearch(labelText, "layout xkb history cliphist")
         isActive: sidebarRoot.activeTab === 6
         onRowClicked: sidebarRoot.tabClicked(6)
+    }
+
+    // Keybinds (Tab 10)
+    SidebarNavItem {
+        iconName: "command"
+        labelText: "Keybinds"
+        visible: sidebarRoot.matchesSearch(labelText, "shortcuts hotkeys bindings super keybinds")
+        isActive: sidebarRoot.activeTab === 10
+        onRowClicked: sidebarRoot.tabClicked(10)
     }
 
     // Section 3: MANAGEMENT

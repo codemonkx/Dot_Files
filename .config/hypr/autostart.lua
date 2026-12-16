@@ -8,7 +8,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 	hl.exec_cmd("qs -n")
 	hl.exec_cmd("nm-applet --indicator")
-	hl.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh start")
+	hl.exec_cmd("$HOME/.config/hypr/scripts/typing_sound/toggle.sh autostart")
 end)
 
 hl.on("hyprland.shutdown", function()

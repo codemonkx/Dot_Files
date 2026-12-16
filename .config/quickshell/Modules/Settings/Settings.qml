@@ -11,6 +11,7 @@ import qs.Modules.Settings.Components
 import qs.Modules.Settings.EffectsSettings
 import qs.Modules.Settings.InputAndClipboardSettings
 import qs.Modules.Settings.IntegrationsSettings
+import qs.Modules.Settings.KeybindsSettings
 import qs.Modules.Settings.MouseSettings
 import qs.Modules.Settings.PersonalizationSettings
 import qs.Modules.Settings.ScreenTimeSettings
@@ -21,9 +22,9 @@ import qs.Modules.Settings.WindowSettings
 AppWindow {
     id: root
 
-    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, screenTimeComp]
+    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, screenTimeComp, keybindsComp]
     property int activeTab: 0
-    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 9, 7]
+    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 10, 4, 9, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
@@ -74,6 +75,11 @@ AppWindow {
             "title": "Screen Time",
             "subtitle": "Daily screen time and active application usage",
             "category": "MANAGEMENT"
+        },
+        "10": {
+            "title": "Keybinds",
+            "subtitle": "Hyprland keyboard shortcuts and quick actions",
+            "category": "INPUT & HARDWARE"
         }
     })
     readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[0]
@@ -260,6 +266,15 @@ AppWindow {
         id: wallpaperComp
 
         WallpaperSettings {
+            anchors.fill: parent
+        }
+
+    }
+
+    Component {
+        id: keybindsComp
+
+        KeybindsSettings {
             anchors.fill: parent
         }
 

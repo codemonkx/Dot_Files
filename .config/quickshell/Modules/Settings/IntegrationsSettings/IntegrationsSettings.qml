@@ -11,6 +11,7 @@ AppContainer {
     id: root
 
     property bool typingSoundEnabled: false
+    property bool typingAutostart: true
     property int typingVolume: 100
     property string activeTypingPack: "audio_pack_1"
     property var typingPacks: []
@@ -54,6 +55,8 @@ AppContainer {
                     root.activeTypingPack = parsed.active || "audio_pack_1";
                     if (parsed.volume !== undefined)
                         root.typingVolume = parsed.volume;
+                    if (parsed.autostart !== undefined)
+                        root.typingAutostart = parsed.autostart;
                     root.typingPacks = parsed.packs || [];
                     root.typingStatusMsg = "";
                 } catch (e) {
@@ -115,6 +118,18 @@ AppContainer {
                 if (checked === root.typingSoundEnabled) {
                     let action = checked ? "start" : "stop";
                     Quickshell.execDetached(["sh", "-c", "\"" + root._typingDir + "/toggle.sh\" " + action]);
+                }
+            }
+        }
+
+        SettingToggle {
+            label: "Start on Login"
+            description: "Automatically start typing sound when Hyprland launches"
+            bindTarget: root
+            bindProperty: "typingAutostart"
+            onCheckedChanged: {
+                if (checked === root.typingAutostart) {
+                    root.runPackAction(["autostart", checked ? "on" : "off"]);
                 }
             }
         }
@@ -347,6 +362,68 @@ AppContainer {
                 color: "#EF4444"
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
+            }
+        }
+    }
+
+    AppGroup {
+        title: "Audio & Connectivity"
+        icon: "sliders"
+
+        SettingToggle {
+            label: "Mute Microphone"
+            description: AudioService.hasPhysicalMic ? "Toggle default PipeWire input mute" : "No physical microphone detected"
+            enabled: AudioService.hasPhysicalMic
+            bindTarget: AudioService
+            bindProperty: "micMuted"
+            onCheckedChanged: {
+                if (AudioService.hasPhysicalMic && checked !== AudioService.micMuted)
+                    AudioService.setMicMuted(checked);
+            }
+        }
+
+        SettingSpinBox {
+            label: "Microphone Input Level"
+            description: "Adjust default PipeWire microphone gain"
+            from: 0
+            to: 100
+            stepSize: 5
+            defaultValue: 75
+            suffix: "%"
+            decimals: 0
+            enabled: AudioService.hasPhysicalMic
+            opacity: enabled ? 1 : 0.5
+            value: AudioService.micVolume
+            onMoved: (val) => {
+                AudioService.setMicVolume(Math.round(val));
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeSm
+
+            ThemedText {
+                text: "System Panels"
+                customSize: Constants.sizeMd
+                font.weight: Font.Medium
+                color: Theme.fg
+                Layout.fillWidth: true
+            }
+
+            ThemedButton {
+                text: "Control Center"
+                onClicked: AppState.openWidget("controlCenter")
+            }
+
+            ThemedButton {
+                text: "Network"
+                onClicked: Quickshell.execDetached(["nm-connection-editor"])
+            }
+
+            ThemedButton {
+                text: "Bluetooth"
+                onClicked: Quickshell.execDetached(["sh", "-c", "blueman-manager || qs ipc call widgets open controlCenter"])
             }
         }
     }

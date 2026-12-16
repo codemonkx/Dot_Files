@@ -14,6 +14,7 @@ from pathlib import Path
 BASE_DIR = Path.home() / ".config" / "typing-sound"
 ACTIVE_FILE = BASE_DIR / "active_pack"
 VOLUME_FILE = BASE_DIR / "volume"
+AUTOSTART_FILE = BASE_DIR / "autostart"
 TOGGLE_SH = Path(__file__).resolve().parent / "toggle.sh"
 BUILTIN_PACK = "audio_pack_1"
 
@@ -278,10 +279,25 @@ def _discover_packs() -> list[dict]:
     return packs
 
 
+def get_autostart() -> bool:
+    if AUTOSTART_FILE.is_file():
+        val = AUTOSTART_FILE.read_text().strip().lower()
+        return val not in {"0", "false", "off", "disabled"}
+    return True
+
+
+def cmd_autostart(val_str: str) -> None:
+    enabled = val_str.strip().lower() in {"1", "true", "on", "enabled"}
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    AUTOSTART_FILE.write_text("enabled\n" if enabled else "disabled\n")
+    cmd_list()
+
+
 def cmd_list() -> None:
     print(json.dumps({
         "active": get_active_pack(),
         "volume": get_volume(),
+        "autostart": get_autostart(),
         "packs": _discover_packs(),
     }))
 
@@ -396,6 +412,8 @@ def main() -> None:
         cmd_delete(sys.argv[2])
     elif action == "volume" and len(sys.argv) >= 3:
         cmd_volume(sys.argv[2])
+    elif action == "autostart" and len(sys.argv) >= 3:
+        cmd_autostart(sys.argv[2])
     else:
         print(f"Unknown command: {sys.argv[1:]}", file=sys.stderr)
         sys.exit(1)

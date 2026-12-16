@@ -211,6 +211,14 @@ main() {
 
 	case $COMMAND in
 	start) do_start ;;
+	autostart)
+		_auto_file="${PACK_BASE}/autostart"
+		if [[ -f "$_auto_file" ]] && grep -qiE '^(0|false|off|disabled)$' "$_auto_file"; then
+			log "Autostart disabled by preference"
+			return 0
+		fi
+		do_start
+		;;
 	stop) do_stop ;;
 	toggle)
 		if is_running; then
