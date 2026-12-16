@@ -293,6 +293,7 @@ AppContainer {
         ThemedSelect {
             label: "Category"
             description: root.allBinds.length + " shortcuts configured in keybinds.lua"
+            comboWidth: 220
             model: root.categories
             currentIndex: {
                 let idx = model.indexOf(root.selectedCategory);

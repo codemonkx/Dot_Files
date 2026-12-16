@@ -191,9 +191,11 @@ SettingRowTemplate {
         }
 
         popup: Popup {
-            width: internalCombo.width
-            implicitHeight: Math.min(contentItem.implicitHeight + (padding * 2), 200)
-            padding: Constants.sizeXs
+            x: internalCombo.width - width
+            y: internalCombo.height + 6
+            width: Math.max(internalCombo.width, 220)
+            implicitHeight: Math.min(contentItem.implicitHeight + (padding * 2), 320)
+            padding: 6
             onAboutToShow: {
                 if (root.searchable) {
                     popupSearchInput.text = "";
@@ -331,10 +333,10 @@ SettingRowTemplate {
             }
 
             background: Rectangle {
-                color: Theme.bg
+                color: Theme.bgSecondary
                 border.width: 1
-                border.color: Theme.border
-                radius: Constants.sizeSm
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                radius: 12
             }
 
         }
@@ -351,8 +353,10 @@ SettingRowTemplate {
 
             background: Rectangle {
                 anchors.fill: parent
-                radius: Constants.sizeXs
-                color: popupListView.currentIndex === index || delegateItem.hovered || delegateItem.down ? Theme.bgSecondary : "transparent"
+                radius: 8
+                color: popupListView.currentIndex === index
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                    : (delegateItem.hovered || delegateItem.down ? Theme.bgTertiary : "transparent")
 
                 Behavior on color {
                     ColorAnimation {
@@ -386,6 +390,7 @@ SettingRowTemplate {
                     font.bold: popupListView.currentIndex === index
                     customSize: root.customSize
                     color: popupListView.currentIndex === index || delegateItem.hovered ? Theme.accent : Theme.fg
+                    elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                 }
 
