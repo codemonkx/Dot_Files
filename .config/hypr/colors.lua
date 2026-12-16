@@ -11,6 +11,6 @@ return {
   bg_tertiary = "rgb(13141f)",
   bg_accent = "rgb(22293c)",
   bg_accent_complementary = "rgb(2c273b)",
-  muted = "rgb(5c5f71)",
+  muted = "rgb(9096ae)",
   shadow = "rgba(00000073)",
 }
