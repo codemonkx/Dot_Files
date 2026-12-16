@@ -215,14 +215,14 @@ AppContainer {
 
                     ThemedText {
                         text: "Color Palette"
-                        customSize: Constants.sizeSm
+                        customSize: Constants.sizeMd
                         font.weight: Font.Medium
                         color: Theme.fg
                     }
 
                     ThemedText {
                         text: "Pick a built-in palette when dynamic colors are off"
-                        customSize: Constants.sizeXs + 2
+                        customSize: Constants.sizeSm
                         color: Theme.muted
                     }
                 }
@@ -284,7 +284,7 @@ AppContainer {
 
                             ThemedText {
                                 text: modelData.name
-                                customSize: 11
+                                customSize: 13
                                 font.weight: swatchCard.isSelected ? Font.Bold : Font.Medium
                                 color: swatchCard.isSelected ? Theme.accent : Theme.fg
                                 elide: Text.ElideRight

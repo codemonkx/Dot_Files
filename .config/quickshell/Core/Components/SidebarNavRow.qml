@@ -44,7 +44,8 @@ Rectangle {
 
         ThemedText {
             text: rowRoot.labelText
-            font.weight: rowRoot.isActive ? Font.DemiBold : Font.Normal
+            customSize: 13
+            font.weight: rowRoot.isActive ? Font.DemiBold : Font.Medium
             color: rowRoot.isActive ? Theme.fg : (hoverHandler.hovered ? Theme.fg : Theme.muted)
             elide: Text.ElideRight
             Layout.fillWidth: true

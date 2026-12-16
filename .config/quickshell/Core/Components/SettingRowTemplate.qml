@@ -8,7 +8,7 @@ Item {
 
     property string label: ""
     property string description: ""
-    property int labelSize: Constants.sizeSm
+    property int labelSize: Constants.sizeMd
     property bool isSubSetting: false
     // Rows without label/description are just a control container (e.g. inline selectors)
     readonly property bool isEmptyRow: label === "" && description === ""
@@ -39,7 +39,7 @@ Item {
 
             ThemedText {
                 text: root.description
-                customSize: Constants.sizeXs + 3
+                customSize: Constants.sizeSm
                 color: Theme.muted
                 visible: root.description !== ""
             }
