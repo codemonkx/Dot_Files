@@ -16,6 +16,9 @@ Item {
     property string selectedCategory: "All"
     property string filterText: ""
     property int recordingLine: -1
+    property bool showAddForm: false
+    property bool recordingNewKey: false
+    property var newComboParts: []
 
     readonly property var filteredBinds: {
         let q = filterText.trim().toLowerCase();
@@ -66,6 +69,59 @@ Item {
             + "    p.write_text(''.join(lines))\n",
             String(lineNum),
             luaExpr
+        ];
+        updateBindProc.running = true;
+    }
+
+    function addNewShortcut(title, cmdText, comboParts) {
+        let luaExpr = "";
+        if (comboParts.length > 0 && comboParts[0] === "SUPER") {
+            let rest = comboParts.slice(1).join(" + ");
+            luaExpr = rest !== "" ? ("mainMod .. \" + " + rest + "\"") : "mainMod";
+        } else {
+            luaExpr = "\"" + comboParts.join(" + ") + "\"";
+        }
+        root.showAddForm = false;
+        root.recordingNewKey = false;
+        root.newComboParts = [];
+        addTitleField.text = "";
+        addCmdField.text = "";
+
+        updateBindProc.running = false;
+        updateBindProc.command = [
+            "python3", "-c",
+            "import json, sys, pathlib\n"
+            + "p = pathlib.Path.home() / '.config/hypr/keybinds.lua'\n"
+            + "txt = p.read_text()\n"
+            + "title = sys.argv[1].strip()\n"
+            + "cmd = sys.argv[2].strip()\n"
+            + "expr = sys.argv[3]\n"
+            + "block = f'-- # {title}\\nhl.bind({expr}, hl.dsp.exec_cmd({json.dumps(cmd)}))\\n'\n"
+            + "if '-- ## Custom Shortcuts' not in txt:\n"
+            + "    if not txt.endswith('\\n'): txt += '\\n'\n"
+            + "    txt += '\\n-- ## Custom Shortcuts\\n\\n'\n"
+            + "txt += block\n"
+            + "p.write_text(txt)\n",
+            title,
+            cmdText,
+            luaExpr
+        ];
+        updateBindProc.running = true;
+    }
+
+    function deleteShortcut(lineNum) {
+        updateBindProc.running = false;
+        updateBindProc.command = [
+            "python3", "-c",
+            "import sys, pathlib\n"
+            + "p = pathlib.Path.home() / '.config/hypr/keybinds.lua'\n"
+            + "lines = p.read_text().splitlines(True)\n"
+            + "idx = int(sys.argv[1])\n"
+            + "if 0 <= idx < len(lines):\n"
+            + "    del_start = idx - 1 if (idx > 0 and lines[idx - 1].strip().startswith('-- #')) else idx\n"
+            + "    del lines[del_start:idx + 1]\n"
+            + "    p.write_text(''.join(lines))\n",
+            String(lineNum)
         ];
         updateBindProc.running = true;
     }
@@ -136,16 +192,22 @@ Item {
     Item {
         id: keyCaptureItem
 
-        focus: root.recordingLine !== -1
+        focus: root.recordingLine !== -1 || root.recordingNewKey
         Keys.onPressed: (event) => {
-            if (root.recordingLine === -1)
+            if (root.recordingLine === -1 && !root.recordingNewKey)
                 return;
             event.accepted = true;
             let res = root.keyEventToCombo(event);
             if (res === "CANCEL") {
                 root.recordingLine = -1;
+                root.recordingNewKey = false;
             } else if (res !== null) {
-                root.applyNewKeybind(root.recordingLine, res);
+                if (root.recordingNewKey) {
+                    root.newComboParts = res;
+                    root.recordingNewKey = false;
+                } else {
+                    root.applyNewKeybind(root.recordingLine, res);
+                }
             }
         }
     }
@@ -276,6 +338,14 @@ Item {
                     }
 
                     ThemedButton {
+                        text: root.showAddForm ? "Close" : "+ Add Shortcut"
+                        onClicked: {
+                            root.showAddForm = !root.showAddForm;
+                            root.recordingNewKey = false;
+                        }
+                    }
+
+                    ThemedButton {
                         text: "Overlay"
                         onClicked: AppState.openWidget("minflair_keybinds")
                     }
@@ -283,6 +353,95 @@ Item {
                     ThemedButton {
                         text: "Edit File"
                         onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/hypr/keybinds.lua"])
+                    }
+                }
+
+                // Inline Add New Shortcut Form
+                Rectangle {
+                    visible: root.showAddForm
+                    Layout.fillWidth: true
+                    implicitHeight: addFormCol.implicitHeight + Constants.sizeLg * 2
+                    radius: Constants.sizeSm
+                    color: Theme.bgTertiary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+
+                    ColumnLayout {
+                        id: addFormCol
+
+                        anchors.fill: parent
+                        anchors.margins: Constants.sizeLg
+                        spacing: Constants.sizeSm
+
+                        ThemedText {
+                            text: "New Custom Shortcut"
+                            customSize: Constants.sizeMd
+                            font.bold: true
+                            color: Theme.fg
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Constants.sizeSm
+
+                            ThemedTextField {
+                                id: addTitleField
+
+                                Layout.fillWidth: true
+                                placeholderText: "Name (e.g. Open Discord)"
+                            }
+
+                            ThemedTextField {
+                                id: addCmdField
+
+                                Layout.fillWidth: true
+                                placeholderText: "Command (e.g. discord)"
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Constants.sizeSm
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 34
+                                radius: 8
+                                color: root.recordingNewKey
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                                    : Theme.bgSecondary
+                                border.width: 1
+                                border.color: root.recordingNewKey ? Theme.accent : Theme.border
+
+                                ThemedText {
+                                    anchors.centerIn: parent
+                                    text: root.recordingNewKey
+                                        ? "Press key combination now (Esc to cancel)..."
+                                        : (root.newComboParts.length > 0 ? root.newComboParts.join(" + ") : "Click here and press key combination...")
+                                    customSize: Constants.sizeSm
+                                    font.bold: root.newComboParts.length > 0 || root.recordingNewKey
+                                    color: root.recordingNewKey || root.newComboParts.length > 0 ? Theme.accent : Theme.muted
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.recordingLine = -1;
+                                        root.recordingNewKey = true;
+                                        keyCaptureItem.forceActiveFocus();
+                                    }
+                                }
+                            }
+
+                            ThemedButton {
+                                text: "Add"
+                                enabled: addTitleField.text.trim() !== ""
+                                    && addCmdField.text.trim() !== ""
+                                    && root.newComboParts.length > 0
+                                onClicked: root.addNewShortcut(addTitleField.text, addCmdField.text, root.newComboParts)
+                            }
+                        }
                     }
                 }
 
@@ -432,10 +591,17 @@ Item {
                                     if (isRecording) {
                                         root.recordingLine = -1;
                                     } else {
+                                        root.recordingNewKey = false;
                                         root.recordingLine = modelData.line;
                                         keyCaptureItem.forceActiveFocus();
                                     }
                                 }
+                            }
+
+                            ThemedButton {
+                                text: "Delete"
+                                visible: modelData.category === "Custom Shortcuts"
+                                onClicked: root.deleteShortcut(modelData.line)
                             }
                         }
                     }
