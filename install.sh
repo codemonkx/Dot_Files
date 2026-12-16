@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-#  ❄️ Catppuccin Sapphire Hyprland + Quickshell Desktop Environment Installer
+#  ❄️ Minflair — Hyprland + Quickshell Desktop Environment Installer
 #  Repository: https://github.com/codemonkx/Dot_Files
 #  Designed for 100% reproducible deployment on Bare Metal & Virtual Machines
 # ══════════════════════════════════════════════════════════════════════════════
@@ -38,7 +38,7 @@ TARGET_CLONE_DIR="$HOME/.dotfiles"
 
 # If script was piped through curl or run outside the git repository
 if [ -z "$DOTFILES_DIR" ] || [ ! -d "$DOTFILES_DIR/.config/hypr" ]; then
-    echo -e "${C_BLUE}${C_BOLD}::${C_RESET} ${C_BOLD}Bootstrapping Catppuccin Sapphire Dotfiles...${C_RESET}"
+    echo -e "${C_BLUE}${C_BOLD}::${C_RESET} ${C_BOLD}Bootstrapping Minflair Dotfiles...${C_RESET}"
     info "Preparing target directory at ${TARGET_CLONE_DIR}..."
 
     if ! command -v git &>/dev/null; then
@@ -65,7 +65,10 @@ MODE="copy"            # copy | symlink
 AUTO_YES=false
 DRY_RUN=false
 
+BACKUP_CREATED=false
+
 CONFIG_DIRS=(
+    environment.d
     hypr
     quickshell
     ghostty
@@ -119,7 +122,7 @@ cat << 'EOF'
   ╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚══════╝
 EOF
 echo -e "${C_RESET}"
-echo -e "  ${C_CYAN}Catppuccin Sapphire Hyprland + Quickshell Desktop Environment${C_RESET}"
+echo -e "  ${C_CYAN}Minflair — Hyprland + Quickshell Desktop Environment${C_RESET}"
 echo -e "  ${C_DIM}Source: ${DOTFILES_DIR}${C_RESET}\n"
 
 # ─── Interactive Mode Selector ─────────────────────────────────────────────────
@@ -212,10 +215,11 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         hyprland
         hypridle
         hyprlock
-        swaybg
         xdg-desktop-portal-hyprland
         xdg-desktop-portal-gtk
-        hyprpolkitagent
+        polkit-gnome
+        network-manager-applet
+        qt5ct
 
         # Audio Subsystem
         pipewire
@@ -248,6 +252,9 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
 
         # Terminal & Everyday Tools
         ghostty
+        zsh
+        starship
+        zoxide
         fish
         fastfetch
         cava
@@ -289,17 +296,19 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
     # Essential AUR packages
     AUR_PKGS=()
     if ! pacman -Q quickshell &>/dev/null && ! pacman -Q quickshell-git &>/dev/null; then
-        AUR_PKGS+=(quickshell)
+        AUR_PKGS+=(quickshell-git)
     fi
-    if ! pacman -Q wlrctl &>/dev/null; then
-        AUR_PKGS+=(wlrctl)
-    fi
+    for aur_pkg in awww-daemon hyprpicker hyprsunset wlrctl; do
+        if ! pacman -Q "$aur_pkg" &>/dev/null; then
+            AUR_PKGS+=("$aur_pkg")
+        fi
+    done
 
     if [ ${#AUR_PKGS[@]} -gt 0 ] && [ "$DRY_RUN" = false ] && [ -n "$AUR_HELPER" ]; then
         info "Installing core AUR packages: ${AUR_PKGS[*]}..."
         $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}" || {
-            warn "Attempting fallback installation with quickshell-git..."
-            $AUR_HELPER -S --needed --noconfirm quickshell-git wlrctl || true
+            warn "Attempting fallback installation with quickshell..."
+            $AUR_HELPER -S --needed --noconfirm quickshell awww-daemon hyprpicker hyprsunset wlrctl || true
         }
         ok "Core AUR packages satisfied."
     else
@@ -400,17 +409,32 @@ if [ "$INSTALL_ACTION" != "pkgs_only" ]; then
 
     # Ensure executable permissions on all script helpers
     if [ "$DRY_RUN" = false ]; then
-        chmod +x "$HOME/.config/hypr/"*.sh 2>/dev/null || true
-        chmod +x "$HOME/.config/hypr/"*.py 2>/dev/null || true
+        find "$HOME/.config/hypr" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+        find "$HOME/.config/quickshell" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+
+        # Install Minflair Settings desktop entry
+        mkdir -p "$HOME/.local/share/applications"
+        cat << DESKTOP > "$HOME/.local/share/applications/minflair-settings.desktop"
+[Desktop Entry]
+Name=Minflair Settings
+Comment=Configure Hyprland, Quickshell bar, wallpaper, and system preferences
+Exec=$HOME/.config/quickshell/Modules/Settings/scripts/open_minflair_settings.sh
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=Settings;System;DesktopSettings;
+Keywords=hyprland;quickshell;minflair;theme;wallpaper;bar;settings;
+StartupNotify=false
+DESKTOP
     fi
-    ok "Configurations deployed with executable script permissions."
+    ok "Configurations, scripts, and Minflair Settings desktop entry deployed."
 
     # VM Optimization: Software Cursors fallback
     if [ "$IS_VM" = true ] && [ "$DRY_RUN" = false ]; then
-        info "Applying VM cursor optimization in hyprland.lua..."
-        HYPR_LUA="$HOME/.config/hypr/hyprland.lua"
-        if [ -f "$HYPR_LUA" ]; then
-            sed -i 's/no_hardware_cursors = false/no_hardware_cursors = true/g' "$HYPR_LUA"
+        info "Applying VM cursor optimization in envs.lua..."
+        ENVS_LUA="$HOME/.config/hypr/envs.lua"
+        if [ -f "$ENVS_LUA" ] && ! grep -q "WLR_NO_HARDWARE_CURSORS" "$ENVS_LUA"; then
+            echo 'hl.env("WLR_NO_HARDWARE_CURSORS", "1")' >> "$ENVS_LUA"
             ok "Software cursor fallback configured for Virtual Machine."
         fi
     fi
@@ -566,15 +590,17 @@ if [ "$BACKUP_CREATED" = true ]; then
 fi
 
 echo -e "\n${C_BOLD}Next Steps:${C_RESET}"
-echo -e "  1. If currently inside Hyprland: run ${C_BLUE}${C_BOLD}hyprctl reload${C_RESET} and ${C_BLUE}${C_BOLD}~/.config/hypr/refresh.sh${C_RESET}"
+echo -e "  1. If currently inside Hyprland: run ${C_BLUE}${C_BOLD}hyprctl reload${C_RESET} and press ${C_BLUE}${C_BOLD}SUPER + R${C_RESET} to restart Quickshell."
 echo -e "  2. Or simply log out and start a fresh Hyprland session."
 
 echo -e "\n${C_BOLD}Essential Shortcuts:${C_RESET}"
+echo -e "  • Terminal (Ghostty):   ${C_CYAN}SUPER + T${C_RESET}"
 echo -e "  • App Launcher:         ${C_CYAN}SUPER + SPACE${C_RESET}"
-echo -e "  • Control Panel:        ${C_CYAN}SUPER + A${C_RESET}"
-echo -e "  • Settings Panel:       ${C_CYAN}SUPER + I${C_RESET}"
+echo -e "  • Control Center:       ${C_CYAN}Ctrl + Alt + S${C_RESET}"
+echo -e "  • Notifications:        ${C_CYAN}Ctrl + Alt + N${C_RESET}"
+echo -e "  • Minflair Settings:    ${C_CYAN}SUPER + S${C_RESET}"
+echo -e "  • Keybinds Cheat Sheet: ${C_CYAN}SUPER + K${C_RESET}"
 echo -e "  • Clipboard History:    ${C_CYAN}SUPER + V${C_RESET}"
-echo -e "  • Screenshot Tool:      ${C_CYAN}SUPER + Shift + S${C_RESET} or ${C_CYAN}PrintScreen${C_RESET}"
 echo -e "  • Wallpaper Selector:   ${C_CYAN}SUPER + W${C_RESET}"
-echo -e "  • Full Media Player:    ${C_CYAN}SUPER + M${C_RESET}"
-echo -e "  • Terminal (Ghostty):   ${C_CYAN}SUPER + Enter${C_RESET}\n"
+echo -e "  • Screenshot Tool:      ${C_CYAN}SUPER + Shift + S${C_RESET}"
+echo -e "  • Lock Screen:          ${C_CYAN}SUPER + L${C_RESET}\n"

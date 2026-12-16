@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-#  ❄️ Catppuccin Sapphire Dotfiles Uninstaller & Backup Restorer
+#  ❄️ Minflair Dotfiles Uninstaller & Backup Restorer
 # ══════════════════════════════════════════════════════════════════════════════
 
 set -euo pipefail
@@ -12,9 +12,10 @@ C_GREEN="\033[38;2;166;227;161m"
 C_YELLOW="\033[38;2;249;226;175m"
 C_RED="\033[38;2;243;139;168m"
 
-echo -e "\n${C_BLUE}${C_BOLD}:: Catppuccin Sapphire Dotfiles Uninstall & Restore Utility${C_RESET}\n"
+echo -e "\n${C_BLUE}${C_BOLD}:: Minflair Dotfiles Uninstall & Restore Utility${C_RESET}\n"
 
 CONFIG_DIRS=(
+    environment.d
     hypr
     quickshell
     ghostty
@@ -25,6 +26,7 @@ CONFIG_DIRS=(
     pipewire
     gtk-3.0
     gtk-4.0
+    systemd
 )
 
 # 1. Check for existing backups
@@ -38,6 +40,7 @@ if [ -n "$LATEST_BACKUP" ] && [ -d "$LATEST_BACKUP" ]; then
         systemctl --user stop workspace-autocollapse.service 2>/dev/null || true
         systemctl --user disable workspace-autocollapse.service 2>/dev/null || true
         rm -f "$HOME/.config/systemd/user/workspace-autocollapse.service" 2>/dev/null || true
+        rm -f "$HOME/.local/share/applications/minflair-settings.desktop" 2>/dev/null || true
 
         for d in "${CONFIG_DIRS[@]}"; do
             rm -rf "$HOME/.config/$d"
@@ -46,6 +49,7 @@ if [ -n "$LATEST_BACKUP" ] && [ -d "$LATEST_BACKUP" ]; then
                 cp -rf "$LATEST_BACKUP/$d" "$HOME/.config/$d"
             fi
         done
+        systemctl --user daemon-reload 2>/dev/null || true
         echo -e "\n${C_GREEN}✔ Configurations restored successfully from backup!${C_RESET}"
         exit 0
     fi
@@ -58,6 +62,7 @@ if [[ "$remove_choice" =~ ^[Yy]$ ]]; then
     systemctl --user stop workspace-autocollapse.service 2>/dev/null || true
     systemctl --user disable workspace-autocollapse.service 2>/dev/null || true
     rm -f "$HOME/.config/systemd/user/workspace-autocollapse.service" 2>/dev/null || true
+    rm -f "$HOME/.local/share/applications/minflair-settings.desktop" 2>/dev/null || true
 
     for d in "${CONFIG_DIRS[@]}"; do
         if [ -e "$HOME/.config/$d" ] || [ -L "$HOME/.config/$d" ]; then
@@ -65,5 +70,6 @@ if [[ "$remove_choice" =~ ^[Yy]$ ]]; then
             rm -rf "$HOME/.config/$d"
         fi
     done
+    systemctl --user daemon-reload 2>/dev/null || true
     echo -e "\n${C_GREEN}✔ Dotfiles configurations removed.${C_RESET}"
 fi
