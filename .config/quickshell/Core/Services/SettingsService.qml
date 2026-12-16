@@ -40,7 +40,7 @@ Item {
     property bool islandSinglePill: false
     readonly property int barWidgetHeight: 28
     property int numberOfWorkspaces: 10
-    property string barGpuMode: "auto"
+    property string barGpuMode: "igpu"
 
     function saveSettings() {
         saveTimer.restart();
