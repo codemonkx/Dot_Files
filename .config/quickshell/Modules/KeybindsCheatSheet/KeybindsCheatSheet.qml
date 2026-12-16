@@ -229,7 +229,7 @@ AppWindow {
         root.displayedBinds = root.computedBinds;
     }
     widgetId: "minflair_keybinds"
-    windowTitle: "Minflair Keybinds Cheat Sheet"
+    windowTitle: "Keybinds Cheat Sheet"
     contentPadding: 0
     onIsOpenChanged: {
         if (isOpen)

@@ -21,7 +21,7 @@ AppSidebar {
     }
 
     headerIcon: "slider"
-    title: "Minflair Settings"
+    title: "Settings"
     subtitle: "v" + Constants.appVersion
 
     ThemedSearchBar {

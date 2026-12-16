@@ -11,7 +11,7 @@ AppWindow {
     id: root
 
     widgetId: "pomodoro"
-    windowTitle: "Minflair Pomodoro"
+    windowTitle: "Pomodoro"
     contentPadding: 0
 
     ColumnLayout {

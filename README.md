@@ -1,8 +1,8 @@
 <div align="center">
 
-# ❄️ Minflair — Hyprland + Quickshell Desktop
+# ❄️ Hyprland + Quickshell Desktop
 
-A modern, fluid, and dynamically themed Linux desktop environment powered by **Hyprland (Lua 0.57+)** and **Quickshell (Minflair 2.3.0)**.
+A modern, fluid, and dynamically themed Linux desktop environment powered by **Hyprland (Lua 0.57+)** and **Quickshell**.
 
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.57+-00ADEF?style=for-the-badge&logo=archlinux&logoColor=white)](https://hyprland.org)
 [![Quickshell](https://img.shields.io/badge/Quickshell-0.3.2+-89B4FA?style=for-the-badge&logo=qt&logoColor=white)](https://quickshell.outfoxxed.me)
@@ -29,7 +29,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
       <img src="assets/control_panel_card.png" width="350" />
     </td>
     <td width="50%" align="center">
-      <b>⚙️ Minflair Settings</b><br/>
+      <b>⚙️ Desktop Settings</b><br/>
       <i>Live Hyprland, Bar, Wallpaper & Theme Controls</i><br/><br/>
       <img src="assets/settings_panel_card.png" width="350" />
     </td>
@@ -64,7 +64,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
   - Aligned `16px` window rounding and `5px`/`10px` gaps matching QuickShell's card and drawer radii.
   - `hypridle.conf` configured for `qs ipc call lockScreen lock`, `dpms` power management, and suspend.
 
-- **Modular Quickshell Architecture (Minflair 2.3.0):**
+- **Modular Quickshell Architecture:**
   - **Bar Styles:** Switch seamlessly between **Convex** (curved top-attached panels), **Island** (floating pill bar), and **Gaming** mode (`DisplayProfileService`).
   - **Unified Top-Right Drawer (`ConvexRightHost`):** Control Center, Notification Center, and System Tray menus all drop cleanly from the top-right bar with dynamic sizing.
   - **Top Bar (`Modules/Bar/`):** Workspaces, music/clock/calendar center notch, compact `SystemStatsPill` (CPU, RAM, GPU, Battery icons + hover temp tooltip), status capsule, and power button.
@@ -72,7 +72,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
   - **Dynamic Wallpaper Theming (`Core/Theme.qml` + `Scripts/theme/`):** Extracts palettes from the active wallpaper and applies them across QuickShell, Hyprland (`colors.lua` / `colors.conf`), GTK, Qt, Kitty, Btop, Neovim, Starship, and SDDM.
   - **Native LockScreen (`Modules/LockScreen/`):** `WlSessionLock` integrated via `qs ipc call lockScreen lock` / `toggle` (with dynamic-themed `hyprlock.conf` fallback).
   - **Native Screen Share Picker (`ScreenSharePicker.qml` + `share_picker.sh`):** Custom `xdg-desktop-portal-hyprland` picker (`xdph.conf`) supporting Displays, Windows, and `slurp` Regions.
-  - **Standalone Apps & Utilities:** Launcher, Clipboard (`cliphist`), Wallpaper Selector (`awww-daemon`), ScreenCapture, Minflair Settings, Keybinds Cheat Sheet, Package Manager, Pomodoro, and Typing Sound (`scripts/typing_sound/`).
+  - **Standalone Apps & Utilities:** Launcher, Clipboard (`cliphist`), Wallpaper Selector (`awww-daemon`), ScreenCapture, Settings, Keybinds Cheat Sheet, Package Manager, Pomodoro, and Typing Sound (`scripts/typing_sound/`).
 
 - **Dual-GPU Battery & Performance Optimization (`environment.d/gpu.conf`):**
   - Configured with `AQ_DRM_DEVICES=/dev/dri/card2:/dev/dri/card1` to drive desktop compositing on the power-efficient Intel integrated GPU while keeping the NVIDIA discrete GPU available on demand.
@@ -115,7 +115,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
 | <kbd>SUPER</kbd> + <kbd>W</kbd> | Toggle Wallpaper Selector |
 | <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Interactive Screenshot |
 | <kbd>SUPER</kbd> + <kbd>Esc</kbd> *(or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>)* | Toggle Power Menu |
-| <kbd>SUPER</kbd> + <kbd>S</kbd> | Open Minflair Settings |
+| <kbd>SUPER</kbd> + <kbd>S</kbd> | Open Settings |
 | <kbd>SUPER</kbd> + <kbd>K</kbd> | Open Keybinds Cheat Sheet |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> | Open Package Manager |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Open Pomodoro Timer |
@@ -154,7 +154,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
 │   │   ├── xdph.conf       # xdg-desktop-portal-hyprland custom picker config
 │   │   ├── share_picker.sh # XDPH -> Quickshell ScreenSharePicker bridge
 │   │   └── scripts/        # Volume, brightness, touchpad, lock & typing sound
-│   ├── quickshell/         # Modular Quickshell desktop environment (Minflair)
+│   ├── quickshell/         # Modular Quickshell desktop environment
 │   │   ├── Core/           # Components, Constants, Theme, Services & Windows
 │   │   ├── Modules/        # Bar, ControlCenter, Launcher, LockScreen, Settings, etc.
 │   │   ├── Scripts/        # System & dynamic theme generator/applier scripts

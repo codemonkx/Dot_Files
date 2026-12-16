@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-#  ❄️ Minflair Dotfiles Uninstaller & Backup Restorer
+#  ❄️ Dotfiles Uninstaller & Backup Restorer
 # ══════════════════════════════════════════════════════════════════════════════
 
 set -euo pipefail
@@ -12,7 +12,7 @@ C_GREEN="\033[38;2;166;227;161m"
 C_YELLOW="\033[38;2;249;226;175m"
 C_RED="\033[38;2;243;139;168m"
 
-echo -e "\n${C_BLUE}${C_BOLD}:: Minflair Dotfiles Uninstall & Restore Utility${C_RESET}\n"
+echo -e "\n${C_BLUE}${C_BOLD}:: Dotfiles Uninstall & Restore Utility${C_RESET}\n"
 
 CONFIG_DIRS=(
     environment.d

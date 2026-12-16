@@ -65,7 +65,7 @@ AppContainer {
         icon: "info"
 
         InfoRow {
-            label: "Minflair"
+            label: "Desktop Shell"
             value: "v" + Constants.appVersion
         }
 

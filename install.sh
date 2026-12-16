@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-#  ❄️ Minflair — Hyprland + Quickshell Desktop Environment Installer
+#  ❄️ Hyprland + Quickshell Desktop Environment Installer
 #  Repository: https://github.com/codemonkx/Dot_Files
 #  Designed for 100% reproducible deployment on Bare Metal & Virtual Machines
 # ══════════════════════════════════════════════════════════════════════════════
@@ -38,7 +38,7 @@ TARGET_CLONE_DIR="$HOME/.dotfiles"
 
 # If script was piped through curl or run outside the git repository
 if [ -z "$DOTFILES_DIR" ] || [ ! -d "$DOTFILES_DIR/.config/hypr" ]; then
-    echo -e "${C_BLUE}${C_BOLD}::${C_RESET} ${C_BOLD}Bootstrapping Minflair Dotfiles...${C_RESET}"
+    echo -e "${C_BLUE}${C_BOLD}::${C_RESET} ${C_BOLD}Bootstrapping Dotfiles...${C_RESET}"
     info "Preparing target directory at ${TARGET_CLONE_DIR}..."
 
     if ! command -v git &>/dev/null; then
@@ -122,7 +122,7 @@ cat << 'EOF'
   ╚═════╝  ╚═════╝    ╚═╝   ╚═╝     ╚═╝╚══════╝╚══════╝╚══════╝
 EOF
 echo -e "${C_RESET}"
-echo -e "  ${C_CYAN}Minflair — Hyprland + Quickshell Desktop Environment${C_RESET}"
+echo -e "  ${C_CYAN}Hyprland + Quickshell Desktop Environment${C_RESET}"
 echo -e "  ${C_DIM}Source: ${DOTFILES_DIR}${C_RESET}\n"
 
 # ─── Interactive Mode Selector ─────────────────────────────────────────────────
@@ -416,7 +416,7 @@ if [ "$INSTALL_ACTION" != "pkgs_only" ]; then
         mkdir -p "$HOME/.local/share/applications"
         cat << DESKTOP > "$HOME/.local/share/applications/minflair-settings.desktop"
 [Desktop Entry]
-Name=Minflair Settings
+Name=Settings
 Comment=Configure Hyprland, Quickshell bar, wallpaper, and system preferences
 Exec=$HOME/.config/quickshell/Modules/Settings/scripts/open_minflair_settings.sh
 Icon=preferences-system
@@ -427,7 +427,7 @@ Keywords=hyprland;quickshell;minflair;theme;wallpaper;bar;settings;
 StartupNotify=false
 DESKTOP
     fi
-    ok "Configurations, scripts, and Minflair Settings desktop entry deployed."
+    ok "Configurations, scripts, and Settings desktop entry deployed."
 
     # VM Optimization: Software Cursors fallback
     if [ "$IS_VM" = true ] && [ "$DRY_RUN" = false ]; then
@@ -598,7 +598,7 @@ echo -e "  • Terminal (Ghostty):   ${C_CYAN}SUPER + T${C_RESET}"
 echo -e "  • App Launcher:         ${C_CYAN}SUPER + SPACE${C_RESET}"
 echo -e "  • Control Center:       ${C_CYAN}Ctrl + Alt + S${C_RESET}"
 echo -e "  • Notifications:        ${C_CYAN}Ctrl + Alt + N${C_RESET}"
-echo -e "  • Minflair Settings:    ${C_CYAN}SUPER + S${C_RESET}"
+echo -e "  • Settings:             ${C_CYAN}SUPER + S${C_RESET}"
 echo -e "  • Keybinds Cheat Sheet: ${C_CYAN}SUPER + K${C_RESET}"
 echo -e "  • Clipboard History:    ${C_CYAN}SUPER + V${C_RESET}"
 echo -e "  • Wallpaper Selector:   ${C_CYAN}SUPER + W${C_RESET}"

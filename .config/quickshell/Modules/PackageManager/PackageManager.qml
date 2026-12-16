@@ -99,7 +99,7 @@ AppWindow {
     }
 
     widgetId: "packagemanager"
-    windowTitle: "Minflair Package Manager"
+    windowTitle: "Package Manager"
     contentPadding: 0
     onIsOpenChanged: {
         if (isOpen) {
