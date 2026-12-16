@@ -16,30 +16,67 @@ VOLUME_FILE = BASE_DIR / "volume"
 TOGGLE_SH = Path(__file__).resolve().parent / "toggle.sh"
 BUILTIN_PACK = "audio_pack_1"
 
+NATIVE_EXTS = {".wav", ".ogg"}
+CONVERT_EXTS = {".mp3", ".flac", ".m4a", ".opus", ".aac"}
+ALL_AUDIO_EXTS = NATIVE_EXTS | CONVERT_EXTS
+
 
 def sanitize_name(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", name.strip()).strip("._-")
     return cleaned or "custom_pack"
 
 
+def _list_audio_files(pack_dir: Path, exts: set[str] = ALL_AUDIO_EXTS) -> list[Path]:
+    return sorted(
+        p for p in pack_dir.iterdir()
+        if p.is_file() and p.suffix.lower() in exts
+    )
+
+
+def _convert_non_native_audio(pack_dir: Path) -> None:
+    for src in _list_audio_files(pack_dir, CONVERT_EXTS):
+        dest = src.with_suffix(".wav")
+        if not dest.exists():
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(src), "-ar", "48000", "-ac", "1", str(dest)],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+
 def ensure_config(pack_dir: Path) -> bool:
-    cfg = pack_dir / "config.json"
-    if cfg.is_file():
-        return True
-    wavs = sorted(p.name for p in pack_dir.glob("*.wav"))
-    if not wavs:
+    if not pack_dir.is_dir():
         return False
-    cfg.write_text(json.dumps({"mappings": {}, "defaults": wavs}, indent=2) + "\n")
+    _convert_non_native_audio(pack_dir)
+    cfg = pack_dir / "config.json"
+    native_files = [p.name for p in _list_audio_files(pack_dir, NATIVE_EXTS)]
+    if cfg.is_file():
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        # If it's a Mechvibes config (has defines/key_define_type but no defaults/mappings),
+        # populate WayClick-compatible mappings & defaults from the audio files in the folder.
+        if isinstance(data, dict) and ("mappings" in data or "defaults" in data):
+            return True
+        if not native_files:
+            return False
+        cfg.write_text(json.dumps({"mappings": {}, "defaults": native_files}, indent=2) + "\n")
+        return True
+    if not native_files:
+        return False
+    cfg.write_text(json.dumps({"mappings": {}, "defaults": native_files}, indent=2) + "\n")
     return True
 
 
 def find_sample(pack_dir: Path) -> str:
-    for candidate in ("key1.wav", "space1.wav", "sound.wav", "a.wav", "space.wav"):
+    for candidate in ("key1.wav", "key1.ogg", "space1.wav", "space1.ogg", "sound.wav", "sound.ogg", "a.wav", "a.ogg", "space.wav", "space.ogg"):
         p = pack_dir / candidate
         if p.is_file():
             return str(p)
-    wavs = sorted(pack_dir.glob("*.wav"))
-    return str(wavs[0]) if wavs else ""
+    files = _list_audio_files(pack_dir, NATIVE_EXTS)
+    return str(files[0]) if files else ""
 
 
 def _resolve_pack_dir(pack_id: str) -> Path:
@@ -83,12 +120,16 @@ def _discover_packs() -> list[dict]:
     seen: set[Path] = set()
     packs: list[dict] = []
 
-    # First ensure any top-level folder with .wav files has config.json
-    for entry in BASE_DIR.iterdir():
-        if entry.is_dir():
-            ensure_config(entry)
+    # Ensure any folder (up to 3 levels deep) containing audio files has a valid config.json
+    for root_dir in [BASE_DIR] + [p for p in BASE_DIR.rglob("*") if p.is_dir()]:
+        rel_parts = root_dir.relative_to(BASE_DIR).parts
+        if not rel_parts or len(rel_parts) > 3:
+            continue
+        if any(part.startswith(".") or part == "__MACOSX" for part in rel_parts):
+            continue
+        if _list_audio_files(root_dir, ALL_AUDIO_EXTS):
+            ensure_config(root_dir)
 
-    # Discover all config.json up to 3 levels deep (supports nested repo folders)
     for cfg in sorted(BASE_DIR.rglob("config.json")):
         pack_dir = cfg.parent
         rel_parts = pack_dir.relative_to(BASE_DIR).parts
@@ -98,8 +139,8 @@ def _discover_packs() -> list[dict]:
             continue
         if pack_dir in seen:
             continue
-        wavs = list(pack_dir.glob("*.wav"))
-        if not wavs:
+        audio_files = _list_audio_files(pack_dir, NATIVE_EXTS)
+        if not audio_files:
             continue
         seen.add(pack_dir)
         pack_id = pack_dir.relative_to(BASE_DIR).as_posix()
@@ -107,8 +148,8 @@ def _discover_packs() -> list[dict]:
         packs.append({
             "id": pack_id,
             "name": pack_dir.name,
-            "label": f"{display_name} ({len(wavs)})",
-            "wavCount": len(wavs),
+            "label": f"{display_name} ({len(audio_files)})",
+            "wavCount": len(audio_files),
             "sample": find_sample(pack_dir),
             "builtin": pack_id == BUILTIN_PACK,
         })
@@ -151,16 +192,20 @@ def cmd_volume(val_str: str) -> None:
     cmd_list()
 
 
-def _install_audio(src: Path, dest_wav: Path) -> None:
-    if src.suffix.lower() == ".wav":
-        shutil.copy2(src, dest_wav)
-    else:
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(src), "-ar", "48000", "-ac", "1", str(dest_wav)],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+def _install_audio(src: Path, pack_dir: Path) -> str:
+    ext = src.suffix.lower()
+    if ext in NATIVE_EXTS:
+        dest_name = f"sound{ext}"
+        shutil.copy2(src, pack_dir / dest_name)
+        return dest_name
+    dest_name = "sound.wav"
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(src), "-ar", "48000", "-ac", "1", str(pack_dir / dest_name)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return dest_name
 
 
 def cmd_import_file(src_path: str, custom_name: str = "") -> None:
@@ -171,10 +216,9 @@ def cmd_import_file(src_path: str, custom_name: str = "") -> None:
     name = sanitize_name(custom_name or src.stem)
     pack_dir = BASE_DIR / name
     pack_dir.mkdir(parents=True, exist_ok=True)
-    dest_wav = pack_dir / "sound.wav"
-    _install_audio(src, dest_wav)
+    dest_name = _install_audio(src, pack_dir)
     cfg = pack_dir / "config.json"
-    cfg.write_text(json.dumps({"mappings": {}, "defaults": ["sound.wav"]}, indent=2) + "\n")
+    cfg.write_text(json.dumps({"mappings": {}, "defaults": [dest_name]}, indent=2) + "\n")
     ACTIVE_FILE.write_text(name + "\n")
     restart_if_running()
     cmd_list()
@@ -192,7 +236,7 @@ def cmd_import_folder(src_dir: str, custom_name: str = "") -> None:
     shutil.copytree(src, pack_dir)
     if not ensure_config(pack_dir):
         shutil.rmtree(pack_dir, ignore_errors=True)
-        print("Folder contains no .wav files or config.json", file=sys.stderr)
+        print("Folder contains no supported audio files (.wav, .ogg, .mp3, .flac, .m4a)", file=sys.stderr)
         sys.exit(1)
     ACTIVE_FILE.write_text(name + "\n")
     restart_if_running()
