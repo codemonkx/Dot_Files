@@ -30,7 +30,9 @@ Rectangle {
     width: ListView.view ? ListView.view.width : 400
     height: targetHeight
     color: delegateRoot.flat ? "transparent" : (delegateMouseArea.containsMouse && !delegateRoot.isDeletingAnim ? Theme.bgSecondary : Theme.bgTertiary)
-    radius: delegateRoot.flat ? 0 : Constants.sizeXl
+    radius: delegateRoot.flat ? 0 : Constants.sizeLg
+    border.width: delegateRoot.flat ? 0 : 1
+    border.color: Theme.border
     z: isDeletingAnim ? 1 : 2
     clip: true
     opacity: isDeletingAnim ? 0 : 1

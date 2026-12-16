@@ -19,10 +19,11 @@ Card {
         return m;
     }
 
-    cardRadius: Constants.sizeSm
-    useBorder: false
+    cardRadius: Constants.sizeLg
+    useBorder: true
+    borderColor: Theme.border
     backgroundColor: Theme.bgSecondary
-    contentPadding: Constants.sizeLg
+    contentPadding: Constants.sizeMd
 
     ColumnLayout {
         anchors.fill: parent

@@ -22,7 +22,7 @@ QtObject {
     // so both edges line up vertically. Widened from 446 to give the stats and
     // icon groups room for comfortable padding, including a margin for
     // three-digit metric values, without overflowing the block.
-    property int controlCenterWidth: 515
+    property int controlCenterWidth: 436
     // Gaming bar surface height. The surface, its exclusive zone and the overlay
     // must always use the same value, so it lives here as a single source of truth.
     property int gamingBarHeight: size3Xl + 2

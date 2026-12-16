@@ -2,8 +2,8 @@ local colors = require("colors")
 
 hl.config({
 	general = {
-		gaps_in = 3,
-		gaps_out = 5,
+		gaps_in = 5,
+		gaps_out = 10,
 		border_size = 1,
 		["col.active_border"] = colors.accent_alpha,
 		["col.inactive_border"] = colors.border_alpha,
@@ -25,7 +25,7 @@ hl.config({
 		},
 	},
 	decoration = {
-		rounding = 10,
+		rounding = 16,
 		rounding_power = 2,
 		active_opacity = 1,
 		inactive_opacity = 1,
@@ -41,10 +41,10 @@ hl.config({
 			brightness = 0.8172,
 			vibrancy = 0.1696,
 			vibrancy_darkness = 0.0,
-			popups = true,
+			popups = false,
 			popups_ignorealpha = 0.2,
-			input_methods = true,
-			special = true,
+			input_methods = false,
+			special = false,
 		},
 		shadow = {
 			enabled = false,

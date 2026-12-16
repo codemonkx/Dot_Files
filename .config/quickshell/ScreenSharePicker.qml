@@ -4,6 +4,8 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import qs.Core
+import qs.Core.Components
 
 PanelWindow {
     id: sharePickerWindow
@@ -18,15 +20,15 @@ PanelWindow {
     property var screensList: []
     property var windowsList: []
 
-    // Catppuccin Sapphire Theme Colors
-    property color bgColor: "#121213"
-    property color bgColor2: "#1E1E22"
-    property color bgColor3: "#26262B"
-    property color fgColor: "#CDD6F4"
-    property color fgMuted: "#888892"
-    property color accentColor: "#89B4FA"
-    property color accentColorHover: "#A6C8FF"
-    property color borderColor: "#2E2E36"
+    // Dynamic Theme Colors
+    property color bgColor: Theme.bg
+    property color bgColor2: Theme.bgSecondary
+    property color bgColor3: Theme.bgTertiary
+    property color fgColor: Theme.fg
+    property color fgMuted: Theme.muted
+    property color accentColor: Theme.accent
+    property color accentColorHover: Theme.accent
+    property color borderColor: Theme.border
 
     anchors {
         top: true
@@ -238,7 +240,7 @@ PanelWindow {
     // ─── Backdrop (Clicking outside cancels) ───
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.65)
+        color: Qt.rgba(0, 0, 0, 0.55)
 
         MouseArea {
             anchors.fill: parent
@@ -249,14 +251,30 @@ PanelWindow {
     // ─── Modal Dialog Card ───
     Rectangle {
         id: pickerCard
+
+        readonly property real contentHeightTarget: {
+            if (sharePickerWindow.activeTab === "screens")
+                return Math.max(82, sharePickerWindow.screensList.length * 76 - 8);
+            if (sharePickerWindow.activeTab === "windows")
+                return sharePickerWindow.windowsList.length === 0 ? 110 : Math.min(300, sharePickerWindow.windowsList.length * 64 - 6);
+            return 170;
+        }
+
         anchors.centerIn: parent
-        width: 600
-        height: 520
-        radius: 24
-        color: sharePickerWindow.bgColor
+        width: 520
+        height: Math.min(540, contentCol.implicitHeight + 40)
+        radius: Constants.sizeLg
+        color: Theme.bg
         border.width: 1
-        border.color: sharePickerWindow.borderColor
+        border.color: Theme.border
         clip: true
+
+        Behavior on height {
+            NumberAnimation {
+                duration: Constants.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
 
         // Trap clicks inside card so they don't hit the backdrop
         MouseArea {
@@ -280,28 +298,35 @@ PanelWindow {
         }
 
         ColumnLayout {
-            anchors {
-                fill: parent
-                margins: 22
-            }
-            spacing: 16
+            id: contentCol
 
-            // ── 1. Header (Icon, Title, Subtitle, Close Button) ──
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 20
+            }
+            spacing: Constants.sizeMd
+
+            // ── 1. Header ──
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: Constants.sizeSm
 
                 Rectangle {
-                    width: 38
-                    height: 38
-                    radius: 19
-                    color: sharePickerWindow.bgColor2
+                    width: 36
+                    height: 36
+                    radius: 10
+                    color: Theme.bgAccent
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
 
-                    Text {
+                    SvgIcon {
                         anchors.centerIn: parent
-                        text: "\uf03d" // video
-                        font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 16 }
-                        color: sharePickerWindow.accentColor
+                        icon: "capture"
+                        iconSize: 18
+                        iconColor: Theme.accent
+                        flat: true
                     }
                 }
 
@@ -309,93 +334,99 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 2
 
-                    Text {
+                    ThemedText {
                         text: "Share Your Screen"
-                        font { family: "Inter"; pixelSize: 15; weight: Font.Bold }
-                        color: "#FFFFFF"
+                        customSize: Constants.sizeLg
+                        font.bold: true
+                        color: Theme.fg
+                        Layout.fillWidth: true
                     }
 
-                    Text {
-                        text: "Select a display, application window, or region"
-                        font { family: "Inter"; pixelSize: 11 }
-                        color: sharePickerWindow.fgMuted
+                    ThemedText {
+                        text: "Select a display, window, or custom region"
+                        customSize: 11
+                        color: Theme.muted
+                        Layout.fillWidth: true
                     }
                 }
 
-                // Close Button
-                Rectangle {
-                    width: 30
-                    height: 30
-                    radius: 15
-                    color: closeArea.containsMouse ? Qt.lighter(sharePickerWindow.bgColor2, 1.4) : sharePickerWindow.bgColor2
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "\uf00d" // times
-                        font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 12 }
-                        color: closeArea.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted
-                    }
-
-                    MouseArea {
-                        id: closeArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: sharePickerWindow.cancelSelection()
-                    }
+                SvgIconButton {
+                    icon: "x"
+                    iconSize: Constants.sizeSm
+                    iconColor: Theme.muted
+                    flat: true
+                    onClicked: sharePickerWindow.cancelSelection()
                 }
             }
 
-            // ── 2. 3-Way Segmented Tab Selector ──
+            // ── 2. Segmented Tab Selector ──
             Rectangle {
                 id: tabPillContainer
-                Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                radius: 22
-                color: sharePickerWindow.bgColor2
 
-                // Sliding active indicator
+                Layout.fillWidth: true
+                Layout.preferredHeight: 40
+                radius: 12
+                color: Theme.bgTertiary
+                border.width: 1
+                border.color: Theme.border
+
                 Rectangle {
                     id: activeTabPill
-                    y: 4
-                    height: tabPillContainer.height - 8
-                    width: tabScreensItem.width > 0 ? tabScreensItem.width : Math.round((tabPillContainer.width - 8) / 3)
+
+                    y: 3
+                    height: tabPillContainer.height - 6
+                    width: tabScreensItem.width > 0 ? tabScreensItem.width : Math.round((tabPillContainer.width - 6) / 3)
                     x: {
-                        if (sharePickerWindow.activeTab === "region") return tabRegionItem.x + 4
-                        if (sharePickerWindow.activeTab === "windows") return tabWindowsItem.x + 4
-                        return tabScreensItem.x + 4
+                        if (sharePickerWindow.activeTab === "region") return tabRegionItem.x + 3
+                        if (sharePickerWindow.activeTab === "windows") return tabWindowsItem.x + 3
+                        return tabScreensItem.x + 3
                     }
-                    radius: 18
-                    color: sharePickerWindow.accentColor
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    radius: 9
+                    color: Theme.bgAccent
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: Constants.animFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 4
+                    anchors.margins: 3
                     spacing: 0
 
-                    // Screens Tab
+                    // Displays Tab
                     Item {
                         id: tabScreensItem
+
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Row {
+
+                        RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
-                            Text {
-                                text: "\uf108" // desktop
-                                font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 12 }
-                                color: sharePickerWindow.activeTab === "screens" ? sharePickerWindow.bgColor : (screensTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+
+                            SvgIcon {
+                                icon: "monitor"
+                                iconSize: 14
+                                iconColor: sharePickerWindow.activeTab === "screens" ? Theme.accent : (screensTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                flat: true
+                                Layout.alignment: Qt.AlignVCenter
                             }
-                            Text {
+
+                            ThemedText {
                                 text: "Displays"
-                                font { family: "Inter"; pixelSize: 12; weight: Font.Bold }
-                                color: sharePickerWindow.activeTab === "screens" ? sharePickerWindow.bgColor : (screensTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+                                customSize: 12
+                                font.bold: sharePickerWindow.activeTab === "screens"
+                                color: sharePickerWindow.activeTab === "screens" ? Theme.accent : (screensTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                Layout.alignment: Qt.AlignVCenter
                             }
                         }
+
                         MouseArea {
                             id: screensTabMouse
                             anchors.fill: parent
@@ -408,24 +439,31 @@ PanelWindow {
                     // Windows Tab
                     Item {
                         id: tabWindowsItem
+
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Row {
+
+                        RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
-                            Text {
-                                text: "\uf2d0" // window-maximize
-                                font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 12 }
-                                color: sharePickerWindow.activeTab === "windows" ? sharePickerWindow.bgColor : (windowsTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+
+                            SvgIcon {
+                                icon: "window"
+                                iconSize: 14
+                                iconColor: sharePickerWindow.activeTab === "windows" ? Theme.accent : (windowsTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                flat: true
+                                Layout.alignment: Qt.AlignVCenter
                             }
-                            Text {
+
+                            ThemedText {
                                 text: `Windows (${sharePickerWindow.windowsList.length})`
-                                font { family: "Inter"; pixelSize: 12; weight: Font.Bold }
-                                color: sharePickerWindow.activeTab === "windows" ? sharePickerWindow.bgColor : (windowsTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+                                customSize: 12
+                                font.bold: sharePickerWindow.activeTab === "windows"
+                                color: sharePickerWindow.activeTab === "windows" ? Theme.accent : (windowsTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                Layout.alignment: Qt.AlignVCenter
                             }
                         }
+
                         MouseArea {
                             id: windowsTabMouse
                             anchors.fill: parent
@@ -438,24 +476,31 @@ PanelWindow {
                     // Region Tab
                     Item {
                         id: tabRegionItem
+
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Row {
+
+                        RowLayout {
                             anchors.centerIn: parent
                             spacing: 6
-                            Text {
-                                text: "\uf05b" // crosshairs
-                                font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 12 }
-                                color: sharePickerWindow.activeTab === "region" ? sharePickerWindow.bgColor : (regionTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+
+                            SvgIcon {
+                                icon: "record-area"
+                                iconSize: 14
+                                iconColor: sharePickerWindow.activeTab === "region" ? Theme.accent : (regionTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                flat: true
+                                Layout.alignment: Qt.AlignVCenter
                             }
-                            Text {
+
+                            ThemedText {
                                 text: "Region"
-                                font { family: "Inter"; pixelSize: 12; weight: Font.Bold }
-                                color: sharePickerWindow.activeTab === "region" ? sharePickerWindow.bgColor : (regionTabMouse.containsMouse ? "#FFFFFF" : sharePickerWindow.fgMuted)
-                                anchors.verticalCenter: parent.verticalCenter
+                                customSize: 12
+                                font.bold: sharePickerWindow.activeTab === "region"
+                                color: sharePickerWindow.activeTab === "region" ? Theme.accent : (regionTabMouse.containsMouse ? Theme.fg : Theme.muted)
+                                Layout.alignment: Qt.AlignVCenter
                             }
                         }
+
                         MouseArea {
                             id: regionTabMouse
                             anchors.fill: parent
@@ -467,13 +512,13 @@ PanelWindow {
                 }
             }
 
-            // ── 3. Main Content Views (StackLayout) ──
+            // ── 3. Main Content Views ──
             StackLayout {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.preferredHeight: pickerCard.contentHeightTarget
                 currentIndex: sharePickerWindow.activeTab === "screens" ? 0 : (sharePickerWindow.activeTab === "windows" ? 1 : 2)
 
-                // ── View 0: Screens View ──
+                // View 0: Displays
                 Item {
                     ScrollView {
                         anchors.fill: parent
@@ -482,41 +527,44 @@ PanelWindow {
 
                         ColumnLayout {
                             width: parent.width
-                            spacing: 10
+                            spacing: 8
 
                             Repeater {
                                 model: sharePickerWindow.screensList
 
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 74
-                                    radius: 16
-                                    color: screenMouse.containsMouse ? Qt.lighter(sharePickerWindow.bgColor2, 1.25) : sharePickerWindow.bgColor2
+                                    Layout.preferredHeight: 68
+                                    radius: 12
+                                    color: screenMouse.containsMouse ? Theme.bgAccent : Theme.bgSecondary
                                     border.width: 1
-                                    border.color: screenMouse.containsMouse ? sharePickerWindow.accentColor : "transparent"
+                                    border.color: screenMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : Theme.border
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Constants.animFast } }
+                                    Behavior on border.color { ColorAnimation { duration: Constants.animFast } }
 
                                     RowLayout {
                                         anchors {
                                             fill: parent
-                                            leftMargin: 16
-                                            rightMargin: 16
+                                            leftMargin: 14
+                                            rightMargin: 14
                                         }
-                                        spacing: 14
+                                        spacing: 12
 
                                         Rectangle {
-                                            width: 44
-                                            height: 44
-                                            radius: 12
-                                            color: sharePickerWindow.bgColor3
+                                            width: 40
+                                            height: 40
+                                            radius: 10
+                                            color: Theme.bgTertiary
+                                            border.width: 1
+                                            border.color: Theme.border
 
-                                            Text {
+                                            SvgIcon {
                                                 anchors.centerIn: parent
-                                                text: "\uf108" // desktop
-                                                font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 18 }
-                                                color: sharePickerWindow.accentColor
+                                                icon: "monitor"
+                                                iconSize: 18
+                                                iconColor: Theme.accent
+                                                flat: true
                                             }
                                         }
 
@@ -526,50 +574,55 @@ PanelWindow {
 
                                             RowLayout {
                                                 spacing: 8
-                                                Text {
+
+                                                ThemedText {
                                                     text: modelData.name
-                                                    font { family: "Inter"; pixelSize: 14; weight: Font.Bold }
-                                                    color: "#FFFFFF"
+                                                    customSize: 13
+                                                    font.bold: true
+                                                    color: Theme.fg
                                                 }
 
                                                 Rectangle {
                                                     visible: modelData.isPrimary
-                                                    implicitWidth: primaryTxt.implicitWidth + 10
+                                                    implicitWidth: primaryTxt.implicitWidth + 12
                                                     implicitHeight: 18
                                                     radius: 9
-                                                    color: Qt.rgba(0.54, 0.71, 0.98, 0.2)
+                                                    color: Theme.bgAccent
 
-                                                    Text {
+                                                    ThemedText {
                                                         id: primaryTxt
                                                         anchors.centerIn: parent
                                                         text: "Primary"
-                                                        font { family: "Inter"; pixelSize: 10; weight: Font.Bold }
-                                                        color: sharePickerWindow.accentColor
+                                                        customSize: 10
+                                                        font.bold: true
+                                                        color: Theme.accent
                                                     }
                                                 }
                                             }
 
-                                            Text {
-                                                text: `${modelData.width} × ${modelData.height} @ ${modelData.refreshRate}Hz • Full Screen`
-                                                font { family: "Inter"; pixelSize: 11 }
-                                                color: sharePickerWindow.fgMuted
+                                            ThemedText {
+                                                text: `${modelData.width} × ${modelData.height} · ${modelData.refreshRate} Hz`
+                                                customSize: 11
+                                                color: Theme.muted
                                             }
                                         }
 
-                                        // Share Pill Button
                                         Rectangle {
-                                            implicitWidth: 70
-                                            implicitHeight: 32
-                                            radius: 16
-                                            color: screenMouse.containsMouse ? sharePickerWindow.accentColor : sharePickerWindow.bgColor3
+                                            implicitWidth: 68
+                                            implicitHeight: 30
+                                            radius: 10
+                                            color: screenMouse.containsMouse ? Theme.accent : Theme.bgTertiary
+                                            border.width: 1
+                                            border.color: screenMouse.containsMouse ? Theme.accent : Theme.border
 
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Behavior on color { ColorAnimation { duration: Constants.animFast } }
 
-                                            Text {
+                                            ThemedText {
                                                 anchors.centerIn: parent
                                                 text: "Share"
-                                                font { family: "Inter"; pixelSize: 11; weight: Font.Bold }
-                                                color: screenMouse.containsMouse ? sharePickerWindow.bgColor : sharePickerWindow.fgColor
+                                                customSize: 11
+                                                font.bold: true
+                                                color: screenMouse.containsMouse ? Theme.bg : Theme.fg
                                             }
                                         }
                                     }
@@ -587,7 +640,7 @@ PanelWindow {
                     }
                 }
 
-                // ── View 1: Windows View ──
+                // View 1: Windows
                 Item {
                     ScrollView {
                         anchors.fill: parent
@@ -596,15 +649,15 @@ PanelWindow {
 
                         ColumnLayout {
                             width: parent.width
-                            spacing: 8
+                            spacing: 6
 
-                            Text {
+                            ThemedText {
                                 visible: sharePickerWindow.windowsList.length === 0
                                 text: "No active application windows found"
-                                font { family: "Inter"; pixelSize: 12 }
-                                color: sharePickerWindow.fgMuted
+                                customSize: 12
+                                color: Theme.muted
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.topMargin: 40
+                                Layout.topMargin: 36
                             }
 
                             Repeater {
@@ -612,34 +665,37 @@ PanelWindow {
 
                                 delegate: Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 64
-                                    radius: 16
-                                    color: winMouse.containsMouse ? Qt.lighter(sharePickerWindow.bgColor2, 1.25) : sharePickerWindow.bgColor2
+                                    Layout.preferredHeight: 58
+                                    radius: 12
+                                    color: winMouse.containsMouse ? Theme.bgAccent : Theme.bgSecondary
                                     border.width: 1
-                                    border.color: winMouse.containsMouse ? sharePickerWindow.accentColor : "transparent"
+                                    border.color: winMouse.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : Theme.border
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Constants.animFast } }
+                                    Behavior on border.color { ColorAnimation { duration: Constants.animFast } }
 
                                     RowLayout {
                                         anchors {
                                             fill: parent
-                                            leftMargin: 14
-                                            rightMargin: 14
+                                            leftMargin: 12
+                                            rightMargin: 12
                                         }
                                         spacing: 12
 
                                         Rectangle {
-                                            width: 38
-                                            height: 38
-                                            radius: 10
-                                            color: sharePickerWindow.bgColor3
+                                            width: 36
+                                            height: 36
+                                            radius: 9
+                                            color: Theme.bgTertiary
+                                            border.width: 1
+                                            border.color: Theme.border
 
-                                            Text {
+                                            SvgIcon {
                                                 anchors.centerIn: parent
-                                                text: sharePickerWindow.getAppIcon(modelData.appClass)
-                                                font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 16 }
-                                                color: sharePickerWindow.accentColor
+                                                icon: "window"
+                                                iconSize: 16
+                                                iconColor: Theme.accent
+                                                flat: true
                                             }
                                         }
 
@@ -649,43 +705,47 @@ PanelWindow {
 
                                             RowLayout {
                                                 spacing: 6
-                                                Text {
-                                                    text: (modelData.appClass || "App").toUpperCase()
-                                                    font { family: "Inter"; pixelSize: 12; weight: Font.Bold }
-                                                    color: "#FFFFFF"
+
+                                                ThemedText {
+                                                    text: (modelData.appClass || "App")
+                                                    customSize: 12
+                                                    font.bold: true
+                                                    color: Theme.fg
                                                 }
 
-                                                Text {
+                                                ThemedText {
                                                     visible: modelData.workspace !== ""
-                                                    text: `[WS ${modelData.workspace}]`
-                                                    font { family: "Inter"; pixelSize: 10 }
-                                                    color: sharePickerWindow.fgMuted
+                                                    text: `WS ${modelData.workspace}`
+                                                    customSize: 10
+                                                    color: Theme.muted
                                                 }
                                             }
 
-                                            Text {
+                                            ThemedText {
                                                 Layout.fillWidth: true
                                                 text: modelData.title || "Window"
-                                                font { family: "Inter"; pixelSize: 11 }
-                                                color: sharePickerWindow.fgMuted
+                                                customSize: 11
+                                                color: Theme.muted
                                                 elide: Text.ElideRight
                                             }
                                         }
 
-                                        // Share Pill Button
                                         Rectangle {
-                                            implicitWidth: 64
-                                            implicitHeight: 30
-                                            radius: 15
-                                            color: winMouse.containsMouse ? sharePickerWindow.accentColor : sharePickerWindow.bgColor3
+                                            implicitWidth: 62
+                                            implicitHeight: 28
+                                            radius: 9
+                                            color: winMouse.containsMouse ? Theme.accent : Theme.bgTertiary
+                                            border.width: 1
+                                            border.color: winMouse.containsMouse ? Theme.accent : Theme.border
 
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Behavior on color { ColorAnimation { duration: Constants.animFast } }
 
-                                            Text {
+                                            ThemedText {
                                                 anchors.centerIn: parent
                                                 text: "Share"
-                                                font { family: "Inter"; pixelSize: 11; weight: Font.Bold }
-                                                color: winMouse.containsMouse ? sharePickerWindow.bgColor : sharePickerWindow.fgColor
+                                                customSize: 11
+                                                font.bold: true
+                                                color: winMouse.containsMouse ? Theme.bg : Theme.fg
                                             }
                                         }
                                     }
@@ -703,70 +763,73 @@ PanelWindow {
                     }
                 }
 
-                // ── View 2: Region View ──
+                // View 2: Region
                 Item {
                     Rectangle {
                         anchors.fill: parent
-                        radius: 18
-                        color: sharePickerWindow.bgColor2
+                        radius: 12
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
+                        RowLayout {
+                            anchors {
+                                fill: parent
+                                margins: 18
+                            }
                             spacing: 14
 
                             Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                width: 56
-                                height: 56
-                                radius: 28
-                                color: sharePickerWindow.bgColor3
+                                width: 44
+                                height: 44
+                                radius: 12
+                                color: Theme.bgAccent
+                                border.width: 1
+                                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
 
-                                Text {
+                                SvgIcon {
                                     anchors.centerIn: parent
-                                    text: "\uf05b" // crosshairs
-                                    font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 22 }
-                                    color: sharePickerWindow.accentColor
+                                    icon: "record-area"
+                                    iconSize: 20
+                                    iconColor: Theme.accent
+                                    flat: true
                                 }
                             }
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "Select Custom Screen Region"
-                                font { family: "Inter"; pixelSize: 15; weight: Font.Bold }
-                                color: "#FFFFFF"
-                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "Drag a box on your display to share only a selected portion"
-                                font { family: "Inter"; pixelSize: 12 }
-                                color: sharePickerWindow.fgMuted
+                                ThemedText {
+                                    text: "Custom Screen Region"
+                                    customSize: 13
+                                    font.bold: true
+                                    color: Theme.fg
+                                }
+
+                                ThemedText {
+                                    text: "Drag a selection box to share only part of your display"
+                                    customSize: 11
+                                    color: Theme.muted
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
                             }
 
                             Rectangle {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 160
-                                Layout.preferredHeight: 38
-                                radius: 19
-                                color: regionBtnMouse.containsMouse ? sharePickerWindow.accentColorHover : sharePickerWindow.accentColor
+                                implicitWidth: 112
+                                implicitHeight: 34
+                                radius: 10
+                                color: regionBtnMouse.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Constants.animFast } }
 
-                                Row {
+                                ThemedText {
                                     anchors.centerIn: parent
-                                    spacing: 8
-                                    Text {
-                                        text: "\uf047" // arrows-alt
-                                        font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 12 }
-                                        color: sharePickerWindow.bgColor
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                    Text {
-                                        text: "Draw Area"
-                                        font { family: "Inter"; pixelSize: 12; weight: Font.Bold }
-                                        color: sharePickerWindow.bgColor
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
+                                    text: "Select Area"
+                                    customSize: 12
+                                    font.bold: true
+                                    color: Theme.bg
                                 }
 
                                 MouseArea {
@@ -782,69 +845,63 @@ PanelWindow {
                 }
             }
 
-            // ── 4. Footer (Remember Choice & Cancel Button) ──
+            Divider {
+                Layout.fillWidth: true
+            }
+
+            // ── 4. Footer ──
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
 
-                // "Remember Selection" Checkbox
-                Row {
-                    spacing: 8
+                Item {
+                    implicitWidth: rememberRow.implicitWidth
+                    implicitHeight: rememberRow.implicitHeight
                     Layout.alignment: Qt.AlignVCenter
 
-                    Rectangle {
-                        width: 18
-                        height: 18
-                        radius: 5
-                        color: sharePickerWindow.allowToken ? sharePickerWindow.accentColor : sharePickerWindow.bgColor2
-                        border.width: 1
-                        border.color: sharePickerWindow.allowToken ? sharePickerWindow.accentColor : sharePickerWindow.borderColor
+                    RowLayout {
+                        id: rememberRow
+                        spacing: 8
 
-                        Text {
-                            anchors.centerIn: parent
-                            visible: sharePickerWindow.allowToken
-                            text: "\uf00c" // check
-                            font { family: "Font Awesome 6 Free"; weight: Font.Bold; pixelSize: 10 }
-                            color: sharePickerWindow.bgColor
+                        SvgIcon {
+                            icon: sharePickerWindow.allowToken ? "square-rounded-check-filled" : "square-rounded-check"
+                            iconSize: 18
+                            iconColor: sharePickerWindow.allowToken ? Theme.accent : Theme.muted
+                            flat: true
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: sharePickerWindow.allowToken = !sharePickerWindow.allowToken
+                        ThemedText {
+                            text: "Remember selection for this app"
+                            customSize: 11
+                            color: Theme.muted
                         }
                     }
 
-                    Text {
-                        text: "Remember selection for this app"
-                        font { family: "Inter"; pixelSize: 11 }
-                        color: sharePickerWindow.fgMuted
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: sharePickerWindow.allowToken = !sharePickerWindow.allowToken
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: sharePickerWindow.allowToken = !sharePickerWindow.allowToken
                     }
                 }
 
                 Item { Layout.fillWidth: true }
 
-                // Cancel Button
                 Rectangle {
-                    implicitWidth: 80
-                    implicitHeight: 34
-                    radius: 17
-                    color: cancelMouse.containsMouse ? Qt.lighter(sharePickerWindow.bgColor2, 1.4) : sharePickerWindow.bgColor2
+                    implicitWidth: 76
+                    implicitHeight: 32
+                    radius: 10
+                    color: cancelMouse.containsMouse ? Theme.bgAccent : Theme.bgSecondary
+                    border.width: 1
+                    border.color: Theme.border
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Constants.animFast } }
 
-                    Text {
+                    ThemedText {
                         anchors.centerIn: parent
                         text: "Cancel"
-                        font { family: "Inter"; pixelSize: 11; weight: Font.Bold }
-                        color: sharePickerWindow.fgColor
+                        customSize: 11
+                        font.bold: true
+                        color: Theme.fg
                     }
 
                     MouseArea {

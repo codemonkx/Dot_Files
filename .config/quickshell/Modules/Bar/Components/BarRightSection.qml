@@ -16,7 +16,7 @@ Rectangle {
     property QtObject mainBar: null
     property real sidePadding: Constants.size3Xl
     property real contentMargin: Constants.sizeLg
-    readonly property real targetWidth: Constants.controlCenterWidth
+    readonly property real targetWidth: Math.max(Constants.controlCenterWidth, contentRow.implicitWidth + root.contentMargin + Constants.sizeLg)
 
     height: parent ? parent.height : implicitHeight
     width: targetWidth

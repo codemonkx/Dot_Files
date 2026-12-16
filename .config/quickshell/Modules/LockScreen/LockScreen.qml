@@ -13,6 +13,12 @@ Item {
     LockScreenIpcController {
         id: ipcController
 
+        onLockRequested: {
+            if (!lockManager.locked) {
+                ipcController.reset();
+                lockManager.locked = true;
+            }
+        }
         onToggleLockRequested: {
             if (!lockManager.locked) {
                 ipcController.reset();

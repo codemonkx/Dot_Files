@@ -47,14 +47,17 @@ PanelWindow {
     }
 
     IpcHandler {
-        target: "launcher"
+        target: "applauncher"
         function toggle() {
+            console.log("IPC toggle called")
             appLauncherWindow.toggle()
         }
         function open() {
+            console.log("IPC open called")
             appLauncherWindow.open()
         }
         function close() {
+            console.log("IPC close called")
             appLauncherWindow.close()
         }
     }
@@ -65,9 +68,11 @@ PanelWindow {
     property int selectedIndex: 0
 
     function refreshApps() {
+        console.log("refreshApps called")
         let list = []
         try {
             let raw = DesktopEntries.applications.values
+            console.log("refreshApps: raw.length =", raw.length)
             for (let i = 0; i < raw.length; i++) {
                 let entry = raw[i]
                 if (!entry) continue
@@ -106,15 +111,29 @@ PanelWindow {
 
         list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
         allApps = list
+        console.log("refreshApps: allApps.length =", allApps.length)
+        for (let i = 0; i < allApps.length; i++) {
+            let app = allApps[i]
+            if (app.name && app.name.toLowerCase().includes("cherry")) {
+                console.log("FOUND Cherry Studio:", app.name, "resolvedIcon:", app.resolvedIcon)
+            }
+        }
     }
 
-    Component.onCompleted: refreshApps()
+    Component.onCompleted: {
+        console.log("AppLauncher Component.onCompleted")
+        refreshApps()
+        // Also try to refresh after a short delay as fallback
+        Qt.callLater(function() {
+            refreshApps()
+        })
+        // And another delayed refresh in case the signal fires late
+        Qt.createQmlObject('import QtQuick; Timer { interval: 500; repeat: false; running: true; onTriggered: parent.refreshApps(); }', appLauncherWindow, "delayedRefreshTimer")
+    }
 
     Connections {
         target: DesktopEntries
-        function onApplicationsChanged() {
-            refreshApps()
-        }
+        onApplicationsChanged: refreshApps()
     }
 
     readonly property var filteredApps: {
@@ -147,6 +166,7 @@ PanelWindow {
     }
 
     onIsOpenChanged: {
+        console.log("onIsOpenChanged:", isOpen)
         if (isOpen) {
             searchText = ""
             selectedIndex = 0
@@ -157,6 +177,8 @@ PanelWindow {
             dropUpAnim.stop()
             panelRootItem.opacity = 1.0
             dropDownAnim.restart()
+            // Refresh apps when opening to ensure latest
+            refreshApps()
         } else {
             dropDownAnim.stop()
             dropUpAnim.restart()

@@ -26,7 +26,7 @@ QtObject {
         }
     }]
     property string currentScheme: "Default"
-    property real bgOpacity: 1
+    property real bgOpacity: 0.92
     property color _rawBg: themes[0].dark.bg
     property color opaqueBg: _rawBg
     property color bg: Qt.rgba(_rawBg.r, _rawBg.g, _rawBg.b, bgOpacity)

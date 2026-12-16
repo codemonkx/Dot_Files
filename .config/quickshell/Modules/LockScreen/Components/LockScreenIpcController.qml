@@ -12,6 +12,7 @@ Item {
     property bool unlocking: false
 
     signal authSucceeded()
+    signal lockRequested()
     signal toggleLockRequested()
     signal unlockRequested()
 
@@ -53,6 +54,10 @@ Item {
     }
 
     IpcHandler {
+        function lock() {
+            root.lockRequested();
+        }
+
         function toggle() {
             root.toggleLockRequested();
         }

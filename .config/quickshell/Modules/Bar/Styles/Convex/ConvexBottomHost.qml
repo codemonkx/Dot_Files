@@ -40,7 +40,7 @@ Item {
     property bool isClosing: false
     property bool _visible: false
     readonly property bool isCompactWidget: displayedWidgetId === "powerMenu" || displayedWidgetId === "screenshot"
-    property int cornerRadius: isCompactWidget ? Constants.sizeMd : Constants.sizeLg * 2
+    property int cornerRadius: isCompactWidget ? Constants.sizeMd : Constants.sizeLg
     property int contentPadding: isCompactWidget ? 0 : Constants.sizeLg
     property color backgroundColor: Theme.bg
     property real contentWidth: loader.item ? (loader.item.implicitWidth > 0 ? loader.item.implicitWidth : loader.item.width) : 0

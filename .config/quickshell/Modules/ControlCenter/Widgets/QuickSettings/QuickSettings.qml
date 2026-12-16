@@ -2,6 +2,7 @@ import "Components"
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import qs.Core
 import qs.Core.Components
@@ -16,6 +17,121 @@ Item {
     property var notificationService
     property int activePageIndex: 0
     property real extraExpandedHeight: 0
+    // Microphone input selection: one entry per source/port pair, so the
+    // internal mic and a plugged-in headset mic show up as separate choices.
+    property var micInputEntries: []
+    readonly property var micInputLabels: micInputEntries.map(function (entry) {
+        return entry.title;
+    })
+    property int micInputIndex: -1
+
+    function refreshMicInputs() {
+        micInputsProc.running = true;
+    }
+
+    function applyMicInputs(textStr) {
+        if (!textStr)
+            return;
+
+        let defSection = textStr.indexOf("===DEFAULT===");
+        let srcSection = textStr.indexOf("===SOURCES===");
+        if (defSection === -1 || srcSection === -1)
+            return;
+
+        let defSource = textStr.substring(defSection + 13, srcSection).trim();
+        let jsonStr = textStr.substring(srcSection + 13).trim();
+        let raw;
+        try {
+            raw = JSON.parse(jsonStr);
+        } catch (e) {
+            console.log("mic input parse error:", e);
+            return;
+        }
+
+        let entries = [];
+        for (let i = 0; i < raw.length; i++) {
+            let s = raw[i];
+            let name = s.name || "";
+            if (s.monitor_source || name.indexOf(".monitor") !== -1)
+                continue;
+
+            let desc = s.description || name;
+            let activePort = s.active_port || "";
+            let ports = s.ports || [];
+            let isDefaultSource = (name === defSource);
+
+            if (ports.length > 1) {
+                for (let j = 0; j < ports.length; j++) {
+                    let p = ports[j];
+                    let pname = p.name || "";
+                    let pdesc = p.description || pname;
+                    let cur = isDefaultSource && pname === activePort;
+                    let avail = p.availability !== "not available";
+                    entries.push({
+                        sourceName: name,
+                        portName: pname,
+                        title: pdesc,
+                        subtitle: cur ? "Active" : (avail ? desc : "Not plugged in"),
+                        isCurrent: cur,
+                        available: avail
+                    });
+                }
+            } else {
+                entries.push({
+                    sourceName: name,
+                    portName: "",
+                    title: desc,
+                    subtitle: isDefaultSource ? "Active" : "Available",
+                    isCurrent: isDefaultSource,
+                    available: true
+                });
+            }
+        }
+
+        entries.sort((a, b) => ((b.isCurrent ? 1 : 0) - (a.isCurrent ? 1 : 0)) || ((b.available ? 1 : 0) - (a.available ? 1 : 0)));
+        root.micInputEntries = entries;
+
+        let idx = -1;
+        for (let i = 0; i < entries.length; i++) {
+            if (entries[i].isCurrent) {
+                idx = i;
+                break;
+            }
+        }
+        root.micInputIndex = idx;
+    }
+
+    function selectMicInput(index) {
+        if (index < 0 || index >= micInputEntries.length)
+            return;
+
+        let entry = micInputEntries[index];
+        Quickshell.execDetached(["pactl", "set-default-source", entry.sourceName]);
+        if (entry.portName && entry.portName !== "")
+            Quickshell.execDetached(["pactl", "set-source-port", entry.sourceName, entry.portName]);
+
+        micRefreshTimer.restart();
+    }
+
+    Process {
+        id: micInputsProc
+
+        command: ["sh", "-c", "echo '===DEFAULT==='; pactl get-default-source 2>/dev/null; echo '===SOURCES==='; pactl -f json list sources 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyMicInputs(text)
+        }
+
+    }
+
+    Timer {
+        id: micRefreshTimer
+
+        interval: 350
+        repeat: false
+        onTriggered: root.refreshMicInputs()
+    }
+
+    Component.onCompleted: refreshMicInputs()
 
     function resetView() {
         root.activePageIndex = 0;
@@ -27,6 +143,7 @@ Item {
         } else {
             resetPageTimer.stop();
             root.resetView();
+            root.refreshMicInputs();
         }
     }
     implicitWidth: mainPage.implicitWidth
@@ -59,15 +176,15 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeLg
+                spacing: Constants.sizeMd
 
                 GridLayout {
                     id: topControlsGrid
 
                     Layout.fillWidth: true
                     columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
+                    rowSpacing: Constants.sizeSm
+                    columnSpacing: Constants.sizeSm
 
                     WifiControl {
                         id: wifiControl
@@ -112,30 +229,34 @@ Item {
 
                     Layout.fillWidth: true
                     columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
+                    rowSpacing: Constants.sizeXs
+                    columnSpacing: Constants.sizeXs
 
                     NightLightControl {
                         id: nightLightBtn
 
+                        compact: true
                         Layout.fillWidth: true
                     }
 
                     CaffeineControl {
                         id: caffeineBtn
 
+                        compact: true
                         Layout.fillWidth: true
                     }
 
                     GameModeControl {
                         id: gamepadBtn
 
+                        compact: true
                         Layout.fillWidth: true
                     }
 
                     BatteryLimitControl {
                         id: batteryLimitBtn
 
+                        compact: true
                         Layout.fillWidth: true
                         isVisible: root.quickSettingsOpen
                     }
@@ -144,16 +265,17 @@ Item {
 
                 Card {
                     Layout.fillWidth: true
-                    cardRadius: Constants.sizeSm
-                    useBorder: false
+                    cardRadius: Constants.sizeLg
+                    useBorder: true
+                    borderColor: Theme.border
                     backgroundColor: Theme.bgSecondary
-                    contentPadding: Constants.sizeLg
+                    contentPadding: Constants.sizeMd
 
                     ColumnLayout {
                         id: sliderCol
 
                         anchors.fill: parent
-                        spacing: Constants.sizeMd
+                        spacing: Constants.sizeSm
 
                         BrightnessSlider {
                             Layout.fillWidth: true
@@ -178,6 +300,23 @@ Item {
                                 AudioService.setMicVolume(val);
                             }
                             onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
+                        }
+
+                        Divider {
+                            Layout.fillWidth: true
+                        }
+
+                        ThemedSelect {
+                            id: micInputSelect
+
+                            Layout.fillWidth: true
+                            label: "Input"
+                            customSize: Constants.sizeSm
+                            model: root.micInputLabels
+                            currentIndex: root.micInputIndex
+                            comboWidth: 220
+                            fallbackText: "Select microphone"
+                            onActivated: (index) => root.selectMicInput(index)
                         }
 
                     }

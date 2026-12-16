@@ -27,7 +27,9 @@ Item {
     implicitHeight: SettingsService.barWidgetHeight
     implicitWidth: statsRow.implicitWidth
     Layout.preferredHeight: implicitHeight
-    Layout.fillWidth: true
+    Layout.preferredWidth: implicitWidth
+    Layout.minimumWidth: implicitWidth
+    Layout.fillWidth: false
     Layout.alignment: Qt.AlignVCenter
 
     RowLayout {
@@ -35,16 +37,17 @@ Item {
 
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Constants.size2Xs
+        spacing: Constants.sizeSm
 
         Row {
-            spacing: 5
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
-            ThemedText {
-                text: "CPU"
-                customSize: 9
-                color: Theme.muted
+            SvgIcon {
+                icon: "cpu"
+                iconColor: SystemStats.cpuUsage >= 80 ? Theme.accentComplementary : Theme.muted
+                iconSize: Constants.sizeSm
+                flat: true
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -55,22 +58,15 @@ Item {
             }
         }
 
-        Rectangle {
-            width: 1
-            height: 12
-            color: Theme.muted
-            opacity: 0.4
-            Layout.alignment: Qt.AlignVCenter
-        }
-
         Row {
-            spacing: 5
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
-            ThemedText {
-                text: "RAM"
-                customSize: 9
-                color: Theme.muted
+            SvgIcon {
+                icon: "memory"
+                iconColor: SystemStats.memUsage >= 85 ? Theme.accentComplementary : Theme.muted
+                iconSize: Constants.sizeSm
+                flat: true
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -81,22 +77,15 @@ Item {
             }
         }
 
-        Rectangle {
-            width: 1
-            height: 12
-            color: Theme.muted
-            opacity: 0.4
-            Layout.alignment: Qt.AlignVCenter
-        }
-
         Row {
-            spacing: 5
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
-            ThemedText {
-                text: "GPU"
-                customSize: 9
-                color: Theme.muted
+            SvgIcon {
+                icon: "gpu"
+                iconColor: root.gpuUsage >= 85 ? Theme.accentComplementary : Theme.muted
+                iconSize: Constants.sizeSm
+                flat: true
                 anchors.verticalCenter: parent.verticalCenter
             }
             ThemedText {
@@ -107,42 +96,8 @@ Item {
             }
         }
 
-        Rectangle {
-            width: 1
-            height: 12
-            color: Theme.muted
-            opacity: 0.4
-            Layout.alignment: Qt.AlignVCenter
-        }
-
         Row {
-            spacing: 5
-            Layout.alignment: Qt.AlignVCenter
-
-            ThemedText {
-                text: "TEMP"
-                customSize: 9
-                color: Theme.muted
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            ThemedText {
-                text: SystemStats.cpuTemp
-                customSize: 11
-                font.bold: true
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
-
-        Rectangle {
-            width: 1
-            height: 12
-            color: Theme.muted
-            opacity: 0.4
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        Row {
-            spacing: 5
+            spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
             SvgIcon {
@@ -174,7 +129,7 @@ Item {
     ToolTip {
         parent: root
         visible: mouseArea.containsMouse
-        text: "CPU " + SystemStats.cpuTemp + "   •   GPU " + root.gpuTempText + "\nClick for full system usage"
+        text: "CPU " + Math.round(SystemStats.cpuUsage) + "% (" + SystemStats.cpuTemp + ")   •   RAM " + Math.round(SystemStats.memUsage) + "%   •   GPU " + root.gpuUsage + "% (" + root.gpuTempText + ")\nClick for full system usage"
         delay: 300
     }
 

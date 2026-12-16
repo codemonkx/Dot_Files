@@ -207,23 +207,18 @@ Item {
         anchors.fill: parent
         widgetId: root.activeWidgetId !== "" ? root.activeWidgetId : root.displayedWidgetId
         positionAtLeft: false
-        dropFromTop: root.displayedWidgetId === "controlCenter"
+        dropFromTop: true
         backgroundColor: Theme.bg
-        alignTop: root.displayedWidgetId.startsWith("systemTray_") || root.displayedWidgetId === "controlCenter"
-        topOffset: SettingsService.barConvexMode
-            ? (root.displayedWidgetId === "controlCenter" ? Constants.size4Xl - 9 : 80)
-            : Constants.size4Xl
+        alignTop: true
+        topOffset: SettingsService.barConvexMode ? (Constants.size4Xl - 9) : Constants.size4Xl
         // Keep a small gap below the bar before the panel content starts.
         dropTopPadding: 30
         preferredWidth: 0
         preferredHeight: 0
-        // Exact original dimensions per widget
+        // Unified top-right drawer dimensions
         contentWidth: {
-            if (root.displayedWidgetId === "controlCenter")
+            if (root.displayedWidgetId === "controlCenter" || root.displayedWidgetId === "notificationsCenter")
                 return Constants.controlCenterWidth - root.sweepInset - Constants.sizeLg * 2 + Constants.size3Xs + 15;
-
-            if (root.displayedWidgetId === "notificationsCenter")
-                return ncContent.implicitWidth > 0 ? ncContent.implicitWidth : 400;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return 300;
@@ -238,7 +233,7 @@ Item {
                 return ncContent.implicitHeight > 0 ? ncContent.implicitHeight : 450;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
-                return 340;
+                return trayContent.implicitHeight > 0 ? Math.min(trayContent.implicitHeight, 480) : 200;
 
             return 600;
         }

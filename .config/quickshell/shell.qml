@@ -150,4 +150,8 @@ ShellRoot {
         id: shellModules
     }
 
+    ScreenSharePicker {
+        id: screenSharePicker
+    }
+
 }

@@ -11,14 +11,17 @@ Rectangle {
     property string label: ""
     property string subtitle: ""
     property bool hasMenu: false
+    property bool compact: false
 
     signal clicked()
     signal menuClicked()
 
-    implicitHeight: 52
-    implicitWidth: 200
-    radius: root.implicitHeight / 2
-    color: Theme.bgSecondary
+    implicitHeight: root.compact ? 42 : 56
+    implicitWidth: 180
+    radius: root.compact ? 12 : Constants.sizeLg
+    color: root.isActive ? Theme.bgAccent : (root.compact ? Theme.bgTertiary : Theme.bgSecondary)
+    border.width: 1
+    border.color: root.isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.border
     scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.98 : 1
 
     HoverHandler {
@@ -27,17 +30,17 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Constants.sizeXs
-        anchors.rightMargin: Constants.sizeXs
-        spacing: Constants.sizeSm
+        anchors.leftMargin: root.compact ? Constants.sizeXs : Constants.sizeSm
+        anchors.rightMargin: root.compact ? Constants.sizeXs : Constants.sizeSm
+        spacing: root.compact ? Constants.sizeXs : Constants.sizeSm
 
         // Icon Circle (Interactive toggle button)
         Rectangle {
             id: iconBg
 
-            width: Constants.size3Xl + 6
-            height: Constants.size3Xl + 6
-            radius: width / 2
+            width: root.compact ? 28 : (Constants.size3Xl + 4)
+            height: root.compact ? 28 : (Constants.size3Xl + 4)
+            radius: root.compact ? 8 : (width / 2)
             color: root.isActive ? Theme.accent : Theme.bgSecondary
             Layout.alignment: Qt.AlignVCenter
 
@@ -45,7 +48,7 @@ Rectangle {
                 id: tileIcon
 
                 icon: root.icon
-                iconSize: 18
+                iconSize: root.compact ? 15 : 18
                 flat: true
                 iconColor: root.isActive ? Theme.bg : ((iconMouseArea.containsMouse || fullTileMouseArea.containsMouse) ? Theme.fg : Theme.muted)
                 anchors.centerIn: parent
@@ -131,6 +134,15 @@ Rectangle {
                 }
             }
 
+        }
+
+        SvgIcon {
+            icon: "chevron-right"
+            iconSize: 14
+            iconColor: Theme.muted
+            flat: true
+            visible: root.hasMenu && root.isActive && !root.compact
+            Layout.alignment: Qt.AlignVCenter
         }
 
     }

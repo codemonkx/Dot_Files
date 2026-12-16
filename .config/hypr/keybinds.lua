@@ -28,7 +28,7 @@ hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 -- # Exit Hyprland
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exit())
 -- # Lock Screen
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call widgets toggle lockScreen"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lockScreen toggle"))
 -- # Toggle Floating Mode
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.window.float({ action = "toggle" }))
 -- # Toggle Maximize Window
@@ -55,7 +55,7 @@ hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 -- # Switch Keyboard Layout
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("$HOME/.config/quickshell/Scripts/system/toggle_kb_layout.sh"))
 -- # Restart Quickshell
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("killall qs; qs"))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("killall -q -w qs quickshell; exec qs -n"))
 
 -- # Caps Lock / Num Lock OSD
 -- ignore_mods is required: Hyprland reports Caps_Lock / Num_Lock as the CAPS and

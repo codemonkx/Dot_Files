@@ -20,8 +20,8 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeLg
-    implicitWidth: Math.max(500, quickSettings.implicitWidth)
+    spacing: Constants.sizeMd
+    implicitWidth: Math.max(380, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
 

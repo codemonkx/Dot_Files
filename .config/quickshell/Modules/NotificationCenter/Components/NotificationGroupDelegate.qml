@@ -46,7 +46,9 @@ Item {
         implicitHeight: cardColumn.implicitHeight
         height: implicitHeight
         color: Theme.bgTertiary
-        radius: Constants.sizeXl
+        radius: Constants.sizeLg
+        border.width: 1
+        border.color: Theme.border
         clip: true
 
         Column {
