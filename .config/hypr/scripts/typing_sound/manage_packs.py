@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import wave
 from pathlib import Path
 
 BASE_DIR = Path.home() / ".config" / "typing-sound"
@@ -19,6 +20,28 @@ BUILTIN_PACK = "audio_pack_1"
 NATIVE_EXTS = {".wav", ".ogg"}
 CONVERT_EXTS = {".mp3", ".flac", ".m4a", ".opus", ".aac"}
 ALL_AUDIO_EXTS = NATIVE_EXTS | CONVERT_EXTS
+
+# Web KeyboardEvent.code -> Linux evdev keycode
+WEB_CODE_TO_EVDEV: dict[str, int] = {
+    "Escape": 1, "Digit1": 2, "Digit2": 3, "Digit3": 4, "Digit4": 5,
+    "Digit5": 6, "Digit6": 7, "Digit7": 8, "Digit8": 9, "Digit9": 10,
+    "Digit0": 11, "Minus": 12, "Equal": 13, "Backspace": 14, "Tab": 15,
+    "KeyQ": 16, "KeyW": 17, "KeyE": 18, "KeyR": 19, "KeyT": 20,
+    "KeyY": 21, "KeyU": 22, "KeyI": 23, "KeyO": 24, "KeyP": 25,
+    "BracketLeft": 26, "BracketRight": 27, "Enter": 28, "ControlLeft": 29,
+    "KeyA": 30, "KeyS": 31, "KeyD": 32, "KeyF": 33, "KeyG": 34,
+    "KeyH": 35, "KeyJ": 36, "KeyK": 37, "KeyL": 38, "Semicolon": 39,
+    "Quote": 40, "Backquote": 41, "ShiftLeft": 42, "Backslash": 43,
+    "KeyZ": 44, "KeyX": 45, "KeyC": 46, "KeyV": 47, "KeyB": 48,
+    "KeyN": 49, "KeyM": 50, "Comma": 51, "Period": 52, "Slash": 53,
+    "ShiftRight": 54, "AltLeft": 56, "Space": 57, "CapsLock": 58,
+    "F1": 59, "F2": 60, "F3": 61, "F4": 62, "F5": 63, "F6": 64,
+    "F7": 65, "F8": 66, "F9": 67, "F10": 68, "F11": 87, "F12": 88,
+    "ControlRight": 97, "AltRight": 100, "Home": 102, "ArrowUp": 103,
+    "PageUp": 104, "ArrowLeft": 105, "ArrowRight": 106, "End": 107,
+    "ArrowDown": 108, "PageDown": 109, "Insert": 110, "Delete": 111,
+    "MetaLeft": 125, "MetaRight": 126,
+}
 
 
 def sanitize_name(name: str) -> str:
@@ -45,25 +68,119 @@ def _convert_non_native_audio(pack_dir: Path) -> None:
             )
 
 
+def _ensure_wav_sprite(src: Path, tmp_wav: Path) -> Path:
+    if src.suffix.lower() == ".wav":
+        return src
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", str(src), "-ar", "48000", "-ac", "1", str(tmp_wav)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return tmp_wav
+
+
+def _slice_mechvibes_sprite(pack_dir: Path, data: dict) -> bool:
+    """Convert Mechvibes v1/v2 single-file sprite pack into per-key WAV files."""
+    is_v2 = "definitions" in data and "audio_file" in data
+    is_v1 = "defines" in data and "sound" in data
+    if not (is_v2 or is_v1):
+        return False
+
+    sprite_name = data.get("audio_file") if is_v2 else data.get("sound")
+    if not isinstance(sprite_name, str) or not sprite_name:
+        return False
+    sprite_path = pack_dir / sprite_name
+    if not sprite_path.is_file():
+        return False
+
+    tmp_wav = pack_dir / "__sprite_tmp.wav"
+    wav_path = _ensure_wav_sprite(sprite_path, tmp_wav)
+
+    slices: list[tuple[str, float, float]] = []
+    if is_v2:
+        for key_name, entry in (data.get("definitions") or {}).items():
+            timings = entry.get("timing") if isinstance(entry, dict) else None
+            if not timings or not isinstance(timings[0], list) or len(timings[0]) < 2:
+                continue
+            start_ms, end_ms = float(timings[0][0]), float(timings[0][1])
+            if end_ms > start_ms:
+                slices.append((str(key_name), start_ms, end_ms - start_ms))
+    else:
+        for key_name, val in (data.get("defines") or {}).items():
+            if not isinstance(val, list) or len(val) < 2:
+                continue
+            start_ms, dur_ms = float(val[0]), float(val[1])
+            if dur_ms > 0:
+                slices.append((str(key_name), start_ms, dur_ms))
+
+    if not slices:
+        if tmp_wav.exists():
+            tmp_wav.unlink()
+        return False
+
+    mappings: dict[str, str] = {}
+    defaults: list[str] = []
+
+    with wave.open(str(wav_path), "rb") as wf:
+        nch = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        fr = wf.getframerate()
+        nframes = wf.getnframes()
+        raw = wf.readframes(nframes)
+        frame_bytes = nch * sampwidth
+
+        for idx, (key_name, start_ms, dur_ms) in enumerate(slices):
+            start_f = max(0, min(nframes, int(start_ms * fr / 1000.0)))
+            end_f = max(start_f + 1, min(nframes, int((start_ms + dur_ms) * fr / 1000.0)))
+            chunk = raw[start_f * frame_bytes : end_f * frame_bytes]
+            if not chunk:
+                continue
+            out_name = f"slice_{sanitize_name(key_name)}.wav"
+            with wave.open(str(pack_dir / out_name), "wb") as out_wf:
+                out_wf.setnchannels(nch)
+                out_wf.setsampwidth(sampwidth)
+                out_wf.setframerate(fr)
+                out_wf.writeframes(chunk)
+
+            ev_code = WEB_CODE_TO_EVDEV.get(key_name)
+            if ev_code is not None:
+                mappings[str(ev_code)] = out_name
+            if key_name.startswith("Key") or len(defaults) < 8:
+                defaults.append(out_name)
+
+    if tmp_wav.exists():
+        tmp_wav.unlink()
+    # Remove the unsplit sprite file so it is never picked up as a single key sound
+    if sprite_path.exists():
+        sprite_path.unlink()
+
+    if not defaults:
+        return False
+
+    (pack_dir / "config.json").write_text(
+        json.dumps({"mappings": mappings, "defaults": defaults}, indent=2) + "\n"
+    )
+    return True
+
+
 def ensure_config(pack_dir: Path) -> bool:
     if not pack_dir.is_dir():
         return False
-    _convert_non_native_audio(pack_dir)
     cfg = pack_dir / "config.json"
-    native_files = [p.name for p in _list_audio_files(pack_dir, NATIVE_EXTS)]
     if cfg.is_file():
         try:
             data = json.loads(cfg.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
-        # If it's a Mechvibes config (has defines/key_define_type but no defaults/mappings),
-        # populate WayClick-compatible mappings & defaults from the audio files in the folder.
-        if isinstance(data, dict) and ("mappings" in data or "defaults" in data):
-            return True
-        if not native_files:
-            return False
-        cfg.write_text(json.dumps({"mappings": {}, "defaults": native_files}, indent=2) + "\n")
-        return True
+        if isinstance(data, dict):
+            if "mappings" in data or "defaults" in data:
+                return True
+            if _slice_mechvibes_sprite(pack_dir, data):
+                return True
+
+    _convert_non_native_audio(pack_dir)
+    native_files = [p.name for p in _list_audio_files(pack_dir, NATIVE_EXTS)]
     if not native_files:
         return False
     cfg.write_text(json.dumps({"mappings": {}, "defaults": native_files}, indent=2) + "\n")
@@ -71,7 +188,11 @@ def ensure_config(pack_dir: Path) -> bool:
 
 
 def find_sample(pack_dir: Path) -> str:
-    for candidate in ("key1.wav", "key1.ogg", "space1.wav", "space1.ogg", "sound.wav", "sound.ogg", "a.wav", "a.ogg", "space.wav", "space.ogg"):
+    for candidate in (
+        "key1.wav", "key1.ogg", "space1.wav", "space1.ogg",
+        "sound.wav", "sound.ogg", "a.wav", "a.ogg", "space.wav", "space.ogg",
+        "slice_KeyA.wav", "slice_Space.wav",
+    ):
         p = pack_dir / candidate
         if p.is_file():
             return str(p)
@@ -120,14 +241,13 @@ def _discover_packs() -> list[dict]:
     seen: set[Path] = set()
     packs: list[dict] = []
 
-    # Ensure any folder (up to 3 levels deep) containing audio files has a valid config.json
     for root_dir in [BASE_DIR] + [p for p in BASE_DIR.rglob("*") if p.is_dir()]:
         rel_parts = root_dir.relative_to(BASE_DIR).parts
         if not rel_parts or len(rel_parts) > 3:
             continue
         if any(part.startswith(".") or part == "__MACOSX" for part in rel_parts):
             continue
-        if _list_audio_files(root_dir, ALL_AUDIO_EXTS):
+        if (root_dir / "config.json").is_file() or _list_audio_files(root_dir, ALL_AUDIO_EXTS):
             ensure_config(root_dir)
 
     for cfg in sorted(BASE_DIR.rglob("config.json")):
