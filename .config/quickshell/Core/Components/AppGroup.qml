@@ -18,8 +18,9 @@ Card {
 
     Layout.fillWidth: true
     contentPadding: Constants.sizeLg
-    cardRadius: Constants.sizeSm
+    cardRadius: Constants.sizeLg
     useBorder: true
+    borderColor: Theme.border
 
     ColumnLayout {
         id: mainLayout
@@ -36,7 +37,7 @@ Card {
                 visible: root.icon !== "" && root.icon !== "ghost"
                 icon: root.icon
                 iconSize: Constants.sizeMd
-                iconColor: Theme.muted
+                iconColor: Theme.accent
                 flat: true
             }
 

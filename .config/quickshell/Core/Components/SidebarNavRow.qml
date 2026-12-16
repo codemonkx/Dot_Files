@@ -14,16 +14,27 @@ Rectangle {
     signal rowClicked()
 
     Layout.fillWidth: true
-    Layout.preferredHeight: Constants.size3Xl
-    radius: Constants.sizeXs
+    Layout.preferredHeight: Constants.size3Xl + 2
+    radius: Constants.sizeSm
     scale: tapHandler.pressed ? 0.98 : 1
-    color: (isActive || hoverHandler.hovered) ? Theme.bgSecondary : "transparent"
-    border.color: isActive ? Theme.border : "transparent"
+    color: rowRoot.isActive ? Theme.bgAccent : (hoverHandler.hovered ? Theme.bgSecondary : "transparent")
+    border.color: rowRoot.isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : "transparent"
     border.width: 1
+
+    Rectangle {
+        visible: rowRoot.isActive
+        width: 3
+        height: 16
+        radius: 2
+        color: Theme.accent
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        anchors.verticalCenter: parent.verticalCenter
+    }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: Constants.sizeSm
+        anchors.leftMargin: Constants.sizeSm + 2
         anchors.rightMargin: Constants.sizeSm
         spacing: Constants.sizeXs
 
@@ -31,7 +42,7 @@ Rectangle {
             icon: rowRoot.iconName
             iconSize: 15
             flat: true
-            iconColor: rowRoot.isActive ? Theme.fg : (hoverHandler.hovered ? Theme.fg : Theme.muted)
+            iconColor: rowRoot.isActive ? Theme.accent : (hoverHandler.hovered ? Theme.fg : Theme.muted)
 
             Behavior on iconColor {
                 ColorAnimation {

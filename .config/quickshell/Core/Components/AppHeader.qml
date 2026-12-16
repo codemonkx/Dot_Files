@@ -32,29 +32,36 @@ ColumnLayout {
                 Layout.maximumWidth: parent.width - (rightSlot.width > 0 ? rightSlot.width + Constants.sizeMd : 0)
 
                 RowLayout {
-                    spacing: Constants.sizeXs
+                    spacing: Constants.sizeSm
 
                     ThemedText {
                         text: root.title
                         customSize: Constants.sizeXl
                         font.weight: Font.Bold
                         color: Theme.fg
+                        Layout.alignment: Qt.AlignVCenter
                     }
 
-                    ThemedText {
+                    Rectangle {
                         visible: root.category !== ""
-                        text: "•"
-                        customSize: Constants.sizeXl
-                        color: Theme.accent
-                    }
+                        implicitWidth: catText.implicitWidth + 14
+                        implicitHeight: 20
+                        radius: 10
+                        color: Theme.bgAccent
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                        Layout.alignment: Qt.AlignVCenter
 
-                    ThemedText {
-                        visible: root.category !== ""
-                        text: root.category
-                        customSize: Constants.sizeSm
-                        font.weight: Font.Bold
-                        font.letterSpacing: 0.9
-                        color: Theme.muted
+                        ThemedText {
+                            id: catText
+
+                            anchors.centerIn: parent
+                            text: root.category
+                            customSize: 10
+                            font.weight: Font.Bold
+                            font.letterSpacing: 0.8
+                            color: Theme.accent
+                        }
                     }
 
                 }

@@ -9,6 +9,7 @@ Rectangle {
 
     property string title: ""
     property string subtitle: ""
+    property string headerIcon: ""
     property int sidebarWidth: 250
     property alias contentSpacing: contentCol.spacing
     default property alias content: contentCol.data
@@ -17,7 +18,7 @@ Rectangle {
     Layout.minimumWidth: root.sidebarWidth
     Layout.maximumWidth: root.sidebarWidth
     Layout.fillHeight: true
-    color: Theme.bg
+    color: Theme.bgTertiary
 
     // Separator line on the right edge
     Divider {
@@ -32,30 +33,54 @@ Rectangle {
         spacing: 0
 
         // Top Header
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
             Layout.margins: Constants.sizeLg
-            spacing: Constants.size2Xs
+            spacing: Constants.sizeSm
             visible: root.title !== "" || root.subtitle !== ""
 
-            ThemedText {
-                visible: root.title !== ""
-                text: root.title
-                customSize: Constants.sizeLg
-                font.weight: Font.Bold
-                font.letterSpacing: 1.5
-                color: Theme.fg
+            Rectangle {
+                visible: root.headerIcon !== ""
+                width: 34
+                height: 34
+                radius: 10
+                color: Theme.bgAccent
+                border.width: 1
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                Layout.alignment: Qt.AlignVCenter
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    icon: root.headerIcon
+                    iconSize: 17
+                    iconColor: Theme.accent
+                    flat: true
+                }
             }
 
-            ThemedText {
-                visible: root.subtitle !== ""
-                text: root.subtitle
-                customSize: Constants.sizeXs + 2
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1
-                color: Theme.muted
+            ColumnLayout {
                 Layout.fillWidth: true
-                elide: Text.ElideRight
+                spacing: Constants.size3Xs
+
+                ThemedText {
+                    visible: root.title !== ""
+                    text: root.title
+                    customSize: Constants.sizeMd + 1
+                    font.weight: Font.Bold
+                    color: Theme.fg
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                ThemedText {
+                    visible: root.subtitle !== ""
+                    text: root.subtitle
+                    customSize: Constants.sizeXs + 2
+                    font.weight: Font.Medium
+                    color: Theme.muted
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
             }
 
         }

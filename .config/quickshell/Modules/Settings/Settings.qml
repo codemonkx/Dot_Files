@@ -113,6 +113,16 @@ AppWindow {
                 category: root.currentTabMeta.category
                 subtitle: root.currentTabMeta.subtitle
                 showDivider: true
+
+                SvgIconButton {
+                    icon: "reload"
+                    iconSize: Constants.sizeSm
+                    iconColor: Theme.accent
+                    textIcon: "Reload Hyprland"
+                    textIconSize: Constants.sizeSm
+                    useCustomWidth: true
+                    onClicked: Quickshell.execDetached(["hyprctl", "reload"])
+                }
             }
 
             Item {
