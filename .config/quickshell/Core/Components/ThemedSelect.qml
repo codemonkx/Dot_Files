@@ -333,7 +333,7 @@ SettingRowTemplate {
             }
 
             background: Rectangle {
-                color: Theme.bgSecondary
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 1.0)
                 border.width: 1
                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                 radius: 12
