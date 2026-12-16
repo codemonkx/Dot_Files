@@ -111,7 +111,7 @@ QtObject {
     }
 
     randomWallpaperProc: Process {
-        command: ["bash", "-c", "find ~/Pictures/Wallpapers -maxdepth 2 -type f 2>/dev/null | grep -iE '\\.(jpg|jpeg|png|webp|gif)$' | shuf -n 1"]
+        command: ["python3", "-c", "import json, os, random; sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json'); srcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']; exts=('.jpg','.jpeg','.png','.webp','.gif'); imgs=[];\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   if f.lower().endswith(exts): imgs.append(os.path.join(r,f))\nif imgs: print(random.choice(imgs))"]
         onExited: function(exitCode) {
             if (exitCode === 0) {
                 let path = randomWallOutput.text.trim();

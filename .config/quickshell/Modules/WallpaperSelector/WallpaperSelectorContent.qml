@@ -186,7 +186,7 @@ Item {
 
         property var lines: []
 
-        command: ["bash", "-c", "find ~/Pictures/Wallpapers -maxdepth 2 -type f 2>/dev/null | grep -iE '\\.(jpg|jpeg|png|webp|gif)$'"]
+        command: ["python3", "-c", "import json, os; sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json'); srcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']; exts=('.jpg','.jpeg','.png','.webp','.gif'); seen=set();\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   if f.lower().endswith(exts):\n    p=os.path.join(r,f)\n    if p not in seen: seen.add(p); print(p)"]
         onExited: function(exitCode) {
             let sortedLines = lines.sort(function(a, b) {
                 return a.name.localeCompare(b.name);
