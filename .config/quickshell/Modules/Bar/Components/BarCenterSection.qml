@@ -10,11 +10,11 @@ Item {
 
     property QtObject mainBar: null
     property bool animateTransitions: true
-    readonly property bool shouldShow: (slot1 && slot1.shouldShow) || (slot2 && slot2.shouldShow)
+    readonly property bool shouldShow: (slot1 && slot1.shouldShow) || (SettingsService.showBarMedia && slot2 && slot2.shouldShow)
     readonly property real targetWidth: {
         let w1 = (slot1 && slot1.shouldShow) ? slot1.targetWidth : 0;
-        let w2 = (slot2 && slot2.shouldShow) ? slot2.targetWidth : 0;
-        let hasDivider = (slot1 && slot1.shouldShow) && (slot2 && slot2.shouldShow);
+        let w2 = (SettingsService.showBarMedia && slot2 && slot2.shouldShow) ? slot2.targetWidth : 0;
+        let hasDivider = (slot1 && slot1.shouldShow) && (SettingsService.showBarMedia && slot2 && slot2.shouldShow);
         let spacing = hasDivider ? centerRow.spacing * 2 : (w1 > 0 && w2 > 0 ? centerRow.spacing : 0);
         let divW = hasDivider ? 1 : 0;
         return w1 + w2 + spacing + divW;
@@ -81,7 +81,7 @@ Item {
             id: centerDivider
 
             vertical: true
-            visible: (slot1 && slot1.shouldShow) && (slot2 && slot2.shouldShow)
+            visible: (slot1 && slot1.shouldShow) && (SettingsService.showBarMedia && slot2 && slot2.shouldShow)
             opacity: visible ? 1 : 0
             Layout.fillHeight: false
             Layout.preferredHeight: Constants.sizeLg
@@ -92,6 +92,7 @@ Item {
         BarWidgetLoader {
             id: slot2
 
+            visible: SettingsService.showBarMedia
             widgetType: "media"
             mainBar: root.mainBar
             isCenterSlot: true

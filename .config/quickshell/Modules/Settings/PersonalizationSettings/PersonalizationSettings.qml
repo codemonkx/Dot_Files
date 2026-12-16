@@ -315,6 +315,22 @@ AppContainer {
             bindProperty: "showingDark"
         }
 
+        SettingSpinBox {
+            label: "Shell & Bar Opacity"
+            description: "Background opacity of the bar, popups, and shell panels"
+            from: 50
+            to: 100
+            stepSize: 5
+            defaultValue: 100
+            suffix: "%"
+            decimals: 0
+            value: Math.round(Theme.bgOpacity * 100)
+            onMoved: (val) => {
+                Theme.bgOpacity = Math.round(val) / 100;
+                Theme.saveScheme();
+            }
+        }
+
     }
 
     AppGroup {

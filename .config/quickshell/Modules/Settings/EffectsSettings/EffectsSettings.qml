@@ -140,4 +140,41 @@ AppContainer {
 
     }
 
+    AppGroup {
+        title: "Night Light & Screen"
+        icon: "moon"
+
+        SettingToggle {
+            label: "Night Light"
+            description: "Warm screen color temperature using hyprsunset"
+            bindTarget: DisplayProfileService
+            bindProperty: "nightLightActive"
+        }
+
+        SettingSpinBox {
+            label: "Color Temperature"
+            description: "Lower values produce a warmer amber tint"
+            from: 2500
+            to: 6500
+            stepSize: 250
+            defaultValue: 4500
+            suffix: " K"
+            decimals: 0
+            enabled: DisplayProfileService.nightLightActive
+            opacity: enabled ? 1 : 0.5
+            value: DisplayProfileService.nightLightTemperature
+            onMoved: (val) => {
+                DisplayProfileService.nightLightTemperature = Math.round(val);
+            }
+        }
+
+        SettingToggle {
+            label: "Keep Screen Awake (Caffeine)"
+            description: "Inhibit idle lock and suspend while enabled"
+            bindTarget: DisplayProfileService
+            bindProperty: "caffeineActive"
+        }
+
+    }
+
 }

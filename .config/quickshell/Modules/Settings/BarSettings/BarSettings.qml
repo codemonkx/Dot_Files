@@ -49,6 +49,35 @@ AppContainer {
             }
         }
 
+        SettingToggle {
+            label: "Show System Stats"
+            description: "Display CPU, RAM, GPU, and Battery telemetry in the top bar"
+            bindTarget: SettingsService
+            bindProperty: "showBarStats"
+        }
+
+        SettingToggle {
+            label: "Show Media Controls"
+            description: "Display active MPRIS track indicator in the center notch"
+            bindTarget: SettingsService
+            bindProperty: "showBarMedia"
+        }
+
+        SettingSpinBox {
+            label: "Stats Polling Interval"
+            description: "How often CPU, RAM, and GPU telemetry updates"
+            from: 500
+            to: 5000
+            stepSize: 500
+            defaultValue: 1000
+            suffix: " ms"
+            decimals: 0
+            value: SystemInfoService.performanceInterval
+            onMoved: (val) => {
+                SystemInfoService.performanceInterval = Math.round(val);
+            }
+        }
+
     }
 
     // ISLAND MODE WIDGETS

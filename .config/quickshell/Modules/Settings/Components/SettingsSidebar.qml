@@ -14,10 +14,13 @@ AppSidebar {
 
     signal tabClicked(int index)
 
-    function matchesSearch(label) {
+    function matchesSearch(label, keywords) {
         if (!searchQuery || searchQuery.trim() === "")
             return true;
-        return label.toLowerCase().indexOf(searchQuery.trim().toLowerCase()) !== -1;
+        let q = searchQuery.trim().toLowerCase();
+        if (label.toLowerCase().indexOf(q) !== -1)
+            return true;
+        return keywords ? keywords.toLowerCase().indexOf(q) !== -1 : false;
     }
 
     headerIcon: "slider"
@@ -45,7 +48,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "color-palette"
         labelText: "Appearance"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "theme colors palette dark light font opacity transparency")
         isActive: sidebarRoot.activeTab === 0
         onRowClicked: sidebarRoot.tabClicked(0)
     }
@@ -54,7 +57,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "picture"
         labelText: "Wallpaper"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "location folder shuffle transition crop scaling")
         isActive: sidebarRoot.activeTab === 8
         onRowClicked: sidebarRoot.tabClicked(8)
     }
@@ -63,7 +66,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "bar"
         labelText: "Desktop Bar"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "convex island gpu igpu dgpu clock workspaces stats media polling")
         isActive: sidebarRoot.activeTab === 1
         onRowClicked: sidebarRoot.tabClicked(1)
     }
@@ -72,7 +75,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "sparkles"
         labelText: "Visual Effects"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "animations blur shadows opacity night light temperature caffeine")
         isActive: sidebarRoot.activeTab === 2
         onRowClicked: sidebarRoot.tabClicked(2)
     }
@@ -81,7 +84,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "monitor"
         labelText: "Windows & Display"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "monitors resolution refresh rate scale gaps rounding border")
         isActive: sidebarRoot.activeTab === 3
         onRowClicked: sidebarRoot.tabClicked(3)
     }
@@ -97,7 +100,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "cursor"
         labelText: "Mouse & Touchpad"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "dpi sensitivity acceleration scroll cursor theme size touchpad tap")
         isActive: sidebarRoot.activeTab === 5
         onRowClicked: sidebarRoot.tabClicked(5)
     }
@@ -106,7 +109,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "keyboard"
         labelText: "Keyboard & Clipboard"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "layout xkb history cliphist")
         isActive: sidebarRoot.activeTab === 6
         onRowClicked: sidebarRoot.tabClicked(6)
     }
@@ -122,9 +125,18 @@ AppSidebar {
     SidebarNavItem {
         iconName: "apps"
         labelText: "Integrations & Apps"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "browser github quotes typing sound")
         isActive: sidebarRoot.activeTab === 4
         onRowClicked: sidebarRoot.tabClicked(4)
+    }
+
+    // Screen Time (Tab 9)
+    SidebarNavItem {
+        iconName: "clock"
+        labelText: "Screen Time"
+        visible: sidebarRoot.matchesSearch(labelText, "screen time app usage tracker statistics today")
+        isActive: sidebarRoot.activeTab === 9
+        onRowClicked: sidebarRoot.tabClicked(9)
     }
 
     // Section 4: ABOUT
@@ -138,7 +150,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "info"
         labelText: "About System"
-        visible: sidebarRoot.matchesSearch(labelText)
+        visible: sidebarRoot.matchesSearch(labelText, "hardware cpu gpu ram kernel updates version")
         isActive: sidebarRoot.activeTab === 7
         onRowClicked: sidebarRoot.tabClicked(7)
     }

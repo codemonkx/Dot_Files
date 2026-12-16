@@ -1,117 +1,43 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Settings.Components
 
 AppContainer {
     id: root
 
+    property bool typingSoundEnabled: false
+
+    Component.onCompleted: typingCheckProc.running = true
+
+    Process {
+        id: typingCheckProc
+
+        command: ["sh", "-c", "pgrep -f typing_sound.py >/dev/null 2>&1"]
+        onExited: (code) => {
+            root.typingSoundEnabled = (code === 0);
+        }
+    }
+
     AppGroup {
-        title: "Default Applications"
+        title: "Default Applications & Sound"
         icon: "star"
 
-        ThemedSelect {
-            id: playerSelect
-
-            function syncIndex() {
-                let current = SettingsService.musicPlayer;
-                if (!current || current === "")
-                    current = "none";
-
-                let idx = model.indexOf(current);
-                playerSelect.currentIndex = idx !== -1 ? idx : 0;
-            }
-
-            label: "Default Music Player"
-            description: "Used by media widgets"
-            model: {
-                let players = ["none"];
-                for (let i = 0; i < MprisService.availablePlayers.length; i++) {
-                    let p = MprisService.availablePlayers[i];
-                    if (players.indexOf(p.id) === -1)
-                        players.push(p.id);
-
-                }
-                if (SettingsService.musicPlayer && players.indexOf(SettingsService.musicPlayer) === -1 && SettingsService.musicPlayer !== "custom" && SettingsService.musicPlayer !== "none" && SettingsService.musicPlayer !== "")
-                    players.push(SettingsService.musicPlayer);
-
-                if (players.indexOf("custom") === -1)
-                    players.push("custom");
-
-                return players;
-            }
-            Component.onCompleted: syncIndex()
-            onModelChanged: syncIndex()
-            onActivated: (index) => {
-                let player = model[index];
-                if (player === "none") {
-                    SettingsService.musicPlayer = "none";
-                    SettingsService.musicPlayerCommand = "";
-                } else {
-                    SettingsService.musicPlayer = player;
-                    if (player !== "custom") {
-                        let playerObj = MprisService.getPlayerById(player);
-                        if (playerObj)
-                            SettingsService.musicPlayerCommand = playerObj.exec;
-                        else
-                            SettingsService.musicPlayerCommand = player;
-                    }
+        SettingToggle {
+            label: "Typing Sound"
+            description: "Play mechanical keystroke audio (or press SUPER + U)"
+            bindTarget: root
+            bindProperty: "typingSoundEnabled"
+            onCheckedChanged: {
+                if (checked === root.typingSoundEnabled) {
+                    let action = checked ? "start" : "stop";
+                    Quickshell.execDetached(["sh", "-c", "\"$HOME/.config/hypr/scripts/typing_sound/toggle.sh\" " + action]);
                 }
             }
-            textMap: {
-                let map = {
-                    "none": "None"
-                };
-                for (let i = 0; i < MprisService.availablePlayers.length; i++) {
-                    let p = MprisService.availablePlayers[i];
-                    map[p.id] = p.name;
-                }
-                map["custom"] = "Custom Command";
-                return map;
-            }
-            iconMap: {
-                "spotify": "spotify",
-                "youtube-music": "youtube",
-                "mpd": "music",
-                "kew": "music",
-                "vlc": "music",
-                "mpv": "music",
-                "custom": "terminal"
-            }
-
-            Connections {
-                function onMusicPlayerChanged() {
-                    playerSelect.syncIndex();
-                }
-
-                target: SettingsService
-            }
-
-            Connections {
-                function onAvailablePlayersChanged() {
-                    playerSelect.syncIndex();
-                }
-
-                target: MprisService
-            }
-
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Constants.sizeMd
-            visible: SettingsService.musicPlayer === "custom"
-
-            ThemedTextField {
-                Layout.fillWidth: true
-                placeholderText: "Command to launch music player..."
-                text: SettingsService.musicPlayerCommand
-                onEditingFinished: {
-                    SettingsService.musicPlayerCommand = text;
-                }
-            }
-
         }
 
         ThemedSelect {

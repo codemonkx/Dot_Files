@@ -13,6 +13,7 @@ import qs.Modules.Settings.InputAndClipboardSettings
 import qs.Modules.Settings.IntegrationsSettings
 import qs.Modules.Settings.MouseSettings
 import qs.Modules.Settings.PersonalizationSettings
+import qs.Modules.Settings.ScreenTimeSettings
 import qs.Modules.Settings.SystemInfo
 import qs.Modules.Settings.WallpaperSettings
 import qs.Modules.Settings.WindowSettings
@@ -20,9 +21,9 @@ import qs.Modules.Settings.WindowSettings
 AppWindow {
     id: root
 
-    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp]
+    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, screenTimeComp]
     property int activeTab: 0
-    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 7]
+    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 9, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
@@ -68,6 +69,11 @@ AppWindow {
             "title": "Wallpaper",
             "subtitle": "Screen crop preview, scaling modes, transitions, and shuffle",
             "category": "DESKTOP"
+        },
+        "9": {
+            "title": "Screen Time",
+            "subtitle": "Daily screen time and active application usage",
+            "category": "MANAGEMENT"
         }
     })
     readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[0]
@@ -254,6 +260,15 @@ AppWindow {
         id: wallpaperComp
 
         WallpaperSettings {
+            anchors.fill: parent
+        }
+
+    }
+
+    Component {
+        id: screenTimeComp
+
+        ScreenTimeSettings {
             anchors.fill: parent
         }
 
