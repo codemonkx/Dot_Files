@@ -130,8 +130,6 @@ hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call widgets toggle launc
 -- # Toggle Control Center
 hl.bind("CTRL + ALT + S", hl.dsp.exec_cmd("qs ipc call widgets toggle controlCenter"))
 -- # Toggle Power Menu
-hl.bind("CTRL + ALT + X", hl.dsp.exec_cmd("qs ipc call widgets toggle powerMenu"))
--- # Toggle Power Menu (Alt)
 hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("qs ipc call widgets toggle powerMenu"))
 -- # Toggle Clipboard History
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs ipc call widgets toggle clipboard"))
