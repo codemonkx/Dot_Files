@@ -33,6 +33,7 @@ def save_sources(sources):
     return clean
 
 def count_wallpapers(folder):
+    folder = os.path.expanduser(folder)
     if not os.path.isdir(folder):
         return 0
     count = 0

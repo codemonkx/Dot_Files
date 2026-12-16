@@ -225,7 +225,7 @@ AppContainer {
 
                 Layout.fillWidth: true
                 placeholderText: "Add folder path (e.g. ~/Pictures/Wallpapers)"
-                onAccepted: wallpaperRoot.addFolderPath(text)
+                Keys.onReturnPressed: wallpaperRoot.addFolderPath(text)
             }
 
             ThemedButton {
