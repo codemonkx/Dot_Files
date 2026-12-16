@@ -16,7 +16,7 @@ Rectangle {
     property QtObject mainBar: null
     property real sidePadding: Constants.size3Xl
     property real contentMargin: Constants.sizeLg
-    readonly property real targetWidth: Math.max(Constants.controlCenterWidth, contentRow.implicitWidth + root.contentMargin + Constants.sizeLg)
+    readonly property real targetWidth: Math.max(Constants.controlCenterWidth, contentRow.implicitWidth + Constants.size3Xl + root.contentMargin + Constants.sizeLg)
 
     height: parent ? parent.height : implicitHeight
     width: targetWidth
@@ -26,6 +26,7 @@ Rectangle {
         id: contentRow
 
         anchors.left: parent.left
+        anchors.leftMargin: Constants.size3Xl
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         // Keep a comfortable gap between the power button and the screen edge.
@@ -43,9 +44,6 @@ Rectangle {
             id: statsPill
 
             visible: SettingsService.showBarStats
-            // Start just after the bar's mirrored top-left sweep so the pill
-            // sits on the solid part of the right block, with breathing room.
-            Layout.leftMargin: Constants.size3Xl
             Layout.alignment: Qt.AlignVCenter
         }
 
