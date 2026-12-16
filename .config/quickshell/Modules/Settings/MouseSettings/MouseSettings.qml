@@ -158,6 +158,48 @@ AppContainer {
 
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                ThemedText {
+                    text: "Custom Cursors Folder"
+                    customSize: Constants.sizeSm
+                    font.weight: Font.Medium
+                    color: Theme.fg
+                }
+
+                ThemedText {
+                    text: "Drop cursor theme folders into ~/.local/share/icons, then refresh"
+                    customSize: Constants.sizeXs + 2
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+            }
+
+            SvgIconButton {
+                icon: "reload"
+                iconSize: Constants.sizeSm
+                iconColor: Theme.muted
+                flat: true
+                onClicked: {
+                    root.availableCursors = [];
+                    fetchCursorsProc.running = false;
+                    fetchCursorsProc.running = true;
+                }
+            }
+
+            ThemedButton {
+                text: "Show Folder"
+                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/.local/share/icons\" && xdg-open \"$HOME/.local/share/icons\""])
+            }
+        }
+
         SettingSegmented {
             label: "Cursor Size"
             description: "Size of the mouse cursor in pixels"
