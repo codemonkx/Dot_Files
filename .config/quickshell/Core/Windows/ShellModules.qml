@@ -26,10 +26,6 @@ Item {
     }
 
     WidgetLoader {
-        widgetId: "music"
-    }
-
-    WidgetLoader {
         widgetId: "calendar"
     }
 

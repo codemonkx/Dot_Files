@@ -47,12 +47,7 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <b>🎵 Media Player</b><br/>
-      <i>Interactive playback, Cava visualizer & album art glow</i><br/><br/>
-      <img src="assets/media_player_view.png" width="480" />
-    </td>
-    <td width="50%" align="center">
+    <td colspan="2" align="center">
       <b>📺 Native Screen Share Picker</b><br/>
       <i>Dynamic-themed picker for Displays, Windows & Regions</i><br/><br/>
       <img src="assets/screenshare_picker_card.png" width="480" />
@@ -114,7 +109,6 @@ A modern, fluid, and dynamically themed Linux desktop environment powered by **H
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Toggle Control Center |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Toggle Notifications Center |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> | Toggle Dashboard |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd> | Toggle Music Player |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd> | Toggle Calendar |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Toggle System Usage |
 | <kbd>SUPER</kbd> + <kbd>V</kbd> | Toggle Clipboard History |

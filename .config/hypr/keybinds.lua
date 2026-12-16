@@ -140,8 +140,6 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs ipc call widgets toggle wallpaper
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("qs ipc call widgets toggle screenshot"))
 -- # Toggle Dashboard
 hl.bind("CTRL + ALT + D", hl.dsp.exec_cmd("qs ipc call widgets toggle dashboard"))
--- # Toggle Music
-hl.bind("CTRL + ALT + M", hl.dsp.exec_cmd("qs ipc call widgets toggle music"))
 -- # Toggle Notifications Center
 hl.bind("CTRL + ALT + N", hl.dsp.exec_cmd("qs ipc call widgets toggle notificationsCenter"))
 -- # Toggle System Usage

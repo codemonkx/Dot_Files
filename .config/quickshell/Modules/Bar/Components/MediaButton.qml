@@ -78,7 +78,8 @@ Rectangle {
                 else
                     MprisService.launchPlayer();
             } else {
-                AppState.toggleWidget("music");
+                if (root.hasPlayer)
+                    MprisService.activePlayer.togglePlaying();
             }
         }
     }

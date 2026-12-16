@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Modules.Calendar as CalendarModule
-import qs.Modules.Music as MusicModule
 import qs.Modules.SystemUsage as SystemUsageModule
 
 Item {
@@ -30,16 +29,7 @@ Item {
 
         anchors.fill: parent
         active: root.isOpen || root.openProgress > 0.001
-        sourceComponent: root.activeContentType === "music" ? musicComp : (root.activeContentType === "calendar" ? calendarComp : (root.activeContentType === "systemUsage" ? systemUsageComp : null))
-    }
-
-    Component {
-        id: musicComp
-
-        MusicModule.MiniMusicWidget {
-            widget: root.centerWidget
-        }
-
+        sourceComponent: root.activeContentType === "calendar" ? calendarComp : (root.activeContentType === "systemUsage" ? systemUsageComp : null)
     }
 
     Component {
