@@ -11,10 +11,7 @@ AppContainer {
 
     property string selectedDate: ScreenTimeService.currentDate
 
-    readonly property color barAccentColor: Theme.accent
-
     readonly property var weekDays: {
-        // Touch reactive properties so the chart updates live every tick
         let _tick = ScreenTimeService.totalSeconds;
         let _hist = ScreenTimeService.historyDays;
         let _cur = ScreenTimeService.currentDate;
@@ -51,51 +48,114 @@ AppContainer {
 
     readonly property var selectedDayApps: selectedDayInfo.apps || []
 
+    function appInitial(name) {
+        if (!name || name.length === 0)
+            return "?";
+        return name.charAt(0).toUpperCase();
+    }
+
     AppGroup {
-        title: "Daily Screen Time"
+        title: "Digital Wellbeing"
         icon: "clock"
         showDividers: false
 
-        RowLayout {
+        // Material 3 Hero Summary Row
+        Item {
             Layout.fillWidth: true
-            spacing: Constants.sizeLg
+            implicitHeight: heroRow.implicitHeight
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 4
+            RowLayout {
+                id: heroRow
 
-                ThemedText {
-                    text: ScreenTimeService.formatDuration(root.selectedDayInfo.totalSeconds)
-                    customSize: 28
-                    font.bold: true
-                    color: Theme.accent
+                anchors.fill: parent
+                spacing: Constants.sizeMd
+
+                ColumnLayout {
+                    spacing: 6
+
+                    RowLayout {
+                        spacing: Constants.sizeSm
+
+                        ThemedText {
+                            text: ScreenTimeService.formatDuration(root.selectedDayInfo.totalSeconds)
+                            customSize: 34
+                            font.bold: true
+                            color: Theme.fg
+                        }
+
+                        // M3 Tonal Date Chip
+                        Rectangle {
+                            implicitWidth: dateChipText.implicitWidth + 18
+                            implicitHeight: 26
+                            radius: 13
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            Layout.alignment: Qt.AlignVCenter
+
+                            ThemedText {
+                                id: dateChipText
+
+                                anchors.centerIn: parent
+                                text: root.selectedDayInfo.isToday ? ("Today • " + root.selectedDayInfo.dayLabel) : root.selectedDayInfo.dayLabel
+                                customSize: Constants.sizeXs
+                                font.weight: Font.DemiBold
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    ThemedText {
+                        text: "Daily avg " + ScreenTimeService.formatDuration(root.weekAvgSeconds)
+                            + (root.selectedDayInfo.isToday
+                                ? ("  •  Active: " + (ScreenTimeService.currentApp !== "" ? ScreenTimeService.currentApp : "Desktop"))
+                                : "")
+                        customSize: Constants.sizeSm
+                        color: Theme.muted
+                    }
                 }
 
-                ThemedText {
-                    text: (root.selectedDayInfo.isToday ? "Today  •  " : "") + root.selectedDayInfo.dayLabel + "  •  Daily avg: " + ScreenTimeService.formatDuration(root.weekAvgSeconds)
-                    customSize: Constants.sizeSm
-                    color: Theme.muted
+                Item {
+                    Layout.fillWidth: true
                 }
 
-                ThemedText {
-                    visible: root.selectedDayInfo.isToday
-                    text: "Active now: " + (ScreenTimeService.currentApp !== "" ? ScreenTimeService.currentApp : "Desktop")
-                    customSize: Constants.sizeXs
-                    color: Theme.muted
-                }
-            }
+                // M3 Outlined / Tonal Reset Pill Button
+                Rectangle {
+                    implicitWidth: resetBtnText.implicitWidth + 24
+                    implicitHeight: 34
+                    radius: 17
+                    color: resetMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                        : Theme.bgTertiary
+                    border.width: 1
+                    border.color: resetMouse.containsMouse ? Theme.accent : Theme.border
+                    Layout.alignment: Qt.AlignVCenter
 
-            ThemedButton {
-                text: root.selectedDayInfo.isToday ? "Reset Today" : "Reset Day"
-                onClicked: ScreenTimeService.resetDay(root.selectedDate)
+                    ThemedText {
+                        id: resetBtnText
+
+                        anchors.centerIn: parent
+                        text: root.selectedDayInfo.isToday ? "Reset Today" : "Reset Day"
+                        customSize: Constants.sizeSm
+                        font.weight: Font.Medium
+                        color: resetMouse.containsMouse ? Theme.accent : Theme.fg
+                    }
+
+                    MouseArea {
+                        id: resetMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ScreenTimeService.resetDay(root.selectedDate)
+                    }
+                }
             }
         }
 
-        // 7-day stacked bar chart (S M T W T F S) with dashed daily average line
+        // Material 3 Weekly Bar Chart Surface
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 176
-            radius: Constants.sizeSm
+            Layout.preferredHeight: 204
+            radius: 20
             color: Theme.bgTertiary
             border.width: 1
             border.color: Theme.border
@@ -104,22 +164,24 @@ AppContainer {
                 id: chartArea
 
                 anchors.fill: parent
-                anchors.leftMargin: Constants.sizeMd
-                anchors.rightMargin: Constants.sizeMd
-                anchors.topMargin: Constants.sizeMd
-                anchors.bottomMargin: Constants.sizeSm
+                anchors.leftMargin: Constants.sizeLg
+                anchors.rightMargin: Constants.sizeLg
+                anchors.topMargin: Constants.sizeLg
+                anchors.bottomMargin: Constants.sizeMd
 
-                readonly property real plotHeight: height - 34
+                readonly property real topLabelSpace: 22
+                readonly property real bottomChipSpace: 36
+                readonly property real plotHeight: Math.max(40, height - topLabelSpace - bottomChipSpace)
 
-                // Dashed daily average line across the 7 bars
+                // Dashed daily average line across the chart
                 Canvas {
                     id: avgLineCanvas
 
                     visible: root.weekAvgSeconds > 0
                     anchors.left: parent.left
                     anchors.right: avgLabel.left
-                    anchors.rightMargin: 6
-                    y: Math.max(4, chartArea.plotHeight - (root.weekAvgSeconds / Math.max(1, root.maxWeekSeconds)) * chartArea.plotHeight)
+                    anchors.rightMargin: 8
+                    y: chartArea.topLabelSpace + Math.max(2, chartArea.plotHeight - (root.weekAvgSeconds / Math.max(1, root.maxWeekSeconds)) * chartArea.plotHeight)
                     height: 2
 
                     Connections {
@@ -134,7 +196,7 @@ AppContainer {
                         ctx.clearRect(0, 0, width, height);
                         ctx.strokeStyle = Theme.muted;
                         ctx.lineWidth = 1.5;
-                        ctx.setLineDash([4, 4]);
+                        ctx.setLineDash([5, 5]);
                         ctx.beginPath();
                         ctx.moveTo(0, 1);
                         ctx.lineTo(width, 1);
@@ -147,16 +209,16 @@ AppContainer {
 
                     visible: root.weekAvgSeconds > 0
                     anchors.right: parent.right
-                    y: Math.max(0, avgLineCanvas.y - height / 2)
-                    text: "avg"
+                    y: avgLineCanvas.y - height / 2
+                    text: "avg " + ScreenTimeService.formatDuration(root.weekAvgSeconds)
                     customSize: Constants.size2Xs
-                    font.bold: true
+                    font.weight: Font.Medium
                     color: Theme.muted
                 }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.rightMargin: root.weekAvgSeconds > 0 ? 28 : 0
+                    anchors.rightMargin: root.weekAvgSeconds > 0 ? (avgLabel.implicitWidth + 14) : 0
                     spacing: Constants.sizeSm
 
                     Repeater {
@@ -167,51 +229,93 @@ AppContainer {
 
                             readonly property bool isSelected: modelData.date === root.selectedDate
                             readonly property real barHeight: modelData.totalSeconds > 0
-                                ? Math.max(8, (modelData.totalSeconds / Math.max(1, root.maxWeekSeconds)) * chartArea.plotHeight)
+                                ? Math.max(12, (modelData.totalSeconds / Math.max(1, root.maxWeekSeconds)) * chartArea.plotHeight)
                                 : 0
 
                             Layout.fillWidth: true
                             Layout.fillHeight: true
 
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: -2
-                                radius: Constants.sizeXs
-                                color: dayCol.isSelected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : (dayMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05) : "transparent")
-                                border.width: dayCol.isSelected ? 1 : 0
-                                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                            }
-
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.topMargin: 2
-                                anchors.bottomMargin: 2
-                                spacing: 4
+                                spacing: 6
 
-                                // Bar track
+                                // Selected/Hovered duration badge above bar
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 18
+
+                                    ThemedText {
+                                        anchors.centerIn: parent
+                                        visible: (dayCol.isSelected || dayMouse.containsMouse) && modelData.totalSeconds > 0
+                                        text: ScreenTimeService.formatDuration(modelData.totalSeconds)
+                                        customSize: Constants.size2Xs
+                                        font.weight: Font.DemiBold
+                                        color: dayCol.isSelected ? Theme.accent : Theme.muted
+                                    }
+                                }
+
+                                // M3 Vertical Pill Track + Filled Bar
                                 Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
 
                                     Rectangle {
+                                        id: barTrack
+
+                                        anchors.top: parent.top
                                         anchors.bottom: parent.bottom
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        width: Math.min(28, Math.max(14, parent.width * 0.45))
-                                        height: dayCol.barHeight
-                                        radius: 4
-                                        color: dayCol.isSelected
-                                            ? Theme.accent
-                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                                        width: 24
+                                        radius: 12
+                                        color: dayMouse.containsMouse && !dayCol.isSelected
+                                            ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+                                            : Qt.rgba(Theme.bgSecondary.r, Theme.bgSecondary.g, Theme.bgSecondary.b, 0.65)
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            height: dayCol.barHeight
+                                            radius: 12
+                                            color: dayCol.isSelected
+                                                ? Theme.accent
+                                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+
+                                            Behavior on height {
+                                                NumberAnimation {
+                                                    duration: Constants.animNormal
+                                                    easing.type: Easing.OutCubic
+                                                }
+                                            }
+                                        }
                                     }
                                 }
 
-                                ThemedText {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: modelData.shortLabel
-                                    customSize: Constants.sizeSm
-                                    font.bold: dayCol.isSelected || modelData.isToday
-                                    color: dayCol.isSelected ? Theme.accent : (modelData.isFuture ? Theme.muted : Theme.fg)
-                                    opacity: modelData.isFuture ? 0.45 : 1.0
+                                // M3 Circular Day Indicator Chip (S M T W T F S)
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 28
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 28
+                                        height: 28
+                                        radius: 14
+                                        color: dayCol.isSelected
+                                            ? Theme.accent
+                                            : (dayMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08) : "transparent")
+
+                                        ThemedText {
+                                            anchors.centerIn: parent
+                                            text: modelData.shortLabel
+                                            customSize: Constants.sizeSm
+                                            font.bold: dayCol.isSelected || modelData.isToday
+                                            color: dayCol.isSelected
+                                                ? Theme.bg
+                                                : (modelData.isToday ? Theme.accent : (modelData.isFuture ? Theme.muted : Theme.fg))
+                                            opacity: modelData.isFuture ? 0.45 : 1.0
+                                        }
+                                    }
                                 }
                             }
 
@@ -231,7 +335,7 @@ AppContainer {
     }
 
     AppGroup {
-        title: "Apps Used  •  " + (root.selectedDayInfo.isToday ? "Today" : root.selectedDayInfo.dayLabel)
+        title: "App Activity  •  " + (root.selectedDayInfo.isToday ? "Today" : root.selectedDayInfo.dayLabel)
         icon: "apps"
         showDividers: false
 
@@ -249,62 +353,108 @@ AppContainer {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
+            spacing: 6
             visible: root.selectedDayApps.length > 0
 
             Repeater {
                 model: root.selectedDayApps
 
                 delegate: Rectangle {
+                    readonly property bool isFirst: index === 0
+                    readonly property bool isLast: index === root.selectedDayApps.length - 1
+
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 54
-                    radius: Constants.sizeSm
-                    color: Theme.bgTertiary
+                    Layout.preferredHeight: 64
+                    // M3 Expressive grouped card radii
+                    radius: 16
+                    color: appRowMouse.containsMouse ? Theme.bgSecondary : Theme.bgTertiary
                     border.width: 1
                     border.color: Theme.border
 
-                    ColumnLayout {
+                    RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: Constants.sizeMd
                         anchors.rightMargin: Constants.sizeMd
-                        anchors.topMargin: Constants.sizeXs
-                        anchors.bottomMargin: Constants.sizeXs
-                        spacing: 6
+                        spacing: Constants.sizeMd
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Constants.sizeSm
+                        // M3 Tonal App Monogram Avatar
+                        Rectangle {
+                            width: 38
+                            height: 38
+                            radius: 19
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
+                            Layout.alignment: Qt.AlignVCenter
 
                             ThemedText {
-                                text: modelData.name
+                                anchors.centerIn: parent
+                                text: root.appInitial(modelData.name)
                                 customSize: Constants.sizeMd
-                                font.weight: Font.Medium
-                                color: Theme.fg
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
-                            }
-
-                            ThemedText {
-                                text: ScreenTimeService.formatDuration(modelData.seconds) + "  (" + Math.round(modelData.share * 100) + "%)"
-                                customSize: Constants.sizeSm
                                 font.bold: true
                                 color: Theme.accent
                             }
                         }
 
-                        Rectangle {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            height: 6
-                            radius: 3
-                            color: Theme.bgSecondary
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 6
 
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                ThemedText {
+                                    text: modelData.name
+                                    customSize: Constants.sizeMd
+                                    font.weight: Font.Medium
+                                    color: Theme.fg
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                ThemedText {
+                                    text: ScreenTimeService.formatDuration(modelData.seconds)
+                                    customSize: Constants.sizeSm
+                                    font.bold: true
+                                    color: Theme.fg
+                                }
+
+                                ThemedText {
+                                    text: "· " + Math.round(modelData.share * 100) + "%"
+                                    customSize: Constants.sizeXs
+                                    color: Theme.muted
+                                }
+                            }
+
+                            // M3 Linear Progress Indicator
                             Rectangle {
-                                width: Math.max(6, parent.width * Math.min(1, modelData.share))
-                                height: parent.height
-                                radius: 3
-                                color: Theme.accent
+                                Layout.fillWidth: true
+                                height: 7
+                                radius: 3.5
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+
+                                Rectangle {
+                                    width: Math.max(7, parent.width * Math.min(1, modelData.share))
+                                    height: parent.height
+                                    radius: 3.5
+                                    color: Theme.accent
+
+                                    Behavior on width {
+                                        NumberAnimation {
+                                            duration: Constants.animNormal
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
                             }
                         }
+                    }
+
+                    MouseArea {
+                        id: appRowMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.NoButton
                     }
                 }
             }
