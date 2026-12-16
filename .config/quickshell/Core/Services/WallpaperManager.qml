@@ -29,7 +29,7 @@ QtObject {
     function applyWallpaperWithSync(wallpaperName, rawPath) {
         currentWallpaper = wallpaperName;
         currentWallpaperPath = rawPath;
-        saveCurrentWallpaper(wallpaperName);
+        saveCurrentWallpaper(wallpaperName, rawPath);
         applyWallpaper(rawPath);
     }
 
@@ -78,13 +78,14 @@ QtObject {
         wallpaperApplyProc.startDetached();
     }
 
-    function saveCurrentWallpaper(wallName) {
+    function saveCurrentWallpaper(wallName, rawPath) {
         wallpaperSaveProc.running = false;
-        // The wallpaper name is passed as a positional argument and written with
+        let cacheVal = (rawPath && rawPath.startsWith("/")) ? rawPath : wallName;
+        // The wallpaper path is passed as a positional argument and written with
         // printf, so quotes, newlines or shell metacharacters in a file name can
         // never break the command or inject code.
         // The SDDM cache is only written when the sddm component is enabled.
-        wallpaperSaveProc.command = ["sh", "-c", "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' \"$1\" > \"$HOME/.cache/quickshell/current_wallpaper\" && if ! grep -qxF sddm \"$HOME/.config/minflair/preferences.conf\" 2>/dev/null; then mkdir -p /var/tmp/sddm-theme && printf '%s' \"$1\" > /var/tmp/sddm-theme/current_wallpaper; fi && python3 \"$2\" 2>/dev/null || true", "minflair-wallpaper", wallName, Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
+        wallpaperSaveProc.command = ["sh", "-c", "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' \"$1\" > \"$HOME/.cache/quickshell/current_wallpaper\" && if ! grep -qxF sddm \"$HOME/.config/minflair/preferences.conf\" 2>/dev/null; then mkdir -p /var/tmp/sddm-theme && printf '%s' \"$2\" > /var/tmp/sddm-theme/current_wallpaper; fi && python3 \"$3\" 2>/dev/null || true", "minflair-wallpaper", cacheVal, wallName, Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
         wallpaperSaveProc.startDetached();
     }
 
@@ -130,13 +131,14 @@ QtObject {
     }
 
     wallpaperLoader: Process {
-        command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell/current_wallpaper"]
+        command: ["python3", "-c", "import os, subprocess, json\np=''\ntry:\n out=subprocess.check_output(['awww','query'], stderr=subprocess.DEVNULL, text=True)\n for line in out.splitlines():\n  if 'image:' in line:\n   cand=line.split('image:',1)[1].strip()\n   if os.path.isfile(cand): p=cand; break\nexcept Exception: pass\nif not p:\n cf=os.path.expanduser('~/.cache/quickshell/current_wallpaper')\n if os.path.isfile(cf):\n  name=open(cf).read().strip()\n  if os.path.isfile(name): p=name\n  elif name:\n   sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json')\n   srcs=json.load(open(sf)) if os.path.isfile(sf) else ['~/Pictures/Wallpapers']\n   for s in srcs:\n    d=os.path.normpath(os.path.expanduser(str(s).strip()))\n    for r,_,fs in os.walk(d):\n     if name in fs: p=os.path.join(r,name); break\n    if p: break\nif p: print(p)"]
         onExited: function(exitCode) {
             if (exitCode === 0) {
-                let name = wallpaperLoaderOutput.text.trim();
-                if (name) {
-                    root.currentWallpaper = name;
-                    root.currentWallpaperPath = name.startsWith("/") ? name : (Quickshell.env("HOME") + "/Pictures/Wallpapers/" + name);
+                let fullPath = wallpaperLoaderOutput.text.trim();
+                if (fullPath) {
+                    let parts = fullPath.split('/');
+                    root.currentWallpaper = parts[parts.length - 1];
+                    root.currentWallpaperPath = fullPath;
                 }
             }
         }
