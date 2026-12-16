@@ -167,6 +167,15 @@ Item {
         visible: opacity > 0.001
         clip: true
 
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            enabled: barContentContainer.visible && !root.isOccupied
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton
+            onClicked: AppState.toggleWidget("calendar")
+        }
+
         BarCenterSection {
             id: centerSlot
 
