@@ -310,6 +310,11 @@ class Playback:
         self.debug = debug
         self.keymap: dict[int, pygame.mixer.Sound] = {}
         self.defaults: tuple[pygame.mixer.Sound, ...] = ()
+        self._volume_file = Path.home() / ".config" / "typing-sound" / "volume"
+        self._volume: float = 1.0
+        self._vol_mtime: float = -1.0
+        self._vol_last_check: float = 0.0
+        self._refresh_volume(force=True)
 
         config_file = pack_dir / "config.json"
         try:
@@ -370,7 +375,23 @@ class Playback:
 
         log(f"[INFO] Loaded {len(sounds)} sound(s) from {pack_dir}")
 
+    def _refresh_volume(self, force: bool = False) -> None:
+        now = time.monotonic()
+        if not force and (now - self._vol_last_check) < 0.25:
+            return
+        self._vol_last_check = now
+        try:
+            st = self._volume_file.stat()
+            if force or st.st_mtime != self._vol_mtime:
+                self._vol_mtime = st.st_mtime
+                raw = int(self._volume_file.read_text(encoding="utf-8").strip())
+                self._volume = max(0.0, min(1.0, raw / 100.0))
+        except (OSError, ValueError):
+            if force:
+                self._volume = 1.0
+
     def play(self, code: int) -> None:
+        self._refresh_volume()
         sound = self.keymap.get(code)
         if sound is None:
             if not self.defaults:
@@ -382,6 +403,7 @@ class Playback:
                 if len(self.defaults) == 1
                 else random.choice(self.defaults)
             )
+        sound.set_volume(self._volume)
         sound.play()
         if self.debug:
             log(f"[DEBUG] Played keycode {code}")

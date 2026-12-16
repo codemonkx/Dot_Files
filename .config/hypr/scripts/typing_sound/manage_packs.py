@@ -13,6 +13,7 @@ from pathlib import Path
 
 BASE_DIR = Path.home() / ".config" / "typing-sound"
 ACTIVE_FILE = BASE_DIR / "active_pack"
+VOLUME_FILE = BASE_DIR / "volume"
 TOGGLE_SH = Path(__file__).resolve().parent / "toggle.sh"
 BUILTIN_PACK = "audio_pack_1"
 
@@ -57,6 +58,26 @@ def restart_if_running() -> None:
             subprocess.run([str(TOGGLE_SH), "restart"], check=False)
 
 
+def get_volume() -> int:
+    if VOLUME_FILE.is_file():
+        try:
+            return max(0, min(100, int(VOLUME_FILE.read_text().strip())))
+        except ValueError:
+            pass
+    return 100
+
+
+def cmd_volume(val_str: str) -> None:
+    try:
+        vol = max(0, min(100, int(float(val_str))))
+    except ValueError:
+        print(f"Invalid volume: {val_str}", file=sys.stderr)
+        sys.exit(1)
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    VOLUME_FILE.write_text(f"{vol}\n")
+    cmd_list()
+
+
 def cmd_list() -> None:
     BASE_DIR.mkdir(parents=True, exist_ok=True)
     active = get_active_pack()
@@ -73,7 +94,7 @@ def cmd_list() -> None:
             "sample": find_sample(entry),
             "builtin": entry.name == BUILTIN_PACK,
         })
-    print(json.dumps({"active": active, "packs": packs}))
+    print(json.dumps({"active": active, "volume": get_volume(), "packs": packs}))
 
 
 def cmd_select(name: str) -> None:
@@ -162,6 +183,8 @@ def main() -> None:
         cmd_import_folder(sys.argv[2], sys.argv[3] if len(sys.argv) >= 4 else "")
     elif action == "delete" and len(sys.argv) >= 3:
         cmd_delete(sys.argv[2])
+    elif action == "volume" and len(sys.argv) >= 3:
+        cmd_volume(sys.argv[2])
     else:
         print(f"Unknown command: {sys.argv[1:]}", file=sys.stderr)
         sys.exit(1)

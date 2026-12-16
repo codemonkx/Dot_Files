@@ -11,6 +11,7 @@ AppContainer {
     id: root
 
     property bool typingSoundEnabled: false
+    property int typingVolume: 100
     property string activeTypingPack: "audio_pack_1"
     property var typingPacks: []
     property string typingStatusMsg: ""
@@ -51,6 +52,8 @@ AppContainer {
                 try {
                     let parsed = JSON.parse(packCmdOut.text.trim());
                     root.activeTypingPack = parsed.active || "audio_pack_1";
+                    if (parsed.volume !== undefined)
+                        root.typingVolume = parsed.volume;
                     root.typingPacks = parsed.packs || [];
                     root.typingStatusMsg = "";
                 } catch (e) {
@@ -112,6 +115,96 @@ AppContainer {
                 if (checked === root.typingSoundEnabled) {
                     let action = checked ? "start" : "stop";
                     Quickshell.execDetached(["sh", "-c", "\"" + root._typingDir + "/toggle.sh\" " + action]);
+                }
+            }
+        }
+
+        // Interactive Volume Progress Bar Slider
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeXs
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    ThemedText {
+                        text: "Sound Level"
+                        customSize: Constants.sizeMd
+                        font.weight: Font.Medium
+                        color: Theme.fg
+                    }
+
+                    ThemedText {
+                        text: "Adjust typing sound playback volume"
+                        customSize: Constants.sizeXs
+                        color: Theme.muted
+                    }
+                }
+
+                ThemedText {
+                    text: root.typingVolume + "%"
+                    customSize: Constants.sizeSm
+                    font.bold: true
+                    color: Theme.accent
+                }
+            }
+
+            Item {
+                id: volSlider
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 26
+
+                function updateFromX(mouseX) {
+                    let ratio = Math.max(0, Math.min(1, mouseX / Math.max(1, width)));
+                    let pct = Math.round(ratio * 100);
+                    if (pct !== root.typingVolume) {
+                        root.typingVolume = pct;
+                        Quickshell.execDetached(["python3", root._typingDir + "/manage_packs.py", "volume", String(pct)]);
+                    }
+                }
+
+                // Progress bar track
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 8
+                    radius: 4
+                    color: Theme.bgSecondary
+
+                    Rectangle {
+                        width: Math.max(8, parent.width * (root.typingVolume / 100))
+                        height: parent.height
+                        radius: 4
+                        color: Theme.accent
+                    }
+                }
+
+                // Draggable thumb
+                Rectangle {
+                    x: Math.max(0, Math.min(parent.width - width, (parent.width - width) * (root.typingVolume / 100)))
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 18
+                    height: 18
+                    radius: 9
+                    color: Theme.fg
+                    border.width: 2
+                    border.color: Theme.accent
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: (mouse) => volSlider.updateFromX(mouse.x)
+                    onPositionChanged: (mouse) => {
+                        if (pressed)
+                            volSlider.updateFromX(mouse.x);
+                    }
                 }
             }
         }
@@ -194,7 +287,7 @@ AppContainer {
                         ThemedButton {
                             text: "Test"
                             visible: modelData.sample !== ""
-                            onClicked: Quickshell.execDetached(["paplay", modelData.sample])
+                            onClicked: Quickshell.execDetached(["paplay", "--volume=" + Math.round(root.typingVolume * 65536 / 100), modelData.sample])
                         }
 
                         ThemedButton {
