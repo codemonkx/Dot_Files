@@ -30,6 +30,25 @@ AppContainer {
             }
         }
 
+        SettingSegmented {
+            label: "Bar GPU Metric"
+            description: "Choose which GPU usage appears in the top bar (or right-click GPU in bar)"
+            model: [{
+                "text": "Auto",
+                "value": "auto"
+            }, {
+                "text": "dGPU",
+                "value": "dgpu"
+            }, {
+                "text": "iGPU",
+                "value": "igpu"
+            }]
+            currentValue: SettingsService.barGpuMode
+            onActivated: (value) => {
+                SettingsService.barGpuMode = value;
+            }
+        }
+
     }
 
     // ISLAND MODE WIDGETS

@@ -40,6 +40,7 @@ Item {
     property bool islandSinglePill: false
     readonly property int barWidgetHeight: 28
     property int numberOfWorkspaces: 10
+    property string barGpuMode: "auto"
 
     function saveSettings() {
         saveTimer.restart();
@@ -218,6 +219,11 @@ Item {
             saveSettings();
 
     }
+    onBarGpuModeChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
 
     Timer {
         id: saveTimer
@@ -270,7 +276,8 @@ Item {
                 "islandShowWorkspaces": settingsService.islandShowWorkspaces,
                 "islandShowTray": settingsService.islandShowTray,
                 "islandSinglePill": settingsService.islandSinglePill,
-                "numberOfWorkspaces": settingsService.numberOfWorkspaces
+                "numberOfWorkspaces": settingsService.numberOfWorkspaces,
+                "barGpuMode": settingsService.barGpuMode
             };
             // SDDM only reads fontFamily from its preferences file, so credentials
             // are never written to /var/tmp (it is world readable and persists
@@ -454,6 +461,9 @@ fi"];
 
                         if (prefs.numberOfWorkspaces !== undefined)
                             settingsService.numberOfWorkspaces = prefs.numberOfWorkspaces;
+
+                        if (prefs.barGpuMode !== undefined)
+                            settingsService.barGpuMode = prefs.barGpuMode;
 
                     } catch (e) {
                         console.error("Error loading settings: " + e);

@@ -8,13 +8,38 @@ import qs.Core.Services
 Item {
     id: root
 
+    function findGpuByKind(kind) {
+        for (let i = 0; i < SystemStats.gpus.length; i++) {
+            let g = SystemStats.gpus[i];
+            let n = (g && g.name ? g.name : "").toLowerCase();
+            let isIgpu = n.indexOf("intel") !== -1 || n.indexOf("uhd") !== -1 || n.indexOf("iris") !== -1;
+            if (kind === "igpu" && isIgpu)
+                return g;
+            if (kind === "dgpu" && !isIgpu)
+                return g;
+        }
+        return null;
+    }
+
     readonly property int gpuUsage: {
+        let mode = SettingsService.barGpuMode;
+        if (mode === "dgpu" || mode === "igpu") {
+            let match = findGpuByKind(mode);
+            if (match)
+                return Math.round(match.usage || 0);
+        }
         let maxUsage = SystemStats.gpuUsage;
         for (let i = 0; i < SystemStats.gpus.length; i++)
             maxUsage = Math.max(maxUsage, SystemStats.gpus[i].usage || 0);
         return Math.round(maxUsage);
     }
     readonly property string gpuTempText: {
+        let mode = SettingsService.barGpuMode;
+        if (mode === "dgpu" || mode === "igpu") {
+            let match = findGpuByKind(mode);
+            if (match && match.temp)
+                return match.temp;
+        }
         let temp = SystemStats.gpuTemp;
         for (let i = 0; i < SystemStats.gpus.length; i++) {
             let current = SystemStats.gpus[i].temp || "";
@@ -23,6 +48,7 @@ Item {
         }
         return temp;
     }
+    readonly property string gpuModeLabel: SettingsService.barGpuMode === "dgpu" ? "dGPU" : (SettingsService.barGpuMode === "igpu" ? "iGPU" : "Auto")
 
     implicitHeight: SettingsService.barWidgetHeight
     implicitWidth: statsRow.implicitWidth
@@ -122,14 +148,23 @@ Item {
 
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: AppState.toggleWidget("systemUsage")
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                let order = ["auto", "dgpu", "igpu"];
+                let idx = order.indexOf(SettingsService.barGpuMode);
+                SettingsService.barGpuMode = order[(idx + 1) % order.length];
+            } else {
+                AppState.toggleWidget("systemUsage");
+            }
+        }
     }
 
     ToolTip {
         parent: root
         visible: mouseArea.containsMouse
-        text: "CPU " + Math.round(SystemStats.cpuUsage) + "% (" + SystemStats.cpuTemp + ")   •   RAM " + Math.round(SystemStats.memUsage) + "%   •   GPU " + root.gpuUsage + "% (" + root.gpuTempText + ")\nClick for full system usage"
+        text: "CPU " + Math.round(SystemStats.cpuUsage) + "% (" + SystemStats.cpuTemp + ")   •   RAM " + Math.round(SystemStats.memUsage) + "%   •   GPU [" + root.gpuModeLabel + "] " + root.gpuUsage + "% (" + root.gpuTempText + ")\nLeft-click: System Usage   •   Right-click: Switch GPU"
         delay: 300
     }
 
