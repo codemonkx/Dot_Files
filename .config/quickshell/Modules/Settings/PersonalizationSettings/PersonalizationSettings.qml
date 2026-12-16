@@ -200,33 +200,111 @@ AppContainer {
             }
         }
 
-        ThemedSelect {
-            label: "Static Theme"
-            description: "Color scheme when dynamic colors are off"
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeSm
             enabled: !Theme.generateFromWallpaper
-            opacity: enabled ? 1 : 0.5
-            model: {
-                let m = [];
-                for (let i = 0; i < Theme.themes.length; i++) {
-                    m.push(Theme.themes[i].name);
-                }
-                return m;
-            }
-            currentIndex: {
-                let baseName = Theme.currentScheme.replace(" Light", "");
-                let idx = -1;
-                for (let i = 0; i < Theme.themes.length; i++) {
-                    if (Theme.themes[i].name === baseName) {
-                        idx = i;
-                        break;
+            opacity: enabled ? 1 : 0.45
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    ThemedText {
+                        text: "Color Palette"
+                        customSize: Constants.sizeSm
+                        font.weight: Font.Medium
+                        color: Theme.fg
+                    }
+
+                    ThemedText {
+                        text: "Pick a built-in palette when dynamic colors are off"
+                        customSize: Constants.sizeXs + 2
+                        color: Theme.muted
                     }
                 }
-                return idx !== -1 ? idx : 0;
             }
-            onActivated: (index) => {
-                let t = Theme.themes[index];
-                let scheme = appearanceRoot.showingDark ? t.dark : t.light;
-                Theme.applyScheme(scheme);
+
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                columnSpacing: Constants.sizeSm
+                rowSpacing: Constants.sizeSm
+
+                Repeater {
+                    model: Theme.themes
+
+                    delegate: Rectangle {
+                        id: swatchCard
+
+                        readonly property var schemeObj: appearanceRoot.showingDark ? modelData.dark : modelData.light
+                        readonly property bool isSelected: Theme.currentScheme.replace(" Light", "") === modelData.name
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 68
+                        radius: Constants.sizeLg
+                        color: isSelected ? Theme.bgAccent : (swatchHover.hovered ? Theme.bgTertiary : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.03))
+                        border.width: isSelected ? 2 : 1
+                        border.color: isSelected ? Theme.accent : Theme.border
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: Constants.sizeSm
+                            spacing: Constants.sizeXs
+
+                            Row {
+                                spacing: 5
+
+                                Rectangle {
+                                    width: 16
+                                    height: 16
+                                    radius: 8
+                                    color: swatchCard.schemeObj.bg
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.2)
+                                }
+
+                                Rectangle {
+                                    width: 16
+                                    height: 16
+                                    radius: 8
+                                    color: swatchCard.schemeObj.accent
+                                }
+
+                                Rectangle {
+                                    width: 16
+                                    height: 16
+                                    radius: 8
+                                    color: swatchCard.schemeObj.accentComplementary
+                                }
+                            }
+
+                            ThemedText {
+                                text: modelData.name
+                                customSize: 11
+                                font.weight: swatchCard.isSelected ? Font.Bold : Font.Medium
+                                color: swatchCard.isSelected ? Theme.accent : Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        HoverHandler {
+                            id: swatchHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped: {
+                                if (!Theme.generateFromWallpaper)
+                                    Theme.applyScheme(swatchCard.schemeObj);
+                            }
+                        }
+                    }
+                }
             }
         }
 

@@ -38,7 +38,7 @@ ColumnLayout {
 
                     ThemedText {
                         text: root.title
-                        customSize: Constants.sizeXl
+                        customSize: 26
                         font.weight: Font.Bold
                         color: Theme.fg
                         Layout.alignment: Qt.AlignVCenter

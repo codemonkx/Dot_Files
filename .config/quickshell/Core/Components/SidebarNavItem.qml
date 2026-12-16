@@ -20,7 +20,7 @@ Item {
     Layout.leftMargin: Constants.sizeSm
     Layout.rightMargin: Constants.sizeSm
     // Kept at the height the sidebars have always used, so the rows do not move.
-    Layout.preferredHeight: 34
+    Layout.preferredHeight: 40
 
     SidebarNavRow {
         anchors.fill: parent

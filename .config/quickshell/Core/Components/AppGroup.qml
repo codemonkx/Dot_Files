@@ -17,11 +17,11 @@ Card {
     default property alias groupContent: contentLayout.data
 
     Layout.fillWidth: true
-    contentPadding: Constants.sizeXl
-    cardRadius: Constants.sizeLg
+    contentPadding: Constants.size2Xl
+    cardRadius: Constants.size2Xl
     backgroundColor: Theme.bgSecondary
     useBorder: true
-    borderColor: Theme.border
+    borderColor: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
 
     ColumnLayout {
         id: mainLayout
