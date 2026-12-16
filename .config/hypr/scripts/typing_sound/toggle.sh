@@ -11,7 +11,19 @@ DAEMON="$SCRIPT_DIR/typing_sound.py"
 
 VENV="${HOME}/.local/share/typing-sound/venv"
 PYTHON="$VENV/bin/python"
-PACK="${HOME}/.config/typing-sound/audio_pack_1"
+PACK_BASE="${HOME}/.config/typing-sound"
+ACTIVE_PACK_FILE="${PACK_BASE}/active_pack"
+PACK="${PACK_BASE}/audio_pack_1"
+if [[ -f "$ACTIVE_PACK_FILE" ]]; then
+	_sel=$(tr -d '\r\n' < "$ACTIVE_PACK_FILE")
+	if [[ -n "$_sel" ]]; then
+		if [[ "$_sel" == /* && -r "$_sel/config.json" ]]; then
+			PACK="$_sel"
+		elif [[ -r "${PACK_BASE}/${_sel}/config.json" ]]; then
+			PACK="${PACK_BASE}/${_sel}"
+		fi
+	fi
+fi
 
 RUNDIR="${XDG_RUNTIME_DIR:-/tmp}/typing-sound"
 PIDFILE="$RUNDIR/typing-sound.pid"

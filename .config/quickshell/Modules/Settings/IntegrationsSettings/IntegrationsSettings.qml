@@ -11,8 +11,28 @@ AppContainer {
     id: root
 
     property bool typingSoundEnabled: false
+    property string activeTypingPack: "audio_pack_1"
+    property var typingPacks: []
+    property string typingStatusMsg: ""
 
-    Component.onCompleted: typingCheckProc.running = true
+    readonly property string _typingDir: Quickshell.env("HOME") + "/.config/hypr/scripts/typing_sound"
+
+    function refreshTypingPacks() {
+        packCmdProc.running = false;
+        packCmdProc.command = ["python3", root._typingDir + "/manage_packs.py", "list"];
+        packCmdProc.running = true;
+    }
+
+    function runPackAction(args) {
+        packCmdProc.running = false;
+        packCmdProc.command = ["python3", root._typingDir + "/manage_packs.py"].concat(args);
+        packCmdProc.running = true;
+    }
+
+    Component.onCompleted: {
+        typingCheckProc.running = true;
+        refreshTypingPacks();
+    }
 
     Process {
         id: typingCheckProc
@@ -23,22 +43,239 @@ AppContainer {
         }
     }
 
+    Process {
+        id: packCmdProc
+
+        onExited: function(exitCode) {
+            if (exitCode === 0) {
+                try {
+                    let parsed = JSON.parse(packCmdOut.text.trim());
+                    root.activeTypingPack = parsed.active || "audio_pack_1";
+                    root.typingPacks = parsed.packs || [];
+                    root.typingStatusMsg = "";
+                } catch (e) {
+                }
+            } else {
+                let err = packCmdErr.text.trim();
+                if (err !== "")
+                    root.typingStatusMsg = err;
+            }
+        }
+
+        stdout: StdioCollector {
+            id: packCmdOut
+        }
+
+        stderr: StdioCollector {
+            id: packCmdErr
+        }
+    }
+
+    Process {
+        id: pickSoundProc
+
+        property bool folderMode: false
+
+        command: folderMode
+            ? ["zenity", "--file-selection", "--directory", "--title=Select Typing Sound Pack Folder"]
+            : ["zenity", "--file-selection", "--title=Select Keystroke Audio File", "--file-filter=Audio files | *.wav *.ogg *.mp3 *.flac *.m4a"]
+
+        onExited: function(exitCode) {
+            if (exitCode === 0) {
+                let chosen = pickSoundOut.text.trim();
+                if (chosen !== "") {
+                    let customName = packNameField.text.trim();
+                    let args = folderMode ? ["import-folder", chosen] : ["import-file", chosen];
+                    if (customName !== "")
+                        args.push(customName);
+                    packNameField.text = "";
+                    root.runPackAction(args);
+                }
+            }
+        }
+
+        stdout: StdioCollector {
+            id: pickSoundOut
+        }
+    }
+
     AppGroup {
-        title: "Default Applications & Sound"
-        icon: "star"
+        title: "Typing Sound"
+        icon: "volume"
 
         SettingToggle {
-            label: "Typing Sound"
+            label: "Enable Typing Sound"
             description: "Play mechanical keystroke audio (or press SUPER + U)"
             bindTarget: root
             bindProperty: "typingSoundEnabled"
             onCheckedChanged: {
                 if (checked === root.typingSoundEnabled) {
                     let action = checked ? "start" : "stop";
-                    Quickshell.execDetached(["sh", "-c", "\"$HOME/.config/hypr/scripts/typing_sound/toggle.sh\" " + action]);
+                    Quickshell.execDetached(["sh", "-c", "\"" + root._typingDir + "/toggle.sh\" " + action]);
                 }
             }
         }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeSm
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                ThemedText {
+                    text: "Sound Packs"
+                    customSize: Constants.sizeMd
+                    font.weight: Font.Medium
+                    color: Theme.fg
+                    Layout.fillWidth: true
+                }
+
+                ThemedButton {
+                    text: "Open Folder"
+                    onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.config/typing-sound"])
+                }
+
+                ThemedButton {
+                    text: "Refresh"
+                    onClicked: root.refreshTypingPacks()
+                }
+            }
+
+            Repeater {
+                model: root.typingPacks
+
+                delegate: Rectangle {
+                    readonly property bool isActive: modelData.name === root.activeTypingPack
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    radius: Constants.sizeSm
+                    color: isActive ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Theme.bgTertiary
+                    border.width: 1
+                    border.color: isActive ? Theme.accent : Theme.border
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Constants.sizeMd
+                        anchors.rightMargin: Constants.sizeSm
+                        spacing: Constants.sizeSm
+
+                        Rectangle {
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: isActive ? Theme.accent : Theme.muted
+                            opacity: isActive ? 1.0 : 0.45
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 2
+
+                            ThemedText {
+                                text: modelData.name
+                                customSize: Constants.sizeMd
+                                font.weight: isActive ? Font.DemiBold : Font.Medium
+                                color: isActive ? Theme.accent : Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            ThemedText {
+                                text: modelData.wavCount + (modelData.wavCount === 1 ? " sound" : " sounds") + (isActive ? "  •  Active" : "")
+                                customSize: Constants.sizeXs
+                                color: Theme.muted
+                            }
+                        }
+
+                        ThemedButton {
+                            text: "Test"
+                            visible: modelData.sample !== ""
+                            onClicked: Quickshell.execDetached(["paplay", modelData.sample])
+                        }
+
+                        ThemedButton {
+                            text: isActive ? "Active" : "Use"
+                            enabled: !isActive
+                            onClicked: root.runPackAction(["select", modelData.name])
+                        }
+
+                        ThemedButton {
+                            text: "Delete"
+                            visible: !modelData.builtin
+                            onClicked: root.runPackAction(["delete", modelData.name])
+                        }
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeSm
+
+            ThemedText {
+                text: "Add New Sound or Pack"
+                customSize: Constants.sizeMd
+                font.weight: Font.Medium
+                color: Theme.fg
+            }
+
+            ThemedText {
+                text: "Import a .wav/.mp3/.ogg keystroke sound or a WayClick-style folder of .wav files"
+                customSize: Constants.sizeXs
+                color: Theme.muted
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Constants.sizeSm
+
+                ThemedTextField {
+                    id: packNameField
+
+                    Layout.fillWidth: true
+                    placeholderText: "Pack name (optional, e.g. cherry_mx)"
+                }
+
+                ThemedButton {
+                    text: "Add Audio File..."
+                    onClicked: {
+                        pickSoundProc.folderMode = false;
+                        pickSoundProc.running = false;
+                        pickSoundProc.running = true;
+                    }
+                }
+
+                ThemedButton {
+                    text: "Import Folder..."
+                    onClicked: {
+                        pickSoundProc.folderMode = true;
+                        pickSoundProc.running = false;
+                        pickSoundProc.running = true;
+                    }
+                }
+            }
+
+            ThemedText {
+                visible: root.typingStatusMsg !== ""
+                text: root.typingStatusMsg
+                customSize: Constants.sizeXs
+                color: "#EF4444"
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
+        }
+    }
+
+    AppGroup {
+        title: "Default Applications"
+        icon: "star"
 
         ThemedSelect {
             id: browserSelect
