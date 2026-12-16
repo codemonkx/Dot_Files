@@ -10,7 +10,7 @@ Rectangle {
     property string title: ""
     property string subtitle: ""
     property string headerIcon: ""
-    property int sidebarWidth: 250
+    property int sidebarWidth: 236
     property alias contentSpacing: contentCol.spacing
     default property alias content: contentCol.data
 

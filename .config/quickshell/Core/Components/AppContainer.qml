@@ -8,7 +8,8 @@ Item {
     id: root
 
     default property alias content: contentLayout.data
-    property int contentPadding: Constants.sizeLg
+    property int contentPadding: Constants.size2Xl
+    property int maxContentWidth: 880
 
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -17,22 +18,27 @@ Item {
         id: flickable
 
         anchors.fill: parent
-        anchors.margins: root.contentPadding
+        anchors.topMargin: root.contentPadding
+        anchors.bottomMargin: root.contentPadding
+        anchors.leftMargin: root.contentPadding
+        anchors.rightMargin: root.contentPadding
         clip: true
         interactive: true
         contentWidth: width
         contentHeight: mainCard.implicitHeight
 
-        ColumnLayout {
+        Item {
             id: mainCard
 
             width: flickable.width
+            implicitHeight: contentLayout.implicitHeight
 
             ColumnLayout {
                 id: contentLayout
 
-                Layout.fillWidth: true
-                spacing: Constants.sizeLg
+                width: root.maxContentWidth > 0 ? Math.min(parent.width, root.maxContentWidth) : parent.width
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Constants.sizeXl
             }
 
         }

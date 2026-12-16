@@ -17,8 +17,9 @@ Card {
     default property alias groupContent: contentLayout.data
 
     Layout.fillWidth: true
-    contentPadding: Constants.sizeLg
+    contentPadding: Constants.sizeXl
     cardRadius: Constants.sizeLg
+    backgroundColor: Theme.bgSecondary
     useBorder: true
     borderColor: Theme.border
 
@@ -30,15 +31,25 @@ Card {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeXs
+            spacing: Constants.sizeSm
             visible: root.title !== ""
 
-            SvgIcon {
+            Rectangle {
                 visible: root.icon !== "" && root.icon !== "ghost"
-                icon: root.icon
-                iconSize: Constants.sizeMd
-                iconColor: Theme.accent
-                flat: true
+                width: 26
+                height: 26
+                radius: 8
+                color: Theme.bgAccent
+                border.width: 1
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    icon: root.icon
+                    iconSize: 14
+                    iconColor: Theme.accent
+                    flat: true
+                }
             }
 
             ThemedText {

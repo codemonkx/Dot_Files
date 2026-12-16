@@ -10,6 +10,7 @@ ColumnLayout {
     property string category: ""
     property string subtitle: ""
     property bool showDivider: false
+    property int maxContentWidth: 880
     default property alias actions: rightSlot.data
 
     Layout.fillWidth: true
@@ -22,8 +23,9 @@ ColumnLayout {
         RowLayout {
             id: headerRow
 
-            anchors.fill: parent
-            anchors.margins: Constants.sizeLg
+            width: root.maxContentWidth > 0 ? Math.min(parent.width - Constants.size2Xl * 2, root.maxContentWidth) : (parent.width - Constants.size2Xl * 2)
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
             spacing: Constants.sizeMd
 
             ColumnLayout {
