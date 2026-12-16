@@ -36,6 +36,15 @@ SystemUsageCard {
         return gpu ? cleanName(gpu.name) : "";
     }
 
+    function gpuShortTag(gpu, idx) {
+        let n = (gpu && gpu.name ? gpu.name : "").toLowerCase();
+        if (n.indexOf("intel") !== -1 || n.indexOf("uhd") !== -1 || n.indexOf("iris") !== -1)
+            return "iGPU";
+        if (n.indexOf("nvidia") !== -1 || n.indexOf("geforce") !== -1 || n.indexOf("rtx") !== -1 || n.indexOf("gtx") !== -1 || n.indexOf("radeon") !== -1)
+            return "dGPU";
+        return "GPU " + (idx + 1);
+    }
+
     visible: root.gpus.length > 0
     icon: "gpu"
     usage: root.currentGpu ? Math.round(root.currentGpu.usage || 0) : 0
@@ -43,6 +52,15 @@ SystemUsageCard {
     ColumnLayout {
         spacing: Constants.size3Xs
         Layout.fillWidth: true
+
+        ThemedText {
+            visible: root.gpus.length > 1 && root.currentGpu !== null
+            text: root.gpuLabel(root.currentGpu)
+            customSize: 10
+            color: Theme.muted
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
 
         SystemUsageMetric {
             label: "temp"
@@ -57,10 +75,10 @@ SystemUsageCard {
 
     }
 
-    // Title: plain label with a single GPU, selector when there are several
+    // Title: plain label with a single GPU, clickable dGPU / iGPU pill switcher when there are several
     titleSlot: Item {
         width: parent.width
-        implicitHeight: root.gpus.length > 1 ? Constants.size3Xl : titleLabel.implicitHeight
+        implicitHeight: root.gpus.length > 1 ? 26 : titleLabel.implicitHeight
 
         ThemedText {
             id: titleLabel
@@ -76,31 +94,67 @@ SystemUsageCard {
             color: Theme.fg
         }
 
-        ThemedSelect {
-            anchors.left: parent.left
-            width: parent.width
+        Rectangle {
             visible: root.gpus.length > 1
-            comboWidth: width
-            customSize: Constants.sizeSm
-            fallbackText: "—"
-            model: root.gpuLabels
-            textMap: root.gpuTextMap
-            currentIndex: root.selectedIndex
-            onActivated: (idx) => {
-                root.selectedIndex = idx;
-            }
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: gpuSwitchRow.implicitWidth + 6
+            height: 26
+            radius: 13
+            color: Theme.bgSecondary
+            border.width: 1
+            border.color: Theme.border
 
-            // Keep the index valid when the GPU list changes externally
-            Connections {
-                function onGpusChanged() {
-                    if (root.selectedIndex >= root.gpus.length)
-                        root.selectedIndex = 0;
+            Row {
+                id: gpuSwitchRow
 
+                anchors.centerIn: parent
+                spacing: 3
+
+                Repeater {
+                    model: root.gpus
+
+                    delegate: Rectangle {
+                        readonly property bool isSelected: index === root.selectedIndex
+
+                        implicitWidth: tagTxt.implicitWidth + 16
+                        height: 20
+                        radius: 10
+                        color: isSelected ? Theme.bgAccent : (pillHover.hovered ? Theme.bgTertiary : "transparent")
+                        border.width: isSelected ? 1 : 0
+                        border.color: isSelected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : "transparent"
+
+                        ThemedText {
+                            id: tagTxt
+
+                            anchors.centerIn: parent
+                            text: root.gpuShortTag(modelData, index)
+                            customSize: 10
+                            font.weight: isSelected ? Font.Bold : Font.Medium
+                            color: isSelected ? Theme.accent : Theme.muted
+                        }
+
+                        HoverHandler {
+                            id: pillHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped: root.selectedIndex = index
+                        }
+                    }
                 }
+            }
+        }
 
-                target: root
+        // Keep the index valid when the GPU list changes externally
+        Connections {
+            function onGpusChanged() {
+                if (root.selectedIndex >= root.gpus.length)
+                    root.selectedIndex = 0;
             }
 
+            target: root
         }
 
     }
