@@ -91,11 +91,26 @@ Item {
         return list.slice(0, 15);
     }
 
+    function formatDurationLong(sec) {
+        let s = Math.max(0, Math.floor(sec || 0));
+        if (s === 0)
+            return "0 minutes";
+        if (s < 60)
+            return s + (s === 1 ? " second" : " seconds");
+        let mins = Math.floor(s / 60);
+        let hrs = Math.floor(mins / 60);
+        let remMins = mins % 60;
+        if (hrs > 0)
+            return hrs + " hr, " + remMins + " min";
+        return mins + (mins === 1 ? " minute" : " minutes");
+    }
+
     function getCurrentWeekDays() {
         let now = new Date();
         let dayOfWeek = now.getDay(); // 0 = Sun .. 6 = Sat
         let sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek);
         let labels = ["S", "M", "T", "W", "T", "F", "S"];
+        let shortNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         let out = [];
         let todayStr = root.currentDate;
 
@@ -107,7 +122,8 @@ Item {
             out.push({
                 "date": dateStr,
                 "shortLabel": labels[i],
-                "dayLabel": Qt.formatDate(d, "ddd, d MMM"),
+                "shortDayName": shortNames[i],
+                "dayLabel": Qt.formatDate(d, "ddd, MMM d"),
                 "isToday": dateStr === todayStr,
                 "isFuture": dateStr > todayStr,
                 "totalSeconds": stats.totalSeconds,
