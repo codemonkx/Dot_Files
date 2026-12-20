@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "workspace-autocollapse",
+    "get-processes",
+    "rgb-music-sync",
+    "typing-sound",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

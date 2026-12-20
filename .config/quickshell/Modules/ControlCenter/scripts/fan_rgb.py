@@ -18,6 +18,7 @@ MAX_BRIGHTNESS_FILE = KBD_DIR / "max_brightness"
 RGB_MODE_FILE = KBD_DIR / "kbd_rgb_mode"
 STATE_FILE = Path.home() / ".cache" / "quickshell" / "kbd_rgb.json"
 MUSIC_SCRIPT = Path(__file__).resolve().parent / "rgb_music_sync.py"
+MUSIC_BIN = Path.home() / ".local" / "bin" / "rgb-music-sync"
 MUSIC_PID_FILE = Path(f"/run/user/{os.getuid()}/kbd_rgb_music.pid")
 
 THERMAL_TO_NAME = {0: "balanced", 1: "turbo", 2: "quiet"}
@@ -91,8 +92,9 @@ def _stop_music_sync() -> None:
 def _start_music_sync() -> None:
     if _is_music_running():
         return
+    cmd = [str(MUSIC_BIN)] if os.access(MUSIC_BIN, os.X_OK) else [sys.executable, str(MUSIC_SCRIPT)]
     proc = subprocess.Popen(
-        [sys.executable, str(MUSIC_SCRIPT)],
+        cmd,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,

@@ -269,6 +269,8 @@ open(p, "w").write(txt)
         jq
         python
         uv
+        rust
+        pkgconf
         curl
         unzip
         zenity
@@ -572,13 +574,32 @@ if [ "$DRY_RUN" = false ]; then
         sudo systemctl enable --now paccache.timer 2>/dev/null || true
     fi
 
-    # Input group + Typing Sound Python venv
+    # Input group + Native Rust Daemons (with Python venv fallback)
     if ! id -nG "$USER" | grep -qw "input"; then
         sudo usermod -aG input "$USER" 2>/dev/null || true
         info "Added '$USER' to 'input' group (re-login required for evdev access)."
     fi
-    if [ -x "$HOME/.config/hypr/scripts/typing_sound/setup.sh" ] && [ ! -x "$HOME/.local/share/typing-sound/venv/bin/python" ]; then
-        info "Setting up typing sound Python environment..."
+
+    RUST_BUILT=false
+    if [ -f "$DOTFILES_DIR/rust/Cargo.toml" ] && command -v cargo &>/dev/null; then
+        info "Building native Rust daemons (typing-sound, get-processes, rgb-music-sync, workspace-autocollapse)..."
+        if cargo build --release --manifest-path "$DOTFILES_DIR/rust/Cargo.toml"; then
+            mkdir -p "$HOME/.local/bin"
+            for bin in typing-sound get-processes rgb-music-sync workspace-autocollapse; do
+                if [ -f "$DOTFILES_DIR/rust/target/release/$bin" ]; then
+                    cp -f "$DOTFILES_DIR/rust/target/release/$bin" "$HOME/.local/bin/$bin"
+                    chmod +x "$HOME/.local/bin/$bin"
+                fi
+            done
+            RUST_BUILT=true
+            ok "Native Rust daemons built and installed to ~/.local/bin."
+        else
+            warn "Cargo build failed; falling back to Python daemons."
+        fi
+    fi
+
+    if [ "$RUST_BUILT" = false ] && [ -x "$HOME/.config/hypr/scripts/typing_sound/setup.sh" ] && [ ! -x "$HOME/.local/share/typing-sound/venv/bin/python" ]; then
+        info "Setting up typing sound Python fallback environment..."
         bash "$HOME/.config/hypr/scripts/typing_sound/setup.sh" || warn "Typing sound venv setup skipped."
     fi
 

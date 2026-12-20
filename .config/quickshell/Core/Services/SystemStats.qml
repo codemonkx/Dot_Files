@@ -35,7 +35,13 @@ Item {
     property var disks: []
 
     function updateDaemon() {
-        statsProc.command = ["python3", Quickshell.shellDir + "/Scripts/system/get_processes.py", String(SystemInfoService.performanceInterval), "cpu", "--daemon", "--no-processes"];
+        statsProc.command = [
+            "sh", "-c",
+            "BIN=\"$HOME/.local/bin/get-processes\"; if [ -x \"$BIN\" ]; then exec \"$BIN\" \"$1\" cpu --daemon --no-processes; else exec python3 \"$2\" \"$1\" cpu --daemon --no-processes; fi",
+            "get-processes",
+            String(SystemInfoService.performanceInterval),
+            Quickshell.shellDir + "/Scripts/system/get_processes.py"
+        ];
         statsProc.running = false;
         statsProc.running = true;
     }

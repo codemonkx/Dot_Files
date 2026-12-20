@@ -4,7 +4,7 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 %h/.config/hypr/workspace_autocollapse.py
+ExecStart=/bin/sh -c 'BIN="%h/.local/bin/workspace-autocollapse"; if [ -x "$BIN" ]; then exec "$BIN"; else exec /usr/bin/python3 "%h/.config/hypr/workspace_autocollapse.py"; fi'
 Restart=always
 RestartSec=2
 Environment=PYTHONUNBUFFERED=1

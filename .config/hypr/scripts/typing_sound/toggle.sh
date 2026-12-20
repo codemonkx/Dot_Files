@@ -115,8 +115,9 @@ do_start() {
 		return 0
 	fi
 	kill_strays
-	if [[ ! -x $PYTHON ]]; then
-		log "ERROR: venv missing at $VENV — run setup.sh first."
+	local RUST_BIN="$HOME/.local/bin/typing-sound"
+	if [[ ! -x $RUST_BIN && ! -x $PYTHON ]]; then
+		log "ERROR: neither typing-sound binary ($RUST_BIN) nor venv ($VENV) found — run install.sh first."
 		return 1
 	fi
 	if [[ ! -r $PACK/config.json ]]; then
@@ -126,8 +127,13 @@ do_start() {
 
 	rm -f -- "$READYFILE"
 	log "Starting typing sound daemon"
-	setsid nohup "$PYTHON" -B "$DAEMON" --ready-file "$READYFILE" "$PACK" \
-		>>"$LOG" 2>&1 </dev/null 9>&- &
+	if [[ -x $RUST_BIN ]]; then
+		setsid nohup "$RUST_BIN" --ready-file "$READYFILE" "$PACK" \
+			>>"$LOG" 2>&1 </dev/null 9>&- &
+	else
+		setsid nohup "$PYTHON" -B "$DAEMON" --ready-file "$READYFILE" "$PACK" \
+			>>"$LOG" 2>&1 </dev/null 9>&- &
+	fi
 	local launcher=$!
 
 	local attempt pid

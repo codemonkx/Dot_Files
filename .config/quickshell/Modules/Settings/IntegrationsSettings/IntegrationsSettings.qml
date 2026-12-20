@@ -39,7 +39,7 @@ AppContainer {
     Process {
         id: typingCheckProc
 
-        command: ["sh", "-c", "pgrep -f typing_sound.py >/dev/null 2>&1"]
+        command: ["sh", "-c", "pgrep -f -- '--ready-file .*/typing-sound\\.ready' >/dev/null 2>&1"]
         onExited: (code) => {
             root.typingSoundEnabled = (code === 0);
         }
