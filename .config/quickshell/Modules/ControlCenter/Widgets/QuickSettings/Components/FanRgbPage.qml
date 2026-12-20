@@ -19,6 +19,7 @@ Item {
     property int rgbB: 247
     property int rgbSpeed: 1
     property bool musicSync: false
+    property bool keyReactive: false
 
     readonly property string _scriptPath: Quickshell.env("HOME") + "/.config/quickshell/Modules/ControlCenter/scripts/fan_rgb.py"
     readonly property var colorPresets: [
@@ -88,6 +89,7 @@ Item {
                     root.rgbB = d.b !== undefined ? d.b : 247;
                     root.rgbSpeed = d.speed !== undefined ? d.speed : 1;
                     root.musicSync = d.musicSync === true;
+                    root.keyReactive = d.keyReactive === true;
                 } catch (e) {}
             }
         }
@@ -395,7 +397,7 @@ Item {
                                 model: root.effectsList
 
                                 delegate: Rectangle {
-                                    readonly property bool isCur: !root.musicSync && root.rgbMode === modelData.id
+                                    readonly property bool isCur: !root.musicSync && !root.keyReactive && root.rgbMode === modelData.id
 
                                     Layout.fillWidth: true
                                     implicitHeight: 36
@@ -422,6 +424,7 @@ Item {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             root.musicSync = false;
+                                            root.keyReactive = false;
                                             root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed);
                                         }
                                     }
@@ -479,7 +482,64 @@ Item {
                                 onClicked: {
                                     let next = !root.musicSync;
                                     root.musicSync = next;
+                                    if (next) root.keyReactive = false;
                                     root.runAction(["music", next ? "on" : "off"]);
+                                }
+                            }
+                        }
+
+                        // Key Reactive (Follow Typing)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            radius: Constants.sizeXs
+                            color: root.keyReactive
+                                ? Theme.accent
+                                : (keyReactMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                            border.width: 1
+                            border.color: root.keyReactive ? Theme.accent : Theme.border
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Constants.sizeMd
+                                anchors.rightMargin: Constants.sizeMd
+                                spacing: Constants.sizeSm
+
+                                SvgIcon {
+                                    flat: true
+                                    icon: "keyboard"
+                                    iconSize: Constants.sizeMd
+                                    iconColor: root.keyReactive ? Theme.bg : Theme.accent
+                                }
+
+                                ThemedText {
+                                    text: "Key Reactive (Follow Typing)"
+                                    customSize: Constants.sizeSm
+                                    font.bold: root.keyReactive
+                                    font.weight: root.keyReactive ? Font.Bold : Font.Medium
+                                    color: root.keyReactive ? Theme.bg : Theme.fg
+                                    Layout.fillWidth: true
+                                }
+
+                                ThemedText {
+                                    text: root.keyReactive ? "ON" : "OFF"
+                                    customSize: Constants.sizeXs
+                                    font.bold: true
+                                    color: root.keyReactive ? Theme.bg : Theme.muted
+                                }
+                            }
+
+                            MouseArea {
+                                id: keyReactMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    let next = !root.keyReactive;
+                                    root.keyReactive = next;
+                                    if (next) root.musicSync = false;
+                                    root.runAction(["key", next ? "on" : "off"]);
                                 }
                             }
                         }
@@ -489,7 +549,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Constants.sizeXs
-                        visible: !root.musicSync && root.rgbMode !== 0
+                        visible: !root.musicSync && !root.keyReactive && root.rgbMode !== 0
 
                         ThemedText {
                             text: "Speed"
