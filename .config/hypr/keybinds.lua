@@ -165,6 +165,9 @@ hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("qs ipc call widgets toggle pomodoro")
 hl.bind(mainMod .. " + G", hl.dsp.group.toggle())
 -- # Cycle Group Windows
 hl.bind(mainMod .. " + Tab", hl.dsp.group.next())
+-- # Window & Workspace Switcher (Alt+Tab)
+hl.bind("ALT + Tab", hl.dsp.exec_cmd("qs ipc call widgets toggle windowSwitcher"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc call widgets toggle windowSwitcher"))
 -- # Lock / Unlock Group
 hl.bind(mainMod .. " + SHIFT + G", hl.dsp.group.lock({ action = "toggle" }))
 

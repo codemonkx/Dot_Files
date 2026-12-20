@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -32,6 +33,29 @@ Item {
         return entry.title;
     })
     property int audioOutputIndex: -1
+    readonly property var appAudioStreams: {
+        let out = [];
+        let nodes = Pipewire.nodes ? Pipewire.nodes.values : null;
+        if (!nodes)
+            return out;
+
+        for (let i = 0; i < nodes.length; i++) {
+            let n = nodes[i];
+            if (!n || !n.isStream || !n.audio)
+                continue;
+
+            let mclass = (n.properties && n.properties["media.class"]) ? String(n.properties["media.class"]) : "";
+            if (mclass !== "" && mclass.indexOf("Input") !== -1)
+                continue;
+
+            out.push(n);
+        }
+        return out;
+    }
+
+    PwObjectTracker {
+        objects: root.quickSettingsOpen ? root.appAudioStreams : []
+    }
 
     function refreshAudioOutputs() {
         audioOutputsProc.running = true;
@@ -1055,6 +1079,68 @@ Item {
                                         root.selectAudioOutput(index);
                                     else
                                         root.selectMicInput(index);
+                                }
+                            }
+                        }
+                    }
+
+                    // Per-App Volume Sliders (shown in Output drawer when apps are playing audio)
+                    ColumnLayout {
+                        visible: root.expandedAudioTab === "output" && root.appAudioStreams.length > 0
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        spacing: 6
+
+                        ThemedText {
+                            text: "App Volumes"
+                            customSize: Constants.sizeSm
+                            font.bold: true
+                            color: Theme.fg
+                            Layout.leftMargin: 4
+                        }
+
+                        Repeater {
+                            model: root.appAudioStreams
+
+                            delegate: ColumnLayout {
+                                readonly property string streamName: {
+                                    if (modelData.properties && modelData.properties["application.name"])
+                                        return String(modelData.properties["application.name"]);
+                                    if (modelData.description && modelData.description !== "")
+                                        return String(modelData.description);
+                                    return String(modelData.name || "App");
+                                }
+
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                ThemedText {
+                                    text: streamName
+                                    customSize: 11
+                                    color: Theme.muted
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 4
+                                }
+
+                                ControlSlider {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    trackColor: Theme.bg
+                                    isMuted: modelData.audio ? modelData.audio.muted : false
+                                    value: modelData.audio ? Math.round(modelData.audio.volume * 100) : 0
+                                    icon: (modelData.audio && modelData.audio.muted) ? "volume-off" : "volume"
+                                    onMoved: (val) => {
+                                        if (!modelData.audio)
+                                            return ;
+                                        if (modelData.audio.muted)
+                                            modelData.audio.muted = false;
+                                        modelData.audio.volume = Math.max(0, Math.min(1, val / 100));
+                                    }
+                                    onIconClicked: {
+                                        if (modelData.audio)
+                                            modelData.audio.muted = !modelData.audio.muted;
+                                    }
                                 }
                             }
                         }

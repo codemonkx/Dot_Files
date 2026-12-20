@@ -44,6 +44,11 @@ Item {
             "icon": "ocr",
             "shotMode": "ocr",
             "actionType": "shot"
+        }, {
+            "label": "Annotate",
+            "icon": "sparkles",
+            "shotMode": "annotate",
+            "actionType": "shot"
         }];
         if (RecorderService.running) {
             items.push({

@@ -270,6 +270,7 @@ open(p, "w").write(txt)
         cliphist
         grim
         slurp
+        satty
         wf-recorder
         tesseract
         tesseract-data-eng

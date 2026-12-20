@@ -10,7 +10,7 @@ Item {
 
     property string activeWidget: ""
     property var activeWidgetsList: []
-    readonly property bool isFocusWidgetOpen: isWidgetOpen("launcher") || isWidgetOpen("clipboard") || isWidgetOpen("wallpaper") || isWidgetOpen("powerMenu") || isWidgetOpen("screenshot") || isWidgetOpen("displaySwitcher")
+    readonly property bool isFocusWidgetOpen: isWidgetOpen("launcher") || isWidgetOpen("clipboard") || isWidgetOpen("wallpaper") || isWidgetOpen("screenshot") || isWidgetOpen("powerMenu") || isWidgetOpen("displaySwitcher") || isWidgetOpen("windowSwitcher")
     property int pendingSettingsTab: -1
     property string launcherInitialQuery: ""
     property var launcherApps: []

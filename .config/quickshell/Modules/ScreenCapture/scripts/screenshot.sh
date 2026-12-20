@@ -154,6 +154,30 @@ case "$MODE" in
   fi
   ;;
 
+"annotate")
+  geom=$(slurp -d 2>/dev/null)
+  if [ -n "$geom" ]; then
+    sleep 0.2
+    temp_ann="/tmp/annotate_${TIMESTAMP}.png"
+    grim -g "$geom" "$temp_ann" 2>/dev/null
+    if [ -f "$temp_ann" ]; then
+      mkdir -p "$HOME/Pictures/Screenshots"
+      out_file="$HOME/Pictures/Screenshots/Screenshot_${TIMESTAMP}.png"
+      if command -v satty &>/dev/null; then
+        satty --filename "$temp_ann" --output-filename "$out_file" --copy-command "wl-copy" --early-exit
+      elif command -v swappy &>/dev/null; then
+        swappy -f "$temp_ann" -o "$out_file"
+      else
+        cp -f "$temp_ann" "$out_file"
+        wl-copy <"$out_file"
+        qs ipc call osd showMessage "Screenshot" "Install satty to annotate" "info" 2>/dev/null || true
+      fi
+      rm -f "$temp_ann"
+      play_sound
+    fi
+  fi
+  ;;
+
 *)
   if take_screenshot "$MODE"; then
     copy_and_notify

@@ -9,6 +9,7 @@ import qs.Modules.PackageManager
 import qs.Modules.Pomodoro
 import qs.Modules.Settings
 import qs.Modules.WallpaperSelector
+import qs.Modules.WindowSwitcher
 
 Item {
     id: root
@@ -74,6 +75,15 @@ Item {
 
     WidgetLoader {
         widgetId: "powerMenu"
+    }
+
+    WidgetLoader {
+        widgetId: "windowSwitcher"
+
+        sourceComponent: Component {
+            WindowSwitcher {
+            }
+        }
     }
 
     // Standalone application windows
