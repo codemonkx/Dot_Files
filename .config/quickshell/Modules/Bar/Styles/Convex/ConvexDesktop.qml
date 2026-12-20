@@ -83,7 +83,7 @@ PanelWindow {
     HyprlandFocusGrab {
         id: surfaceFocusGrab
 
-        active: root.focusable
+        active: root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen
         windows: [root]
         onCleared: {
             slurpCheckProcess.running = true;
