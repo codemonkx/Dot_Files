@@ -18,6 +18,7 @@ Item {
     property int rgbG: 162
     property int rgbB: 247
     property int rgbSpeed: 1
+    property bool musicSync: false
 
     readonly property string _scriptPath: Quickshell.env("HOME") + "/.config/quickshell/Modules/ControlCenter/scripts/fan_rgb.py"
     readonly property var colorPresets: [
@@ -86,6 +87,7 @@ Item {
                     root.rgbG = d.g !== undefined ? d.g : 162;
                     root.rgbB = d.b !== undefined ? d.b : 247;
                     root.rgbSpeed = d.speed !== undefined ? d.speed : 1;
+                    root.musicSync = d.musicSync === true;
                 } catch (e) {}
             }
         }
@@ -393,7 +395,7 @@ Item {
                                 model: root.effectsList
 
                                 delegate: Rectangle {
-                                    readonly property bool isCur: root.rgbMode === modelData.id
+                                    readonly property bool isCur: !root.musicSync && root.rgbMode === modelData.id
 
                                     Layout.fillWidth: true
                                     implicitHeight: 36
@@ -418,8 +420,66 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed)
+                                        onClicked: {
+                                            root.musicSync = false;
+                                            root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed);
+                                        }
                                     }
+                                }
+                            }
+                        }
+
+                        // Music Sync (Audio Reactive for FLACBOX / any playing audio)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 40
+                            radius: Constants.sizeXs
+                            color: root.musicSync
+                                ? Theme.accent
+                                : (musicMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                            border.width: 1
+                            border.color: root.musicSync ? Theme.accent : Theme.border
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: Constants.sizeMd
+                                anchors.rightMargin: Constants.sizeMd
+                                spacing: Constants.sizeSm
+
+                                SvgIcon {
+                                    flat: true
+                                    icon: "music"
+                                    iconSize: Constants.sizeMd
+                                    iconColor: root.musicSync ? Theme.bg : Theme.accent
+                                }
+
+                                ThemedText {
+                                    text: "Music Sync (Audio Reactive)"
+                                    customSize: Constants.sizeSm
+                                    font.bold: root.musicSync
+                                    font.weight: root.musicSync ? Font.Bold : Font.Medium
+                                    color: root.musicSync ? Theme.bg : Theme.fg
+                                    Layout.fillWidth: true
+                                }
+
+                                ThemedText {
+                                    text: root.musicSync ? "ON" : "OFF"
+                                    customSize: Constants.sizeXs
+                                    font.bold: true
+                                    color: root.musicSync ? Theme.bg : Theme.muted
+                                }
+                            }
+
+                            MouseArea {
+                                id: musicMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    let next = !root.musicSync;
+                                    root.musicSync = next;
+                                    root.runAction(["music", next ? "on" : "off"]);
                                 }
                             }
                         }
@@ -429,7 +489,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Constants.sizeXs
-                        visible: root.rgbMode !== 0
+                        visible: !root.musicSync && root.rgbMode !== 0
 
                         ThemedText {
                             text: "Speed"
