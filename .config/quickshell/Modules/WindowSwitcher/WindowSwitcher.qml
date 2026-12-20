@@ -12,46 +12,41 @@ PanelWindow {
     id: root
 
     property bool isOpen: false
-    property var allWindows: []
-    property var workspaceList: []
-    property int selectedWorkspace: 0 // 0 = All
-    property int selectedIndex: 0
+    property int workspaceCount: SettingsService.numberOfWorkspaces > 0 ? SettingsService.numberOfWorkspaces : 10
+    property int activeWorkspaceId: 1
+    property int selectedWorkspaceId: 1
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+    property var windowsByWorkspace: ({})
+    property string activeWindowAddr: ""
 
-    readonly property var filteredWindows: {
-        if (selectedWorkspace === 0)
-            return allWindows;
-
-        let out = [];
-        for (let i = 0; i < allWindows.length; i++) {
-            if (allWindows[i].wsId === selectedWorkspace)
-                out.push(allWindows[i]);
-        }
-        return out;
+    function refreshOverview() {
+        fetchProc.running = false;
+        fetchProc.running = true;
     }
 
-    function refreshWindows() {
-        fetchWindowsProc.running = false;
-        fetchWindowsProc.running = true;
+    function jumpToWorkspace(wsId) {
+        AppState.closeWidget("windowSwitcher");
+        root.isOpen = false;
+        dispatchProc.command = ["hyprctl", "dispatch", "workspace", String(wsId)];
+        dispatchProc.startDetached();
     }
 
-    function focusWindow(addr) {
+    function jumpToWindow(addr) {
         if (!addr)
             return ;
 
         AppState.closeWidget("windowSwitcher");
         root.isOpen = false;
-        focusProc.command = ["hyprctl", "dispatch", "focuswindow", "address:" + addr];
-        focusProc.startDetached();
+        dispatchProc.command = ["hyprctl", "dispatch", "focuswindow", "address:" + addr];
+        dispatchProc.startDetached();
     }
 
-    function stepSelection(delta) {
-        let len = filteredWindows.length;
-        if (len === 0)
-            return ;
-
-        selectedIndex = ((selectedIndex + delta) % len + len) % len;
-        if (winGrid)
-            winGrid.positionViewAtIndex(selectedIndex, GridView.Contain);
+    function stepWorkspace(delta) {
+        let total = root.workspaceCount;
+        let cur = root.selectedWorkspaceId - 1;
+        let next = ((cur + delta) % total + total) % total;
+        root.selectedWorkspaceId = next + 1;
     }
 
     visible: isOpen
@@ -70,65 +65,96 @@ PanelWindow {
 
     onIsOpenChanged: {
         if (isOpen) {
-            selectedWorkspace = 0;
-            refreshWindows();
+            refreshOverview();
             panelFocusItem.forceActiveFocus();
         }
     }
 
     Process {
-        id: focusProc
+        id: dispatchProc
     }
 
     Process {
-        id: fetchWindowsProc
+        id: fetchProc
 
-        command: ["sh", "-c", "hyprctl clients -j; echo '---ACTIVE---'; hyprctl activewindow -j"]
+        command: ["sh", "-c", "hyprctl monitors -j; echo '---WS---'; hyprctl activeworkspace -j; echo '---CLIENTS---'; hyprctl clients -j; echo '---ACTIVE---'; hyprctl activewindow -j"]
         onExited: (code) => {
             if (code !== 0)
                 return ;
 
             let raw = fetchOut.text;
-            let parts = raw.split("---ACTIVE---");
+            let s1 = raw.split("---WS---");
+            let s2 = (s1[1] || "").split("---CLIENTS---");
+            let s3 = (s2[1] || "").split("---ACTIVE---");
+
+            let monW = 1920;
+            let monH = 1080;
+            let monX = 0;
+            let monY = 0;
             try {
-                let clients = JSON.parse((parts[0] || "[]").trim() || "[]");
-                let active = {};
-                try {
-                    active = JSON.parse((parts[1] || "{}").trim() || "{}");
-                } catch (e) {
-                    active = {};
+                let mons = JSON.parse((s1[0] || "[]").trim() || "[]");
+                if (mons.length > 0) {
+                    let m = mons.find((x) => x.focused) || mons[0];
+                    monW = m.width || 1920;
+                    monH = m.height || 1080;
+                    monX = m.x || 0;
+                    monY = m.y || 0;
                 }
-                let activeAddr = active.address || "";
-                let list = [];
-                let wsSet = {};
+            } catch (e) {
+            }
+
+            let curWs = 1;
+            try {
+                let aw = JSON.parse((s2[0] || "{}").trim() || "{}");
+                if (aw.id && aw.id > 0)
+                    curWs = aw.id;
+            } catch (e) {
+            }
+
+            let actAddr = "";
+            try {
+                let ac = JSON.parse((s3[1] || "{}").trim() || "{}");
+                actAddr = ac.address || "";
+            } catch (e) {
+            }
+
+            let grouped = {};
+            try {
+                let clients = JSON.parse((s3[0] || "[]").trim() || "[]");
                 for (let i = 0; i < clients.length; i++) {
                     let c = clients[i];
                     if (!c.mapped || !c.workspace || c.workspace.id <= 0)
                         continue;
 
                     let wsId = c.workspace.id;
-                    wsSet[wsId] = true;
-                    list.push({
+                    if (!grouped[wsId])
+                        grouped[wsId] = [];
+
+                    let cx = (c.at && c.at.length >= 2) ? (c.at[0] - monX) : 0;
+                    let cy = (c.at && c.at.length >= 2) ? (c.at[1] - monY) : 0;
+                    let cw = (c.size && c.size.length >= 2) ? c.size[0] : (monW * 0.5);
+                    let ch = (c.size && c.size.length >= 2) ? c.size[1] : (monH * 0.5);
+
+                    grouped[wsId].push({
                         "address": c.address,
                         "title": c.title || c.class || "Window",
                         "className": c.class || c.initialClass || "application-x-executable",
-                        "wsId": wsId,
-                        "isActive": c.address === activeAddr
+                        "nx": Math.max(0, Math.min(1, cx / monW)),
+                        "ny": Math.max(0, Math.min(1, cy / monH)),
+                        "nw": Math.max(0.08, Math.min(1, cw / monW)),
+                        "nh": Math.max(0.08, Math.min(1, ch / monH)),
+                        "isActive": c.address === actAddr
                     });
                 }
-                list.sort((a, b) => {
-                    if (a.isActive !== b.isActive)
-                        return a.isActive ? -1 : 1;
-                    if (a.wsId !== b.wsId)
-                        return a.wsId - b.wsId;
-                    return a.title.localeCompare(b.title);
-                });
-                let wsArr = Object.keys(wsSet).map((k) => parseInt(k)).sort((a, b) => a - b);
-                root.workspaceList = wsArr;
-                root.allWindows = list;
-                root.selectedIndex = list.length > 1 ? 1 : 0;
             } catch (e) {
             }
+
+            root.screenWidth = monW;
+            root.screenHeight = monH;
+            root.activeWorkspaceId = curWs;
+            root.selectedWorkspaceId = curWs;
+            root.activeWindowAddr = actAddr;
+            root.windowsByWorkspace = grouped;
         }
 
         stdout: StdioCollector {
@@ -136,13 +162,17 @@ PanelWindow {
         }
     }
 
+    // Subtle dim backdrop; click outside to close
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.48)
+        color: Qt.rgba(0, 0, 0, 0.35)
 
         MouseArea {
             anchors.fill: parent
-            onClicked: AppState.closeWidget("windowSwitcher")
+            onClicked: {
+                AppState.closeWidget("windowSwitcher");
+                root.isOpen = false;
+            }
         }
     }
 
@@ -154,28 +184,42 @@ PanelWindow {
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) {
                 AppState.closeWidget("windowSwitcher");
-        root.isOpen = false;
+                root.isOpen = false;
                 event.accepted = true;
-            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
-                root.stepSelection(1);
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Right) {
+                root.stepWorkspace(1);
                 event.accepted = true;
-            } else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
-                root.stepSelection(-1);
+            } else if (event.key === Qt.Key_Backtab || event.key === Qt.Key_Left) {
+                root.stepWorkspace(-1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down) {
+                root.stepWorkspace(5);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up) {
+                root.stepWorkspace(-5);
                 event.accepted = true;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (root.selectedIndex >= 0 && root.selectedIndex < root.filteredWindows.length)
-                    root.focusWindow(root.filteredWindows[root.selectedIndex].address);
+                root.jumpToWorkspace(root.selectedWorkspaceId);
                 event.accepted = true;
             }
         }
 
+        // Top-center container anchored cleanly below the clock bar
         Rectangle {
-            id: card
+            id: overviewContainer
 
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 64, 720)
-            height: Math.min(parent.height - 80, contentCol.implicitHeight + 36)
-            radius: 24
+            readonly property int cols: 5
+            readonly property int cellW: 184
+            readonly property int cellH: 104
+            readonly property int gap: 8
+            readonly property int pad: 12
+
+            anchors.top: parent.top
+            anchors.topMargin: 46
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: cols * cellW + (cols - 1) * gap + pad * 2
+            height: gridLayout.implicitHeight + pad * 2
+            radius: 20
             color: Theme.bg
             border.width: 1
             border.color: Theme.border
@@ -185,238 +229,109 @@ PanelWindow {
                 onClicked: {}
             }
 
-            ColumnLayout {
-                id: contentCol
+            GridLayout {
+                id: gridLayout
 
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 12
+                anchors.margins: overviewContainer.pad
+                columns: overviewContainer.cols
+                columnSpacing: overviewContainer.gap
+                rowSpacing: overviewContainer.gap
 
-                // Header + Workspace Filter Pills
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
+                Repeater {
+                    model: root.workspaceCount
 
-                    SvgIcon {
-                        icon: "window"
-                        iconSize: 18
-                        iconColor: Theme.accent
-                        flat: true
-                    }
+                    delegate: Rectangle {
+                        id: wsTile
 
-                    ThemedText {
-                        text: "Windows & Workspaces"
-                        customSize: 15
-                        font.bold: true
-                        color: Theme.fg
-                    }
+                        readonly property int wsId: index + 1
+                        readonly property bool isCurrent: wsId === root.activeWorkspaceId
+                        readonly property bool isSelected: wsId === root.selectedWorkspaceId
+                        readonly property var wins: root.windowsByWorkspace[wsId] || []
 
-                    Item {
-                        Layout.fillWidth: true
-                    }
+                        Layout.preferredWidth: overviewContainer.cellW
+                        Layout.preferredHeight: overviewContainer.cellH
+                        radius: 12
+                        color: wsHover.hovered ? Theme.bgTertiary : Theme.bgSecondary
+                        border.width: isSelected ? 1.5 : 1
+                        border.color: isSelected ? Theme.accent : (isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.border)
+                        clip: true
 
-                    ThemedText {
-                        text: root.filteredWindows.length + " open"
-                        customSize: 12
-                        color: Theme.muted
-                    }
-                }
-
-                // Workspace Filter Strip
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    visible: root.workspaceList.length > 0
-
-                    Rectangle {
-                        height: 26
-                        width: allLabel.implicitWidth + 20
-                        radius: 13
-                        color: root.selectedWorkspace === 0 ? Theme.accent : Theme.bgSecondary
-                        border.width: 1
-                        border.color: root.selectedWorkspace === 0 ? Theme.accent : Theme.border
-
+                        // Subtle workspace number watermark
                         ThemedText {
-                            id: allLabel
-
                             anchors.centerIn: parent
-                            text: "All"
-                            customSize: 11
+                            text: String(wsTile.wsId)
+                            customSize: 22
                             font.bold: true
-                            color: root.selectedWorkspace === 0 ? Theme.bg : Theme.fg
+                            font.italic: true
+                            color: wsTile.isSelected ? Theme.accent : Theme.muted
+                            opacity: wsTile.wins.length === 0 ? 0.55 : 0.14
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
+                        // Click empty workspace tile to jump there
+                        HoverHandler {
+                            id: wsHover
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.selectedWorkspace = 0;
-                                root.selectedIndex = 0;
-                            }
                         }
-                    }
 
-                    Repeater {
-                        model: root.workspaceList
-
-                        delegate: Rectangle {
-                            readonly property bool activeWs: root.selectedWorkspace === modelData
-
-                            height: 26
-                            width: wsLabel.implicitWidth + 20
-                            radius: 13
-                            color: activeWs ? Theme.accent : Theme.bgSecondary
-                            border.width: 1
-                            border.color: activeWs ? Theme.accent : Theme.border
-
-                            ThemedText {
-                                id: wsLabel
-
-                                anchors.centerIn: parent
-                                text: "WS " + modelData
-                                customSize: 11
-                                font.bold: true
-                                color: activeWs ? Theme.bg : Theme.fg
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.selectedWorkspace = modelData;
-                                    root.selectedIndex = 0;
-                                }
-                            }
+                        TapHandler {
+                            onTapped: root.jumpToWorkspace(wsTile.wsId)
                         }
-                    }
-                }
 
-                // Windows Grid
-                GridView {
-                    id: winGrid
+                        // Miniature proportional window cards inside this workspace
+                        Repeater {
+                            model: wsTile.wins
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(380, Math.max(96, Math.ceil(root.filteredWindows.length / 2) * 86))
-                    cellWidth: Math.floor(width / 2)
-                    cellHeight: 86
-                    clip: true
-                    model: root.filteredWindows
-                    currentIndex: root.selectedIndex
+                            delegate: Rectangle {
+                                id: miniWin
 
-                    delegate: Item {
-                        width: winGrid.cellWidth
-                        height: winGrid.cellHeight
+                                readonly property real innerPad: 3
 
-                        Rectangle {
-                            id: winCard
-
-                            readonly property bool isSel: index === root.selectedIndex
-
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            radius: 16
-                            color: isSel ? Theme.bgAccent : (winHover.hovered ? Theme.bgTertiary : Theme.bgSecondary)
-                            border.width: isSel ? 1.5 : 1
-                            border.color: isSel ? Theme.accent : Theme.border
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 10
+                                x: Math.round(modelData.nx * wsTile.width) + innerPad
+                                y: Math.round(modelData.ny * wsTile.height) + innerPad
+                                width: Math.max(24, Math.round(modelData.nw * wsTile.width) - innerPad * 2)
+                                height: Math.max(22, Math.round(modelData.nh * wsTile.height) - innerPad * 2)
+                                radius: 8
+                                color: miniHover.hovered ? Theme.bgAccent : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
+                                border.width: 1
+                                border.color: modelData.isActive ? Theme.accent : (miniHover.hovered ? Theme.accent : Theme.border)
 
                                 Image {
-                                    id: appImg
+                                    id: miniIcon
 
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 34
-                                    sourceSize: Qt.size(48, 48)
+                                    anchors.centerIn: parent
+                                    width: Math.min(26, Math.max(14, Math.min(parent.width, parent.height) * 0.45))
+                                    height: width
+                                    sourceSize: Qt.size(36, 36)
                                     source: Quickshell.iconPath(modelData.className.toLowerCase(), true)
                                     fillMode: Image.PreserveAspectFit
                                     visible: status === Image.Ready
                                 }
 
                                 SvgIcon {
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 34
+                                    anchors.centerIn: parent
                                     icon: "window"
-                                    iconSize: 24
-                                    iconColor: winCard.isSel ? Theme.accent : Theme.muted
+                                    iconSize: 16
+                                    iconColor: Theme.muted
                                     flat: true
-                                    visible: !appImg.visible
+                                    visible: !miniIcon.visible
                                 }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 3
+                                ToolTip.visible: miniHover.hovered
+                                ToolTip.delay: 250
+                                ToolTip.text: modelData.className + " — " + modelData.title
 
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 6
-
-                                        ThemedText {
-                                            text: modelData.className
-                                            customSize: 13
-                                            font.bold: true
-                                            color: winCard.isSel ? Theme.accent : Theme.fg
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                        }
-
-                                        Rectangle {
-                                            height: 20
-                                            width: wsTag.implicitWidth + 12
-                                            radius: 10
-                                            color: Theme.bg
-                                            border.width: 1
-                                            border.color: Theme.border
-
-                                            ThemedText {
-                                                id: wsTag
-
-                                                anchors.centerIn: parent
-                                                text: "WS " + modelData.wsId
-                                                customSize: 10
-                                                font.bold: true
-                                                color: Theme.accent
-                                            }
-                                        }
-                                    }
-
-                                    ThemedText {
-                                        text: modelData.title
-                                        customSize: 11
-                                        color: Theme.muted
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
+                                HoverHandler {
+                                    id: miniHover
+                                    cursorShape: Qt.PointingHandCursor
                                 }
-                            }
 
-                            HoverHandler {
-                                id: winHover
-                                cursorShape: Qt.PointingHandCursor
-                            }
-
-                            TapHandler {
-                                onTapped: root.focusWindow(modelData.address)
+                                TapHandler {
+                                    onTapped: root.jumpToWindow(modelData.address)
+                                }
                             }
                         }
                     }
-                }
-
-                ThemedText {
-                    visible: root.filteredWindows.length === 0
-                    text: "No open windows in this workspace"
-                    customSize: 13
-                    color: Theme.muted
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
-                ThemedText {
-                    text: "Tab / Arrows to select  •  Enter or Click to jump  •  Esc to close"
-                    customSize: 11
-                    color: Theme.muted
-                    Layout.alignment: Qt.AlignHCenter
                 }
             }
         }
