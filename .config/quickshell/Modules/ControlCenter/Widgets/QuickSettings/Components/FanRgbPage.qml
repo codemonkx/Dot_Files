@@ -1,0 +1,439 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.Core
+import qs.Core.Components
+
+Item {
+    id: root
+
+    property bool active: false
+    property int cpuRpm: 0
+    property int gpuRpm: 0
+    property string fanMode: "balanced"
+    property int kbdBrightness: 2
+    property int rgbMode: 0
+    property int rgbR: 122
+    property int rgbG: 162
+    property int rgbB: 247
+    property int rgbSpeed: 1
+
+    readonly property string _scriptPath: Quickshell.env("HOME") + "/.config/quickshell/Modules/ControlCenter/scripts/fan_rgb.py"
+    readonly property var colorPresets: [
+        { "name": "Red",    "r": 255, "g": 59,  "b": 48  },
+        { "name": "Orange", "r": 255, "g": 149, "b": 0   },
+        { "name": "Yellow", "r": 255, "g": 214, "b": 10  },
+        { "name": "Green",  "r": 52,  "g": 199, "b": 89  },
+        { "name": "Cyan",   "r": 50,  "g": 215, "b": 235 },
+        { "name": "Blue",   "r": 64,  "g": 156, "b": 255 },
+        { "name": "Purple", "r": 175, "g": 82,  "b": 222 },
+        { "name": "White",  "r": 255, "g": 255, "b": 255 }
+    ]
+    readonly property var effectsList: [
+        { "id": 0,  "label": "Static" },
+        { "id": 1,  "label": "Breathing" },
+        { "id": 2,  "label": "Cycle" },
+        { "id": 10, "label": "Pulse" }
+    ]
+
+    function refresh() {
+        runAction(["status"]);
+    }
+
+    function runAction(args) {
+        cmdProc.running = false;
+        cmdProc.command = ["python3", root._scriptPath].concat(args);
+        cmdProc.running = true;
+    }
+
+    function applyRgb(mode, r, g, b, speed) {
+        root.rgbMode = mode;
+        root.rgbR = r;
+        root.rgbG = g;
+        root.rgbB = b;
+        root.rgbSpeed = speed;
+        runAction(["rgb", String(mode), String(r), String(g), String(b), String(speed)]);
+    }
+
+    onActiveChanged: {
+        if (active)
+            refresh();
+    }
+
+    Component.onCompleted: refresh()
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: root.active
+        onTriggered: root.refresh()
+    }
+
+    Process {
+        id: cmdProc
+
+        onExited: function(code) {
+            if (code === 0) {
+                try {
+                    let d = JSON.parse(cmdOut.text.trim());
+                    root.cpuRpm = d.cpuRpm || 0;
+                    root.gpuRpm = d.gpuRpm || 0;
+                    root.fanMode = d.fanMode || "balanced";
+                    root.kbdBrightness = d.brightness !== undefined ? d.brightness : 2;
+                    root.rgbMode = d.mode !== undefined ? d.mode : 0;
+                    root.rgbR = d.r !== undefined ? d.r : 122;
+                    root.rgbG = d.g !== undefined ? d.g : 162;
+                    root.rgbB = d.b !== undefined ? d.b : 247;
+                    root.rgbSpeed = d.speed !== undefined ? d.speed : 1;
+                } catch (e) {}
+            }
+        }
+
+        stdout: StdioCollector { id: cmdOut }
+    }
+
+    Flickable {
+        anchors.fill: parent
+        clip: true
+        contentWidth: width
+        contentHeight: contentCol.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: contentCol
+
+            width: parent.width
+            spacing: Constants.sizeSm
+
+            // Fan Speed & Mode Card
+            Card {
+                Layout.fillWidth: true
+                cardRadius: Constants.sizeLg
+                useBorder: true
+                borderColor: Theme.border
+                backgroundColor: Theme.bgSecondary
+                contentPadding: Constants.sizeMd
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Constants.sizeSm
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        ThemedText {
+                            text: "Fan Speed"
+                            customSize: Constants.sizeSm
+                            font.bold: true
+                            color: Theme.fg
+                            Layout.fillWidth: true
+                        }
+
+                        ThemedText {
+                            text: "CPU " + root.cpuRpm + " RPM  •  GPU " + root.gpuRpm + " RPM"
+                            customSize: Constants.sizeXs
+                            color: Theme.accent
+                            font.weight: Font.Medium
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Constants.sizeXs
+
+                        Repeater {
+                            model: [
+                                { "id": "quiet",    "label": "Quiet" },
+                                { "id": "balanced", "label": "Balanced" },
+                                { "id": "turbo",    "label": "Turbo" }
+                            ]
+
+                            delegate: Rectangle {
+                                readonly property bool isCurrent: root.fanMode === modelData.id
+
+                                Layout.fillWidth: true
+                                implicitHeight: 34
+                                radius: Constants.sizeSm
+                                color: isCurrent
+                                    ? Theme.accent
+                                    : (fanMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                                border.width: 1
+                                border.color: isCurrent ? Theme.accent : Theme.border
+
+                                ThemedText {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    customSize: Constants.sizeXs
+                                    font.bold: isCurrent
+                                    color: isCurrent ? Theme.bg : Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: fanMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.fanMode = modelData.id;
+                                        root.runAction(["fan", modelData.id]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // RGB Keyboard Card
+            Card {
+                Layout.fillWidth: true
+                cardRadius: Constants.sizeLg
+                useBorder: true
+                borderColor: Theme.border
+                backgroundColor: Theme.bgSecondary
+                contentPadding: Constants.sizeMd
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: Constants.sizeSm
+
+                    // Brightness
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        ThemedText {
+                            text: "RGB Keyboard"
+                            customSize: Constants.sizeSm
+                            font.bold: true
+                            color: Theme.fg
+                            Layout.fillWidth: true
+                        }
+
+                        Rectangle {
+                            width: 14
+                            height: 14
+                            radius: 7
+                            color: Qt.rgba(root.rgbR / 255, root.rgbG / 255, root.rgbB / 255, 1.0)
+                            border.width: 1
+                            border.color: Theme.border
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Constants.sizeXs
+
+                        Repeater {
+                            model: [
+                                { "val": 0, "label": "Off" },
+                                { "val": 1, "label": "Low" },
+                                { "val": 2, "label": "Med" },
+                                { "val": 3, "label": "High" }
+                            ]
+
+                            delegate: Rectangle {
+                                readonly property bool isCur: root.kbdBrightness === modelData.val
+
+                                Layout.fillWidth: true
+                                implicitHeight: 30
+                                radius: Constants.sizeXs
+                                color: isCur
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : (bMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                                border.width: 1
+                                border.color: isCur ? Theme.accent : Theme.border
+
+                                ThemedText {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    customSize: Constants.sizeXs
+                                    font.bold: isCur
+                                    color: isCur ? Theme.accent : Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: bMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.kbdBrightness = modelData.val;
+                                        root.runAction(["brightness", String(modelData.val)]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Color Swatches + Match Theme
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Repeater {
+                            model: root.colorPresets
+
+                            delegate: Item {
+                                readonly property bool isSelected: Math.abs(root.rgbR - modelData.r) < 6
+                                    && Math.abs(root.rgbG - modelData.g) < 6
+                                    && Math.abs(root.rgbB - modelData.b) < 6
+
+                                Layout.fillWidth: true
+                                implicitHeight: 28
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 24
+                                    height: 24
+                                    radius: 12
+                                    color: Qt.rgba(modelData.r / 255, modelData.g / 255, modelData.b / 255, 1.0)
+                                    border.width: isSelected ? 2 : 1
+                                    border.color: isSelected ? Theme.fg : Theme.border
+                                    scale: cMouse.containsMouse ? 1.12 : 1.0
+                                }
+
+                                MouseArea {
+                                    id: cMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.applyRgb(root.rgbMode, modelData.r, modelData.g, modelData.b, root.rgbSpeed)
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            implicitWidth: themeLbl.implicitWidth + 14
+                            implicitHeight: 26
+                            radius: 13
+                            color: tMouse.containsMouse
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                            border.width: 1
+                            border.color: Theme.accent
+
+                            ThemedText {
+                                id: themeLbl
+
+                                anchors.centerIn: parent
+                                text: "Theme"
+                                customSize: Constants.size2Xs
+                                font.bold: true
+                                color: Theme.accent
+                            }
+
+                            MouseArea {
+                                id: tMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.applyRgb(
+                                    root.rgbMode,
+                                    Math.round(Theme.accent.r * 255),
+                                    Math.round(Theme.accent.g * 255),
+                                    Math.round(Theme.accent.b * 255),
+                                    root.rgbSpeed
+                                )
+                            }
+                        }
+                    }
+
+                    // Lighting Effects
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Constants.sizeXs
+
+                        Repeater {
+                            model: root.effectsList
+
+                            delegate: Rectangle {
+                                readonly property bool isCur: root.rgbMode === modelData.id
+
+                                Layout.fillWidth: true
+                                implicitHeight: 30
+                                radius: Constants.sizeXs
+                                color: isCur
+                                    ? Theme.accent
+                                    : (eMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                                border.width: 1
+                                border.color: isCur ? Theme.accent : Theme.border
+
+                                ThemedText {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    customSize: Constants.sizeXs
+                                    font.bold: isCur
+                                    color: isCur ? Theme.bg : Theme.fg
+                                }
+
+                                MouseArea {
+                                    id: eMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed)
+                                }
+                            }
+                        }
+                    }
+
+                    // Speed row (shown for animated effects)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Constants.sizeXs
+                        visible: root.rgbMode !== 0
+
+                        ThemedText {
+                            text: "Speed"
+                            customSize: Constants.sizeXs
+                            color: Theme.muted
+                            Layout.rightMargin: 4
+                        }
+
+                        Repeater {
+                            model: [
+                                { "val": 0, "label": "Slow" },
+                                { "val": 1, "label": "Med" },
+                                { "val": 2, "label": "Fast" }
+                            ]
+
+                            delegate: Rectangle {
+                                readonly property bool isCur: root.rgbSpeed === modelData.val
+
+                                Layout.fillWidth: true
+                                implicitHeight: 26
+                                radius: Constants.sizeXs
+                                color: isCur
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    : Theme.bg
+                                border.width: 1
+                                border.color: isCur ? Theme.accent : Theme.border
+
+                                ThemedText {
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    customSize: Constants.size2Xs
+                                    font.bold: isCur
+                                    color: isCur ? Theme.accent : Theme.fg
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.applyRgb(root.rgbMode, root.rgbR, root.rgbG, root.rgbB, modelData.val)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

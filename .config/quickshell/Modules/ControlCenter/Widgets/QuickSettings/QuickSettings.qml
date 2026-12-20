@@ -373,6 +373,76 @@ Item {
                         isVisible: root.quickSettingsOpen
                     }
 
+                    // Fan Speed & RGB Keyboard Tile (spans 2 columns)
+                    Rectangle {
+                        id: fanRgbTile
+
+                        Layout.columnSpan: 2
+                        Layout.fillWidth: true
+                        implicitHeight: 46
+                        radius: Constants.sizeLg
+                        color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: Constants.sizeMd
+                            anchors.rightMargin: Constants.sizeMd
+                            spacing: Constants.sizeSm
+
+                            SvgIcon {
+                                flat: true
+                                icon: "sliders"
+                                iconSize: Constants.sizeMd
+                                iconColor: Theme.accent
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                ThemedText {
+                                    text: "Fan & RGB Keyboard"
+                                    customSize: Constants.sizeSm
+                                    font.weight: Font.Medium
+                                    color: Theme.fg
+                                }
+
+                                ThemedText {
+                                    text: "Mode: " + fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1) + "  •  " + fanRgbPage.cpuRpm + " RPM"
+                                    customSize: Constants.size2Xs
+                                    color: Theme.muted
+                                }
+                            }
+
+                            Rectangle {
+                                width: 12
+                                height: 12
+                                radius: 6
+                                color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
+                                border.width: 1
+                                border.color: Theme.border
+                            }
+
+                            SvgIcon {
+                                flat: true
+                                icon: "chevron-right"
+                                iconSize: Constants.sizeSm
+                                iconColor: Theme.muted
+                            }
+                        }
+
+                        MouseArea {
+                            id: fanTileMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.activePageIndex = 3
+                        }
+                    }
+
                 }
 
                 Card {
@@ -605,6 +675,57 @@ Item {
 
             }
 
+        }
+
+        ColumnLayout {
+            id: fanRgbContainer
+
+            spacing: Constants.sizeSm
+            width: parent.width
+            height: parent.height
+            x: root.activePageIndex === 3 ? 0 : parent.width
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                SvgIconButton {
+                    icon: "chevron-left"
+                    iconSize: Constants.sizeLg
+                    flat: true
+                    onClicked: root.activePageIndex = 0
+                }
+
+                ThemedText {
+                    text: "Fan & RGB Keyboard"
+                    customSize: Constants.sizeMd
+                    font.bold: true
+                    Layout.fillWidth: true
+                }
+
+                SvgIconButton {
+                    icon: "reload"
+                    iconSize: Constants.sizeMd
+                    flat: true
+                    onClicked: fanRgbPage.refresh()
+                }
+            }
+
+            FanRgbPage {
+                id: fanRgbPage
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                active: root.quickSettingsOpen && root.activePageIndex === 3
+            }
+
+            Behavior on x {
+                enabled: root.quickSettingsOpen
+
+                NumberAnimation {
+                    duration: Constants.animNormal
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
     }
