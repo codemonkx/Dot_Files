@@ -365,6 +365,35 @@ open(p, "w").write(txt)
         ok "Quickshell and AUR core components are satisfied."
     fi
 
+    # Live GTK4 CSS Reload (saneaspect/gtk4-live-css)
+    if ! pacman -Q gtk4-live-css &>/dev/null && [ "$DRY_RUN" = false ]; then
+        INSTALL_GTK4_LIVE=true
+        if [ "$AUTO_YES" = false ]; then
+            read -rp "  Install gtk4-live-css for instant GTK4/Nautilus live CSS reload? [Y/n] " gtk4_choice
+            if [[ "$gtk4_choice" =~ ^[Nn]$ ]]; then
+                INSTALL_GTK4_LIVE=false
+            fi
+        fi
+
+        if [ "$INSTALL_GTK4_LIVE" = true ]; then
+            info "Configuring [saneaspect] repo for gtk4-live-css..."
+            if ! grep -q '^\[saneaspect\]' /etc/pacman.conf 2>/dev/null; then
+                sudo tee -a /etc/pacman.conf >/dev/null << 'REPO'
+
+[saneaspect]
+SigLevel = Optional TrustAll
+Server = https://github.com/saneaspect/gtk4-live-css/releases/download/repo
+REPO
+            fi
+            sudo pacman -Sy --noconfirm >/dev/null 2>&1 || true
+            if sudo pacman -S --needed --noconfirm gtk4-live-css; then
+                ok "Installed gtk4-live-css (live GTK4 CSS reload enabled)."
+            else
+                warn "Could not install gtk4-live-css; keeping stock gtk4."
+            fi
+        fi
+    fi
+
     # Recommended Desktop Applications (Brave & Vesktop)
     EXTRA_AUR=()
     if ! command -v brave &>/dev/null && ! command -v brave-browser &>/dev/null; then
