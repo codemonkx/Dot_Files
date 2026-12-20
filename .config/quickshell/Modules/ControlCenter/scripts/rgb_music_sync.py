@@ -91,8 +91,7 @@ def main() -> None:
 
     base = _load_base_color()
     last_color_check = 0.0
-    last_sound_ts = 0.0
-    smooth_pct = 0.20
+    smooth_pct = 0.0
     last_rgb = (-1, -1, -1)
 
     try:
@@ -105,8 +104,6 @@ def main() -> None:
                 continue
             try:
                 bass = int(parts[0])
-                mids = int(parts[1])
-                peak = max(bass, mids, int(parts[2]), int(parts[3]))
             except ValueError:
                 continue
 
@@ -116,16 +113,15 @@ def main() -> None:
                 last_color_check = now
                 base = _load_base_color()
 
-            if peak >= 3:
-                last_sound_ts = now
-                # Drive 100% from bass energy (5%..100%)
-                raw_pct = min(1.0, max(0.05, bass / 100.0))
-                # Fast attack, smooth decay
-                alpha = 0.55 if raw_pct > smooth_pct else 0.22
+            if bass >= 2:
+                # 100% bass-driven with slight punch curve (0%..100%)
+                raw_pct = min(1.0, (bass / 100.0) ** 1.15)
+                alpha = 0.72 if raw_pct > smooth_pct else 0.28
                 smooth_pct = smooth_pct + alpha * (raw_pct - smooth_pct)
             else:
-                target_idle = 0.20 if (now - last_sound_ts) > 1.5 else 0.05
-                smooth_pct = smooth_pct + 0.15 * (target_idle - smooth_pct)
+                smooth_pct = smooth_pct * 0.72
+                if smooth_pct < 0.015:
+                    smooth_pct = 0.0
 
             r = max(0, min(255, round(base[0] * smooth_pct)))
             g = max(0, min(255, round(base[1] * smooth_pct)))
