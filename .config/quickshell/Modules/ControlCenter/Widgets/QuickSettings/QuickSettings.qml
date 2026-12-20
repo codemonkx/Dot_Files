@@ -1088,8 +1088,14 @@ Item {
                     ColumnLayout {
                         visible: root.expandedAudioTab === "output" && root.appAudioStreams.length > 0
                         Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+                        }
 
                         ThemedText {
                             text: "App Volumes"
@@ -1103,29 +1109,66 @@ Item {
                             model: root.appAudioStreams
 
                             delegate: ColumnLayout {
+                                readonly property string rawAppKey: {
+                                    let props = modelData.properties || {};
+                                    let name = props["application.name"] ? String(props["application.name"]) : (modelData.description || modelData.name || "App");
+                                    let m = name.match(/^PipeWire ALSA \[(.+)\]$/i);
+                                    if (m && m[1])
+                                        return m[1];
+                                    if (props["application.process.binary"])
+                                        return String(props["application.process.binary"]);
+                                    return name;
+                                }
                                 readonly property string streamName: {
-                                    if (modelData.properties && modelData.properties["application.name"])
-                                        return String(modelData.properties["application.name"]);
-                                    if (modelData.description && modelData.description !== "")
-                                        return String(modelData.description);
-                                    return String(modelData.name || "App");
+                                    let clean = rawAppKey.replace(/[-_]+/g, " ").trim();
+                                    if (clean.length === 0)
+                                        return "App";
+                                    return clean.replace(/\b\w/g, function(c) { return c.toUpperCase(); });
                                 }
 
                                 Layout.fillWidth: true
                                 spacing: 4
 
-                                ThemedText {
-                                    text: streamName
-                                    customSize: 11
-                                    color: Theme.muted
-                                    elide: Text.ElideRight
+                                RowLayout {
                                     Layout.fillWidth: true
                                     Layout.leftMargin: 4
+                                    Layout.rightMargin: 4
+                                    spacing: 6
+
+                                    Image {
+                                        id: streamIconImg
+
+                                        Layout.preferredWidth: 16
+                                        Layout.preferredHeight: 16
+                                        sourceSize: Qt.size(24, 24)
+                                        source: Quickshell.iconPath(rawAppKey.toLowerCase(), true)
+                                        fillMode: Image.PreserveAspectFit
+                                        visible: status === Image.Ready
+                                    }
+
+                                    SvgIcon {
+                                        Layout.preferredWidth: 16
+                                        Layout.preferredHeight: 16
+                                        icon: "music"
+                                        iconSize: 13
+                                        iconColor: Theme.muted
+                                        flat: true
+                                        visible: !streamIconImg.visible
+                                    }
+
+                                    ThemedText {
+                                        text: streamName
+                                        customSize: 12
+                                        font.weight: Font.Medium
+                                        color: Theme.fg
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
                                 }
 
                                 ControlSlider {
                                     Layout.fillWidth: true
-                                    implicitHeight: 32
+                                    implicitHeight: 28
                                     trackColor: Theme.bg
                                     isMuted: modelData.audio ? modelData.audio.muted : false
                                     value: modelData.audio ? Math.round(modelData.audio.volume * 100) : 0
