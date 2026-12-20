@@ -27,8 +27,8 @@ ColumnLayout {
                 let h = t.getHours() % 12 || 12;
                 return h.toString().padStart(2, "0");
             }
-            customSize: 84
-            font.weight: Font.DemiBold
+            customSize: 108
+            font.weight: Font.Bold
             color: Theme.fg
         }
 
@@ -36,7 +36,7 @@ ColumnLayout {
             id: colonText
 
             text: ":"
-            customSize: 84
+            customSize: 108
             font.weight: Font.Light
             color: Theme.accent
             opacity: colonTimer.colonVisible ? 1 : 0.25
@@ -63,15 +63,15 @@ ColumnLayout {
 
         ThemedText {
             text: Qt.formatTime(SystemInfoService.currentTime, "mm")
-            customSize: 84
-            font.weight: Font.Light
+            customSize: 108
+            font.weight: Font.ExtraLight
             color: Theme.accent
         }
 
         ThemedText {
             visible: SettingsService.clockSeconds
             text: Qt.formatTime(SystemInfoService.currentTime, ":ss")
-            customSize: Constants.size4Xl
+            customSize: Constants.size3Xl
             font.weight: Font.Light
             color: Theme.muted
             Layout.alignment: Qt.AlignBaseline
@@ -93,10 +93,10 @@ ColumnLayout {
     ThemedText {
         Layout.alignment: Qt.AlignHCenter
         visible: SettingsService.clockShowDate
-        text: Qt.formatDate(SystemInfoService.currentTime, "ddd · dd MMM · yyyy").toUpperCase()
-        customSize: Constants.sizeSm
-        font.letterSpacing: 3
-        font.bold: true
+        text: Qt.formatDate(SystemInfoService.currentTime, "dddd · dd MMM · yyyy").toUpperCase()
+        customSize: Constants.sizeSm + 1
+        font.letterSpacing: 3.5
+        font.weight: Font.DemiBold
         color: Theme.muted
     }
 

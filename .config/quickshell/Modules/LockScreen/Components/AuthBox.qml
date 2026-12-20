@@ -32,7 +32,7 @@ Item {
             passwordInput.text = "";
 
     }
-    implicitWidth: 380
+    implicitWidth: 400
     implicitHeight: contentLayout.implicitHeight + (Constants.sizeXl * 2)
     width: implicitWidth
     height: implicitHeight
@@ -118,16 +118,16 @@ Item {
         id: cardBg
 
         anchors.fill: parent
-        radius: Constants.size2Xl
-        // Translucent surface so the blurred wallpaper stays visible behind the card
-        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.bg.a * 0.45)
+        radius: 26
+        // Translucent glass surface over blurred wallpaper
+        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.bg.a * 0.68)
         border.color: rootBox.authFailed ? Theme.accentComplementary : (passwordInput.activeFocus ? Theme.accent : Theme.border)
         border.width: 1
 
         Rectangle {
             anchors.fill: parent
-            anchors.margins: Constants.size3Xs
-            radius: parent.radius
+            anchors.margins: 1
+            radius: parent.radius - 1
             color: Theme.bgSecondary
         }
 
@@ -282,11 +282,11 @@ Item {
             id: inputContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: 46
-            radius: Constants.sizeLg
-            color: Theme.bgSecondary
+            Layout.preferredHeight: 48
+            radius: 24
+            color: Theme.bgTertiary
             border.color: rootBox.authFailed ? Theme.accentComplementary : (passwordInput.activeFocus ? Theme.accent : Theme.border)
-            border.width: passwordInput.activeFocus ? 2 : 1
+            border.width: passwordInput.activeFocus ? 1.5 : 1
 
             RowLayout {
                 anchors.fill: parent

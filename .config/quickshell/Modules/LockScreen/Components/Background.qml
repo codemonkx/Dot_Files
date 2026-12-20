@@ -16,7 +16,7 @@ Rectangle {
         id: wallpaperImg
 
         anchors.fill: parent
-        sourceSize: Qt.size(480, 270)
+        sourceSize: Qt.size(960, 540)
         source: {
             let p = WallpaperManager.currentWallpaperPath;
             if (!p)
@@ -60,7 +60,7 @@ Rectangle {
 
         layer.effect: MultiEffect {
             blurEnabled: true
-            blur: 1
+            blur: 0.85
             blurMax: Constants.size5Xl
         }
 
@@ -69,7 +69,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         color: Theme.bg
-        opacity: 0.7
+        opacity: isDark ? 0.56 : 0.35
     }
 
 }

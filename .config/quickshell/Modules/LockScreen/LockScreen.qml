@@ -2,8 +2,11 @@ import "./Components"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
+import qs.Core.Components
+import qs.Core.Services
 
 Item {
     id: root
@@ -337,7 +340,7 @@ Item {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -Constants.sizeLg
                         spacing: Constants.size2Xl
-                        width: Math.min(parent.width - 48, 480)
+                        width: Math.min(parent.width - 48, 520)
 
                         ClockGroup {
                             id: clockGroup
@@ -379,6 +382,121 @@ Item {
 
                         }
 
+                    }
+
+                    // Top-left Greeting + Weather pill
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 28
+                        height: 38
+                        width: topLeftRow.implicitWidth + 28
+                        radius: height / 2
+                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            id: topLeftRow
+
+                            anchors.centerIn: parent
+                            spacing: 8
+
+                            SvgIcon {
+                                icon: WeatherService.hasData ? WeatherService.iconName : "sparkles"
+                                iconSize: 15
+                                iconColor: Theme.accent
+                                flat: true
+                            }
+
+                            ThemedText {
+                                text: {
+                                    let h = SystemInfoService.currentTime.getHours();
+                                    let greet = h < 12 ? "GOOD MORNING" : (h < 18 ? "GOOD AFTERNOON" : "GOOD EVENING");
+                                    return WeatherService.hasData ? (greet + "  ·  " + WeatherService.tempC + " " + WeatherService.condition.toUpperCase()) : greet;
+                                }
+                                customSize: 11
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.1
+                                color: Theme.fg
+                            }
+                        }
+                    }
+
+                    // Top-right Status + Power actions pill
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 28
+                        height: 38
+                        width: topRightRow.implicitWidth + 24
+                        radius: height / 2
+                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                        border.width: 1
+                        border.color: Theme.border
+
+                        RowLayout {
+                            id: topRightRow
+
+                            anchors.centerIn: parent
+                            spacing: 10
+
+                            RowLayout {
+                                spacing: 5
+                                visible: SystemInfoService.hasBattery
+
+                                SvgIcon {
+                                    icon: SystemInfoService.isPluggedIn ? "battery-charging" : "battery"
+                                    iconSize: 15
+                                    iconColor: Theme.accent
+                                    flat: true
+                                }
+
+                                ThemedText {
+                                    text: SystemInfoService.batteryPercentage
+                                    customSize: 12
+                                    font.weight: Font.DemiBold
+                                    color: Theme.fg
+                                }
+                            }
+
+                            Rectangle {
+                                width: 1
+                                height: 14
+                                color: Theme.border
+                                visible: SystemInfoService.hasBattery
+                            }
+
+                            SvgIconButton {
+                                icon: "moon"
+                                iconSize: 15
+                                flat: true
+                                onClicked: lockPowerProc.run("systemctl suspend")
+                            }
+
+                            SvgIconButton {
+                                icon: "refresh"
+                                iconSize: 15
+                                flat: true
+                                onClicked: lockPowerProc.run("systemctl reboot")
+                            }
+
+                            SvgIconButton {
+                                icon: "power"
+                                iconSize: 15
+                                flat: true
+                                onClicked: lockPowerProc.run("systemctl poweroff")
+                            }
+                        }
+
+                        Process {
+                            id: lockPowerProc
+
+                            function run(cmd) {
+                                command = ["sh", "-c", cmd];
+                                startDetached();
+                            }
+                        }
                     }
 
                     MouseArea {
