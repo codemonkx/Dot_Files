@@ -1,7 +1,6 @@
 import "Components"
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -19,9 +18,6 @@ Item {
     property int activePageIndex: 0
     property real extraExpandedHeight: 0
     property bool showAudioDetails: false
-    readonly property real primaryDiskUsage: (SystemStats.disks && SystemStats.disks.length > 0) ? (SystemStats.disks[0].usage || 0) : 0
-    readonly property bool hasActiveMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
-    readonly property int notifCount: (notificationService && notificationService.historyList) ? notificationService.historyList.count : 0
     // Microphone input selection: one entry per source/port pair, so the
     // internal mic and a plugged-in headset mic show up as separate choices.
     property var micInputEntries: []
@@ -969,191 +965,6 @@ Item {
                         comboRadius: 12
                         fallbackText: "Select microphone"
                         onActivated: (index) => root.selectMicInput(index)
-                    }
-                }
-            }
-
-            // Tonal Compact Now Playing Media Pill (shown when media player active)
-            Rectangle {
-                visible: root.hasActiveMedia
-                Layout.fillWidth: true
-                implicitHeight: 62
-                radius: 20
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-                border.width: 1
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    spacing: 10
-
-                    Item {
-                        width: 44
-                        height: 44
-                        Layout.alignment: Qt.AlignVCenter
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 12
-                            color: Theme.bgSecondary
-                            visible: ccArtImage.status !== Image.Ready
-
-                            SvgIcon {
-                                anchors.centerIn: parent
-                                flat: true
-                                icon: "music"
-                                iconSize: 18
-                                iconColor: Theme.accent
-                            }
-                        }
-
-                        Image {
-                            id: ccArtImage
-
-                            anchors.fill: parent
-                            source: MprisService.activePlayer ? (MprisService.activePlayer.trackArtUrl || "") : ""
-                            fillMode: Image.PreserveAspectCrop
-                            mipmap: true
-                            asynchronous: true
-                            visible: false
-                        }
-
-                        Rectangle {
-                            id: ccArtMask
-
-                            anchors.fill: parent
-                            radius: 12
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: parent
-                            source: ccArtImage
-                            maskEnabled: true
-                            maskThresholdMin: 0.5
-                            maskSpreadAtMin: 1
-                            visible: ccArtImage.status === Image.Ready
-
-                            maskSource: ShaderEffectSource {
-                                visible: false
-                                hideSource: true
-                                smooth: true
-                                sourceItem: ccArtMask
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 0
-
-                        ThemedText {
-                            text: MprisService.activePlayer ? (MprisService.activePlayer.trackTitle || "Unknown Track") : ""
-                            customSize: Constants.sizeSm
-                            font.weight: Font.DemiBold
-                            color: Theme.fg
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-
-                        ThemedText {
-                            text: MprisService.activePlayer ? (MprisService.activePlayer.trackArtist || MprisService.activePlayerName || "") : ""
-                            customSize: 11
-                            color: Theme.muted
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    Rectangle {
-                        width: 28
-                        height: 28
-                        radius: 14
-                        color: prevBtnMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1) : "transparent"
-
-                        SvgIcon {
-                            anchors.centerIn: parent
-                            flat: true
-                            icon: "player-previous"
-                            iconSize: 14
-                            iconColor: Theme.fg
-                        }
-
-                        MouseArea {
-                            id: prevBtnMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (MprisService.activePlayer)
-                                    MprisService.activePlayer.previous();
-                            }
-                        }
-                    }
-
-                    // M3 Squircle / Expressive Play-Pause Button
-                    Rectangle {
-                        width: 38
-                        height: 38
-                        radius: MprisService.isPlaying ? 12 : 19
-                        color: playBtnMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent
-
-                        SvgIcon {
-                            anchors.centerIn: parent
-                            flat: true
-                            icon: MprisService.isPlaying ? "player-pause" : "player-play"
-                            iconSize: 16
-                            iconColor: Theme.bg
-                        }
-
-                        MouseArea {
-                            id: playBtnMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (MprisService.activePlayer)
-                                    MprisService.activePlayer.togglePlaying();
-                            }
-                        }
-
-                        Behavior on radius {
-                            NumberAnimation {
-                                duration: Constants.animFast
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 28
-                        height: 28
-                        radius: 14
-                        color: nextBtnMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1) : "transparent"
-
-                        SvgIcon {
-                            anchors.centerIn: parent
-                            flat: true
-                            icon: "player-next"
-                            iconSize: 14
-                            iconColor: Theme.fg
-                        }
-
-                        MouseArea {
-                            id: nextBtnMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (MprisService.activePlayer)
-                                    MprisService.activePlayer.next();
-                            }
-                        }
                     }
                 }
             }
