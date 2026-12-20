@@ -24,6 +24,96 @@ Item {
         return entry.title;
     })
     property int micInputIndex: -1
+    property var audioOutputEntries: []
+    readonly property var audioOutputLabels: audioOutputEntries.map(function (entry) {
+        return entry.title;
+    })
+    property int audioOutputIndex: -1
+
+    function refreshAudioOutputs() {
+        audioOutputsProc.running = true;
+    }
+
+    function applyAudioOutputs(textStr) {
+        if (!textStr)
+            return;
+
+        let defSection = textStr.indexOf("===DEFAULT===");
+        let sinkSection = textStr.indexOf("===SINKS===");
+        if (defSection === -1 || sinkSection === -1)
+            return;
+
+        let defSink = textStr.substring(defSection + 13, sinkSection).trim();
+        let jsonStr = textStr.substring(sinkSection + 11).trim();
+        let raw;
+        try {
+            raw = JSON.parse(jsonStr);
+        } catch (e) {
+            console.log("audio output parse error:", e);
+            return;
+        }
+
+        let entries = [];
+        for (let i = 0; i < raw.length; i++) {
+            let s = raw[i];
+            let name = s.name || "";
+            let desc = s.description || name;
+            let activePort = s.active_port || "";
+            let ports = s.ports || [];
+            let isDefaultSink = (name === defSink);
+
+            if (ports.length > 1) {
+                for (let j = 0; j < ports.length; j++) {
+                    let p = ports[j];
+                    let pname = p.name || "";
+                    let pdesc = p.description || pname;
+                    let cur = isDefaultSink && pname === activePort;
+                    let avail = p.availability !== "not available";
+                    entries.push({
+                        sinkName: name,
+                        portName: pname,
+                        title: pdesc,
+                        subtitle: cur ? "Active" : (avail ? desc : "Not plugged in"),
+                        isCurrent: cur,
+                        available: avail
+                    });
+                }
+            } else {
+                entries.push({
+                    sinkName: name,
+                    portName: "",
+                    title: desc,
+                    subtitle: isDefaultSink ? "Active" : "Available",
+                    isCurrent: isDefaultSink,
+                    available: true
+                });
+            }
+        }
+
+        entries.sort((a, b) => ((b.isCurrent ? 1 : 0) - (a.isCurrent ? 1 : 0)) || ((b.available ? 1 : 0) - (a.available ? 1 : 0)));
+        root.audioOutputEntries = entries;
+
+        let idx = -1;
+        for (let i = 0; i < entries.length; i++) {
+            if (entries[i].isCurrent) {
+                idx = i;
+                break;
+            }
+        }
+        root.audioOutputIndex = idx;
+    }
+
+    function selectAudioOutput(index) {
+        if (index < 0 || index >= audioOutputEntries.length)
+            return;
+
+        let entry = audioOutputEntries[index];
+        Quickshell.execDetached(["pactl", "set-default-sink", entry.sinkName]);
+        if (entry.portName && entry.portName !== "")
+            Quickshell.execDetached(["pactl", "set-sink-port", entry.sinkName, entry.portName]);
+
+        outputRefreshTimer.restart();
+    }
 
     function refreshMicInputs() {
         micInputsProc.running = true;
@@ -123,6 +213,24 @@ Item {
 
     }
 
+    Process {
+        id: audioOutputsProc
+
+        command: ["sh", "-c", "echo '===DEFAULT==='; pactl get-default-sink 2>/dev/null; echo '===SINKS==='; pactl -f json list sinks 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyAudioOutputs(text)
+        }
+
+    }
+
+    Timer {
+        id: outputRefreshTimer
+
+        interval: 350
+        repeat: false
+        onTriggered: root.refreshAudioOutputs()
+    }
+
     Timer {
         id: micRefreshTimer
 
@@ -131,7 +239,10 @@ Item {
         onTriggered: root.refreshMicInputs()
     }
 
-    Component.onCompleted: refreshMicInputs()
+    Component.onCompleted: {
+        refreshMicInputs();
+        refreshAudioOutputs();
+    }
 
     function resetView() {
         root.activePageIndex = 0;
@@ -144,6 +255,7 @@ Item {
             resetPageTimer.stop();
             root.resetView();
             root.refreshMicInputs();
+            root.refreshAudioOutputs();
         }
     }
     implicitWidth: mainPage.implicitWidth
@@ -304,6 +416,19 @@ Item {
 
                         Divider {
                             Layout.fillWidth: true
+                        }
+
+                        ThemedSelect {
+                            id: audioOutputSelect
+
+                            Layout.fillWidth: true
+                            label: "Output"
+                            customSize: Constants.sizeSm
+                            model: root.audioOutputLabels
+                            currentIndex: root.audioOutputIndex
+                            comboWidth: 220
+                            fallbackText: "Select output"
+                            onActivated: (index) => root.selectAudioOutput(index)
                         }
 
                         ThemedSelect {

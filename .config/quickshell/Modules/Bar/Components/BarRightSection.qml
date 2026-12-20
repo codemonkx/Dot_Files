@@ -16,11 +16,20 @@ Rectangle {
     property QtObject mainBar: null
     property real sidePadding: Constants.size3Xl
     property real contentMargin: Constants.sizeLg
-    readonly property real targetWidth: contentRow.implicitWidth + Constants.size3Xl + root.contentMargin + Constants.sizeLg
+    readonly property bool rightPanelOpen: AppState.isWidgetOpen("controlCenter") || AppState.isWidgetOpen("notificationsCenter")
+    readonly property real baseTargetWidth: contentRow.implicitWidth + Constants.size3Xl + root.contentMargin + Constants.sizeLg
+    readonly property real targetWidth: rightPanelOpen ? Math.max(Constants.controlCenterWidth, baseTargetWidth) : baseTargetWidth
 
     height: parent ? parent.height : implicitHeight
     width: targetWidth
     color: "transparent"
+
+    Behavior on width {
+        NumberAnimation {
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+    }
 
     RowLayout {
         id: contentRow
