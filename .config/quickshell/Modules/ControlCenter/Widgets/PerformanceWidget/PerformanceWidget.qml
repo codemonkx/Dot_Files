@@ -19,8 +19,8 @@ Rectangle {
         return list;
     }
 
-    implicitHeight: 46
-    radius: 23
+    implicitHeight: 44
+    radius: 14
     color: Theme.bgSecondary
     border.width: 1
     border.color: Theme.border
@@ -38,17 +38,19 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 19
+                radius: 10
                 color: isCurrent
-                    ? Theme.accent
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
                     : (segMouse.containsMouse ? Theme.bgTertiary : "transparent")
+                border.width: isCurrent ? 1 : 0
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
 
                 ThemedText {
                     anchors.centerIn: parent
                     text: modelData.label
                     customSize: Constants.sizeXs
                     font.weight: isCurrent ? Font.Bold : Font.Medium
-                    color: isCurrent ? Theme.bg : (segMouse.containsMouse ? Theme.fg : Theme.muted)
+                    color: isCurrent ? Theme.accent : (segMouse.containsMouse ? Theme.fg : Theme.muted)
                 }
 
                 MouseArea {

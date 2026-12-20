@@ -300,11 +300,11 @@ Item {
                     Layout.fillWidth: true
                 }
 
-                // Settings Pill Button
+                // Settings Square-Rounded Button
                 Rectangle {
-                    width: 34
-                    height: 34
-                    radius: 17
+                    width: 32
+                    height: 32
+                    radius: 9
                     color: settingsBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
                     border.color: settingsBtnMouse.containsMouse ? Theme.accent : Theme.border
@@ -313,7 +313,7 @@ Item {
                         anchors.centerIn: parent
                         flat: true
                         icon: "tune"
-                        iconSize: 16
+                        iconSize: 15
                         iconColor: settingsBtnMouse.containsMouse ? Theme.accent : Theme.fg
                     }
 
@@ -327,11 +327,11 @@ Item {
                     }
                 }
 
-                // Lock Screen Pill Button
+                // Lock Screen Square-Rounded Button
                 Rectangle {
-                    width: 34
-                    height: 34
-                    radius: 17
+                    width: 32
+                    height: 32
+                    radius: 9
                     color: lockBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
                     border.color: lockBtnMouse.containsMouse ? Theme.accent : Theme.border
@@ -340,7 +340,7 @@ Item {
                         anchors.centerIn: parent
                         flat: true
                         icon: "lock"
-                        iconSize: 16
+                        iconSize: 15
                         iconColor: lockBtnMouse.containsMouse ? Theme.accent : Theme.fg
                     }
 
@@ -357,116 +357,144 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeSm
+                spacing: 10
 
-                // Top Pill Grid (Wi-Fi + Bluetooth)
-                GridLayout {
-                    id: topControlsGrid
-
-                    Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeSm
-                    columnSpacing: Constants.sizeSm
-
-                    WifiControl {
-                        id: wifiControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 1
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 1;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 1)
-                                root.activePageIndex = 0;
-
-                        }
-                    }
-
-                    BluetoothControl {
-                        id: btControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 2
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 2;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 2)
-                                root.activePageIndex = 0;
-
-                        }
-                    }
-
-                }
-
-                // Airy 2x2 Quick Pills (no double outer box)
-                GridLayout {
-                    id: middleControlsGrid
+                // Asymmetric macOS Bento Top Cluster (Left Connectivity Card + Right 2x2 Squares)
+                RowLayout {
+                    id: bentoTopRow
 
                     Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeXs
-                    columnSpacing: Constants.sizeXs
+                    spacing: 10
 
-                    NightLightControl {
-                        id: nightLightBtn
-
-                        compact: true
+                    // Left Connectivity Stack Card (exact 50% width, 138px tall)
+                    Rectangle {
+                        Layout.preferredWidth: Math.floor((bentoTopRow.width - bentoTopRow.spacing) / 2)
                         Layout.fillWidth: true
+                        implicitHeight: 138
+                        radius: 16
+                        color: Theme.bgSecondary
+                        border.width: 1
+                        border.color: Theme.border
+                        clip: true
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            spacing: 2
+
+                            WifiControl {
+                                id: wifiControl
+
+                                flatRow: true
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                isVisible: root.quickSettingsOpen
+                                expanded: root.activePageIndex === 1
+                                onMenuClicked: {
+                                    if (isActive)
+                                        root.activePageIndex = 1;
+
+                                }
+                                onIsActiveChanged: {
+                                    if (!isActive && root.activePageIndex === 1)
+                                        root.activePageIndex = 0;
+
+                                }
+                            }
+
+                            Divider {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 8
+                                Layout.rightMargin: 8
+                            }
+
+                            BluetoothControl {
+                                id: btControl
+
+                                flatRow: true
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                isVisible: root.quickSettingsOpen
+                                expanded: root.activePageIndex === 2
+                                onMenuClicked: {
+                                    if (isActive)
+                                        root.activePageIndex = 2;
+
+                                }
+                                onIsActiveChanged: {
+                                    if (!isActive && root.activePageIndex === 2)
+                                        root.activePageIndex = 0;
+
+                                }
+                            }
+                        }
                     }
 
-                    CaffeineControl {
-                        id: caffeineBtn
+                    // Right 2x2 Square Bento Grid (exact 50% width, 65 + 8 + 65 = 138px tall)
+                    GridLayout {
+                        id: middleControlsGrid
 
-                        compact: true
+                        Layout.preferredWidth: Math.ceil((bentoTopRow.width - bentoTopRow.spacing) / 2)
                         Layout.fillWidth: true
-                    }
+                        columns: 2
+                        rowSpacing: 8
+                        columnSpacing: 8
 
-                    GameModeControl {
-                        id: gamepadBtn
+                        NightLightControl {
+                            id: nightLightBtn
 
-                        compact: true
-                        Layout.fillWidth: true
-                    }
+                            bentoSquare: true
+                            Layout.fillWidth: true
+                        }
 
-                    BatteryLimitControl {
-                        id: batteryLimitBtn
+                        CaffeineControl {
+                            id: caffeineBtn
 
-                        compact: true
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
+                            bentoSquare: true
+                            Layout.fillWidth: true
+                        }
+
+                        GameModeControl {
+                            id: gamepadBtn
+
+                            bentoSquare: true
+                            Layout.fillWidth: true
+                        }
+
+                        BatteryLimitControl {
+                            id: batteryLimitBtn
+
+                            bentoSquare: true
+                            Layout.fillWidth: true
+                            isVisible: root.quickSettingsOpen
+                        }
                     }
                 }
 
-                // Fan & RGB Keyboard Pill Row
+                // Fan & RGB Keyboard Bento Card
                 Rectangle {
                     id: fanRgbTile
 
                     Layout.fillWidth: true
-                    implicitHeight: 52
-                    radius: 26
+                    implicitHeight: 58
+                    radius: 16
                     color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
                     border.color: fanTileMouse.containsMouse ? Theme.accent : Theme.border
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: 12
                         anchors.rightMargin: 14
                         spacing: 10
 
                         Rectangle {
-                            width: 34
-                            height: 34
-                            radius: 17
+                            width: 36
+                            height: 36
+                            radius: 10
                             color: Theme.bgTertiary
+                            border.width: 1
+                            border.color: Theme.border
                             Layout.alignment: Qt.AlignVCenter
 
                             SvgIcon {
@@ -506,7 +534,7 @@ Item {
                         Rectangle {
                             width: 14
                             height: 14
-                            radius: 7
+                            radius: 5
                             color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
                             border.width: 1
                             border.color: Theme.border
@@ -530,11 +558,11 @@ Item {
                     }
                 }
 
-                // Tactile Pill Sliders + Audio Devices Card
+                // Display & Audio Sliders + Devices Bento Card
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: sliderCol.implicitHeight + Constants.sizeMd * 2
-                    radius: 22
+                    implicitHeight: sliderCol.implicitHeight + 28
+                    radius: 16
                     color: Theme.bgSecondary
                     border.width: 1
                     border.color: Theme.border
@@ -543,7 +571,7 @@ Item {
                         id: sliderCol
 
                         anchors.fill: parent
-                        anchors.margins: Constants.sizeMd
+                        anchors.margins: 14
                         spacing: Constants.sizeSm
 
                         BrightnessSlider {
@@ -586,7 +614,7 @@ Item {
                             model: root.audioOutputLabels
                             currentIndex: root.audioOutputIndex
                             comboWidth: 220
-                            comboRadius: 19
+                            comboRadius: 10
                             fallbackText: "Select output"
                             onActivated: (index) => root.selectAudioOutput(index)
                         }
@@ -600,7 +628,7 @@ Item {
                             model: root.micInputLabels
                             currentIndex: root.micInputIndex
                             comboWidth: 220
-                            comboRadius: 19
+                            comboRadius: 10
                             fallbackText: "Select microphone"
                             onActivated: (index) => root.selectMicInput(index)
                         }
