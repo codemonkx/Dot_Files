@@ -242,6 +242,8 @@ open(p, "w").write(txt)
         pipewire
         wireplumber
         pipewire-pulse
+        pipewire-alsa
+        gst-plugin-pipewire
         libpulse
         pavucontrol
         playerctl
@@ -284,6 +286,8 @@ open(p, "w").write(txt)
         cava
         btop
         nautilus
+        gvfs
+        gvfs-mtp
         micro
         steam
         loupe
@@ -298,9 +302,11 @@ open(p, "w").write(txt)
         libva-utils
 
         # System Typography
-        ttf-font-awesome
-        ttf-inter
+        otf-font-awesome
+        inter-font
         ttf-jetbrains-mono-nerd
+        noto-fonts
+        noto-fonts-emoji
     )
 
     # Install a display manager (sddm) only if none is currently configured
@@ -673,6 +679,14 @@ if command -v wl-copy &>/dev/null && command -v cliphist &>/dev/null; then
     ok "Clipboard Subsystem (wl-clipboard + cliphist): Ready"
 else
     warn "Clipboard utilities missing."
+    ((CHECK_FAILURES++))
+fi
+
+# Terminal & File Manager Check
+if command -v ghostty &>/dev/null && command -v nautilus &>/dev/null; then
+    ok "Core Apps (Ghostty + Nautilus): Installed"
+else
+    warn "Ghostty or Nautilus missing."
     ((CHECK_FAILURES++))
 fi
 
