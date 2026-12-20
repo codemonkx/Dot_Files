@@ -57,13 +57,14 @@ def main() -> None:
     cava_cfg = (
         "[general]\n"
         "framerate = 18\n"
-        "bars = 3\n"
+        "bars = 4\n"
         "autosens = 1\n"
         "[input]\n"
         "method = pulse\n"
         "source = auto\n"
         "[output]\n"
         "method = raw\n"
+        "channels = mono\n"
         "raw_target = /dev/stdout\n"
         "data_format = ascii\n"
         "ascii_max_range = 100\n"
@@ -100,8 +101,8 @@ def main() -> None:
                 continue
             try:
                 bass = int(parts[0])
-                mids = int(parts[1])
-                high = int(parts[2])
+                mids = (int(parts[1]) + int(parts[2])) // 2
+                high = int(parts[3]) if len(parts) > 3 else int(parts[2])
             except ValueError:
                 continue
 
