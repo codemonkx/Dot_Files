@@ -17,7 +17,9 @@ Item {
     property var notificationService
     property int activePageIndex: 0
     property real extraExpandedHeight: 0
-    property bool showAudioDetails: false
+    property string expandedAudioTab: ""
+    readonly property string activeOutputTitle: (audioOutputIndex >= 0 && audioOutputEntries[audioOutputIndex]) ? audioOutputEntries[audioOutputIndex].title : "Output"
+    readonly property string activeMicTitle: (micInputIndex >= 0 && micInputEntries[micInputIndex]) ? micInputEntries[micInputIndex].title : "Default"
     // Microphone input selection: one entry per source/port pair, so the
     // internal mic and a plugged-in headset mic show up as separate choices.
     property var micInputEntries: []
@@ -247,7 +249,7 @@ Item {
 
     function resetView() {
         root.activePageIndex = 0;
-        root.showAudioDetails = false;
+        root.expandedAudioTab = "";
     }
 
     onQuickSettingsOpenChanged: {
@@ -736,9 +738,9 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 13
-                        anchors.rightMargin: 10
-                        spacing: 9
+                        anchors.leftMargin: 11
+                        anchors.rightMargin: 9
+                        spacing: 6
 
                         SvgIcon {
                             flat: true
@@ -764,7 +766,7 @@ Item {
 
                             ThemedText {
                                 text: (fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1))
-                                    + " · " + fanRgbPage.cpuRpm + " RPM"
+                                    + " " + fanRgbPage.cpuRpm + " RPM"
                                 customSize: 10
                                 color: Theme.muted
                                 elide: Text.ElideRight
@@ -819,57 +821,191 @@ Item {
                 }
 
                 VolumeSlider {
+                    id: volumeSlider
+
                     Layout.fillWidth: true
                     implicitHeight: 36
                 }
             }
 
-            // Clean Audio Bar: Mic Mute toggle + Output Selector + Expandable Mic/Input Details
-            Rectangle {
+            // Side-by-Side Material Tiles: Audio Output | Microphone Input
+            RowLayout {
+                id: audioSplitRow
+
                 Layout.fillWidth: true
-                implicitHeight: audioCardCol.implicitHeight + 14
-                radius: 20
-                color: Theme.bgSecondary
-                border.width: 1
-                border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
+                spacing: 8
 
-                ColumnLayout {
-                    id: audioCardCol
+                // Audio Output Tile
+                Rectangle {
+                    readonly property bool open: root.expandedAudioTab === "output"
 
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
-                    anchors.topMargin: 7
-                    anchors.bottomMargin: 7
-                    spacing: 8
+                    Layout.preferredWidth: Math.floor((audioSplitRow.width - audioSplitRow.spacing) / 2)
+                    Layout.fillWidth: true
+                    implicitHeight: 54
+                    radius: open ? 18 : 22
+                    color: open
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                        : (outTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary)
+                    border.width: 1
+                    border.color: open
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                        : (outTileMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05))
+                    scale: outTileMouse.pressed ? 0.97 : 1
 
                     RowLayout {
-                        Layout.fillWidth: true
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 10
                         spacing: 8
 
-                        // Quick Mic Mute Circle
+                        // Clickable Output Mute Circle
                         Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
-                            color: AudioService.micMuted
+                            width: 34
+                            height: 34
+                            radius: 17
+                            color: volumeSlider.muted
                                 ? Theme.accent
-                                : (micQuickMouse.containsMouse ? Theme.bgTertiary : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.07))
+                                : (outIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08))
+                            Layout.alignment: Qt.AlignVCenter
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
-                                icon: AudioService.micMuted ? "microphone-off" : "microphone"
-                                iconSize: 15
-                                iconColor: AudioService.micMuted ? Theme.bg : Theme.fg
+                                icon: volumeSlider.muted ? "volume-off" : "volume"
+                                iconSize: 16
+                                iconColor: volumeSlider.muted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
                             }
 
-                            ToolTip.visible: micQuickMouse.containsMouse
-                            ToolTip.delay: 500
-                            ToolTip.text: AudioService.micMuted ? "Unmute Mic" : ("Mute Mic (" + Math.round(AudioService.micVolume) + "%)")
+                            ToolTip.visible: outIconMouse.containsMouse
+                            ToolTip.delay: 450
+                            ToolTip.text: volumeSlider.muted ? "Unmute Audio" : "Mute Audio"
 
                             MouseArea {
-                                id: micQuickMouse
+                                id: outIconMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: volumeSlider.iconClicked()
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 0
+
+                            ThemedText {
+                                text: volumeSlider.muted ? "Out Muted" : "Output"
+                                customSize: Constants.sizeSm
+                                font.weight: Font.DemiBold
+                                color: parent.parent.parent.open ? Theme.accent : Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            ThemedText {
+                                text: root.activeOutputTitle
+                                customSize: 11
+                                color: Theme.muted
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        SvgIcon {
+                            flat: true
+                            icon: "chevron-down"
+                            iconSize: 13
+                            iconColor: parent.parent.open ? Theme.accent : Theme.muted
+                            rotation: parent.parent.open ? 180 : 0
+
+                            Behavior on rotation {
+                                NumberAnimation { duration: Constants.animFast }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: outTileMouse
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: 44
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.expandedAudioTab === "output") {
+                                root.expandedAudioTab = "";
+                            } else {
+                                root.refreshAudioOutputs();
+                                root.expandedAudioTab = "output";
+                            }
+                        }
+                    }
+
+                    Behavior on radius {
+                        NumberAnimation { duration: Constants.animFast }
+                    }
+                    Behavior on scale {
+                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                    }
+                }
+
+                // Microphone Input Tile (Left icon = quick mute, Tile = mic level & input picker)
+                Rectangle {
+                    readonly property bool open: root.expandedAudioTab === "input"
+                    readonly property bool isMuted: AudioService.micMuted
+
+                    Layout.preferredWidth: Math.ceil((audioSplitRow.width - audioSplitRow.spacing) / 2)
+                    Layout.fillWidth: true
+                    implicitHeight: 54
+                    radius: (open || isMuted) ? 18 : 22
+                    color: {
+                        if (isMuted)
+                            return micBodyMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent;
+                        if (open)
+                            return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20);
+                        return micBodyMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary;
+                    }
+                    border.width: isMuted ? 0 : 1
+                    border.color: open
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                        : (micBodyMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05))
+                    scale: (micBodyMouse.pressed || micIconMouse.pressed) ? 0.97 : 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 9
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        // Clickable Mic Mute Pill Badge
+                        Rectangle {
+                            width: 34
+                            height: 34
+                            radius: 17
+                            color: parent.parent.isMuted
+                                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)
+                                : (micIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08))
+                            Layout.alignment: Qt.AlignVCenter
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: parent.parent.parent.isMuted ? "microphone-off" : "microphone"
+                                iconSize: 16
+                                iconColor: parent.parent.parent.isMuted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
+                            }
+
+                            ToolTip.visible: micIconMouse.containsMouse
+                            ToolTip.delay: 450
+                            ToolTip.text: parent.parent.isMuted ? "Unmute Mic" : "Mute Mic"
+
+                            MouseArea {
+                                id: micIconMouse
 
                                 anchors.fill: parent
                                 hoverEnabled: true
@@ -878,59 +1014,122 @@ Item {
                             }
                         }
 
-                        ThemedText {
-                            text: "Output"
-                            customSize: Constants.sizeXs
-                            font.weight: Font.Medium
-                            color: Theme.muted
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        ThemedSelect {
-                            id: audioOutputSelect
-
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            label: ""
-                            customSize: Constants.sizeXs
-                            model: root.audioOutputLabels
-                            currentIndex: root.audioOutputIndex
-                            comboWidth: 238
-                            comboRadius: 14
-                            fallbackText: "Select output"
-                            onActivated: (index) => root.selectAudioOutput(index)
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 0
+
+                            ThemedText {
+                                text: parent.parent.parent.isMuted ? "Mic Muted" : ("Mic · " + Math.round(AudioService.micVolume) + "%")
+                                customSize: Constants.sizeSm
+                                font.weight: Font.DemiBold
+                                color: parent.parent.parent.isMuted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            ThemedText {
+                                text: root.activeMicTitle
+                                customSize: 11
+                                color: parent.parent.parent.isMuted ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.80) : Theme.muted
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
                         }
 
-                        // Expand Mic Slider & Input Dropdown
+                        SvgIcon {
+                            flat: true
+                            icon: "chevron-down"
+                            iconSize: 13
+                            iconColor: parent.parent.isMuted ? Theme.bg : (parent.parent.open ? Theme.accent : Theme.muted)
+                            rotation: parent.parent.open ? 180 : 0
+
+                            Behavior on rotation {
+                                NumberAnimation { duration: Constants.animFast }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: micBodyMouse
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: 44
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.expandedAudioTab === "input") {
+                                root.expandedAudioTab = "";
+                            } else {
+                                root.refreshMicInputs();
+                                root.expandedAudioTab = "input";
+                            }
+                        }
+                    }
+
+                    Behavior on radius {
+                        NumberAnimation { duration: Constants.animFast }
+                    }
+                    Behavior on scale {
+                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                    }
+                }
+            }
+
+            // Expandable Audio Output / Microphone Input Card
+            Rectangle {
+                visible: root.expandedAudioTab !== ""
+                Layout.fillWidth: true
+                implicitHeight: expandedAudioCol.implicitHeight + 18
+                radius: 20
+                color: Theme.bgSecondary
+                border.width: 1
+                border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                ColumnLayout {
+                    id: expandedAudioCol
+
+                    anchors.fill: parent
+                    anchors.margins: 9
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 2
+
+                        ThemedText {
+                            text: root.expandedAudioTab === "output" ? "Output Devices" : "Microphone Level & Input"
+                            customSize: Constants.sizeXs
+                            font.bold: true
+                            color: Theme.fg
+                            Layout.fillWidth: true
+                        }
+
                         Rectangle {
-                            width: 28
-                            height: 28
-                            radius: 14
-                            color: audioMoreMouse.containsMouse ? Theme.bgTertiary : "transparent"
+                            width: 22
+                            height: 22
+                            radius: 11
+                            color: closeAudioMouse.containsMouse ? Theme.bgTertiary : "transparent"
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
-                                icon: "chevron-down"
-                                iconSize: 14
-                                iconColor: root.showAudioDetails ? Theme.accent : Theme.muted
-                                rotation: root.showAudioDetails ? 180 : 0
-
-                                Behavior on rotation {
-                                    NumberAnimation { duration: Constants.animFast }
-                                }
+                                icon: "x"
+                                iconSize: 12
+                                iconColor: Theme.muted
                             }
 
-                            ToolTip.visible: audioMoreMouse.containsMouse
-                            ToolTip.delay: 500
-                            ToolTip.text: root.showAudioDetails ? "Hide mic controls" : "Mic level & input"
-
                             MouseArea {
-                                id: audioMoreMouse
+                                id: closeAudioMouse
 
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.showAudioDetails = !root.showAudioDetails
+                                onClicked: root.expandedAudioTab = ""
                             }
                         }
                     }
@@ -938,9 +1137,10 @@ Item {
                     ControlSlider {
                         id: micSlider
 
-                        visible: root.showAudioDetails
+                        visible: root.expandedAudioTab === "input"
                         Layout.fillWidth: true
                         implicitHeight: 34
+                        trackColor: Theme.bg
                         isMuted: AudioService.micMuted
                         value: AudioService.micVolume
                         icon: AudioService.micMuted ? "microphone-off" : "microphone"
@@ -953,41 +1153,74 @@ Item {
                         onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
                     }
 
-                    RowLayout {
-                        visible: root.showAudioDetails
-                        Layout.fillWidth: true
-                        spacing: 8
+                    Repeater {
+                        model: root.expandedAudioTab === "output" ? root.audioOutputEntries : root.micInputEntries
 
-                        Item {
-                            width: 32
-                            height: 1
-                        }
-
-                        ThemedText {
-                            text: "Input"
-                            customSize: Constants.sizeXs
-                            font.weight: Font.Medium
-                            color: Theme.muted
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        ThemedSelect {
-                            id: micInputSelect
+                        delegate: Rectangle {
+                            readonly property bool isCur: modelData.isCurrent === true
+                            readonly property bool isAvail: modelData.available !== false
 
                             Layout.fillWidth: true
-                            label: ""
-                            customSize: Constants.sizeXs
-                            model: root.micInputLabels
-                            currentIndex: root.micInputIndex
-                            comboWidth: 238
-                            comboRadius: 14
-                            fallbackText: "Select microphone"
-                            onActivated: (index) => root.selectMicInput(index)
-                        }
+                            implicitHeight: 36
+                            radius: 14
+                            opacity: isAvail ? 1.0 : 0.5
+                            color: isCur
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                : (devRowMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                            border.width: isCur ? 1 : 0
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
 
-                        Item {
-                            width: 28
-                            height: 1
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 7
+                                    height: 7
+                                    radius: 4
+                                    color: isCur ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.22)
+                                }
+
+                                ThemedText {
+                                    text: modelData.title || ""
+                                    customSize: Constants.sizeXs
+                                    font.weight: isCur ? Font.Bold : Font.Medium
+                                    color: isCur ? Theme.accent : Theme.fg
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                ThemedText {
+                                    visible: !isAvail
+                                    text: "Unplugged"
+                                    customSize: 10
+                                    color: Theme.muted
+                                }
+
+                                SvgIcon {
+                                    visible: isCur
+                                    flat: true
+                                    icon: "check"
+                                    iconSize: 13
+                                    iconColor: Theme.accent
+                                }
+                            }
+
+                            MouseArea {
+                                id: devRowMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.expandedAudioTab === "output")
+                                        root.selectAudioOutput(index);
+                                    else
+                                        root.selectMicInput(index);
+                                }
+                            }
                         }
                     }
                 }

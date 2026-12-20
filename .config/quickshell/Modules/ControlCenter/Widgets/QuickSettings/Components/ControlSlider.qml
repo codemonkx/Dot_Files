@@ -14,6 +14,7 @@ Rectangle {
     property real value: 0
     property bool enabled: true
     property bool isMuted: false
+    property color trackColor: Theme.bgSecondary
 
     readonly property bool pressed: dragArea.pressed
     readonly property real norm: Math.max(0, Math.min(1, (value - from) / Math.max(1, to - from)))
@@ -26,7 +27,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: 38
     radius: 19
-    color: Theme.bgSecondary
+    color: root.trackColor
     border.width: (dragArea.pressed || dragArea.containsMouse) ? 1 : 0
     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
     clip: true
