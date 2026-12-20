@@ -58,6 +58,9 @@ Item {
         if (!id)
             return false;
 
+        if (id === "windowSwitcher")
+            return SettingsService.barConvexMode;
+
         return id === "dashboard" || id === "controlCenter" || id === "notificationsCenter" || id === "calendar" || id === "systemUsage" || id.startsWith("systemTray_");
     }
 
@@ -193,7 +196,7 @@ Item {
         if (widgetId === "dashboard")
             return "left";
 
-        if (widgetId === "calendar" || widgetId === "systemUsage")
+        if (widgetId === "calendar" || widgetId === "systemUsage" || widgetId === "windowSwitcher")
             return "center";
 
         if (widgetId === "controlCenter" || widgetId === "notificationsCenter" || widgetId.startsWith("systemTray_"))

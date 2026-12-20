@@ -28,7 +28,7 @@ PanelWindow {
     readonly property bool usesFloatingPopups: styleData.usesFloatingPopups
     readonly property bool isPill: styleData.isPill && !root.isGameMode
     readonly property QtObject activeHost: (SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
-    readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
+    readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus) || (SettingsService.barConvexMode && AppState.isWidgetOpen("windowSwitcher"))
 
     function triggerStyleSwitch() {
         if (!root.isShellReady || !SettingsService.settingsLoaded) {

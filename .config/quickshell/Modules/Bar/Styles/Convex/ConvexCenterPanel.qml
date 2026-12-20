@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Modules.Calendar as CalendarModule
 import qs.Modules.SystemUsage as SystemUsageModule
+import qs.Modules.WindowSwitcher as WindowSwitcherModule
 
 Item {
     id: root
@@ -29,7 +30,7 @@ Item {
 
         anchors.fill: parent
         active: root.isOpen || root.openProgress > 0.001
-        sourceComponent: root.activeContentType === "calendar" ? calendarComp : (root.activeContentType === "systemUsage" ? systemUsageComp : null)
+        sourceComponent: root.activeContentType === "calendar" ? calendarComp : (root.activeContentType === "systemUsage" ? systemUsageComp : (root.activeContentType === "windowSwitcher" ? windowSwitcherComp : null))
     }
 
     Component {
@@ -45,6 +46,15 @@ Item {
         id: systemUsageComp
 
         SystemUsageModule.SystemUsageContent {
+            widget: root.centerWidget
+        }
+
+    }
+
+    Component {
+        id: windowSwitcherComp
+
+        WindowSwitcherModule.WindowSwitcherContent {
             widget: root.centerWidget
         }
 

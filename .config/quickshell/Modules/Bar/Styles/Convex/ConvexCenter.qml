@@ -25,8 +25,8 @@ Item {
     property real notifProgress: (hasActiveNotifications && !notifLayer.isRemovingNotif) ? 1 : 0
     readonly property bool hasActiveOsd: OsdService.isOpen && !hasActiveNotifications && !isOpen
     property real osdProgress: hasActiveOsd ? 1 : 0
-    readonly property bool isCenterExpanded: SettingsService.barConvexMode && (AppState.isWidgetOpen("calendar") || AppState.isWidgetOpen("systemUsage"))
-    readonly property string activeContentType: AppState.isWidgetOpen("calendar") ? "calendar" : (AppState.isWidgetOpen("systemUsage") ? "systemUsage" : "")
+    readonly property bool isCenterExpanded: SettingsService.barConvexMode && (AppState.isWidgetOpen("calendar") || AppState.isWidgetOpen("systemUsage") || AppState.isWidgetOpen("windowSwitcher"))
+    readonly property string activeContentType: AppState.isWidgetOpen("calendar") ? "calendar" : (AppState.isWidgetOpen("systemUsage") ? "systemUsage" : (AppState.isWidgetOpen("windowSwitcher") ? "windowSwitcher" : ""))
     property bool isOpen: false
     property bool isClosing: false
     property real openProgress: 0
@@ -121,6 +121,9 @@ Item {
 
             if (AppState.isWidgetOpen("systemUsage"))
                 AppState.closeWidget("systemUsage");
+
+            if (AppState.isWidgetOpen("windowSwitcher"))
+                AppState.closeWidget("windowSwitcher");
 
         }
     }
