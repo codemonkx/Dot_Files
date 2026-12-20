@@ -4,7 +4,7 @@ import qs.Core
 import qs.Core.Components
 import qs.Core.Services
 
-Item {
+Rectangle {
     id: root
 
     property string icon: ""
@@ -22,81 +22,82 @@ Item {
     signal iconClicked()
 
     Layout.fillWidth: true
-    implicitHeight: 30
+    implicitHeight: 40
+    radius: 20
+    color: Theme.bgSecondary
+    border.width: 1
+    border.color: (dragArea.pressed || dragArea.containsMouse)
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+        : Theme.border
 
     RowLayout {
         anchors.fill: parent
-        spacing: 10
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        spacing: 12
 
-        // Rounded-square mute / toggle icon button
-        Rectangle {
-            width: 28
-            height: 28
-            radius: 8
-            color: iconHover.containsMouse ? Theme.bgTertiary : Theme.bg
-            border.width: 1
-            border.color: Theme.border
+        // Clickable left icon (toggles mute for audio sliders)
+        Item {
+            width: 20
+            height: 20
             Layout.alignment: Qt.AlignVCenter
 
             SvgIcon {
                 anchors.centerIn: parent
                 flat: true
                 icon: root.icon
-                iconSize: 15
-                iconColor: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
+                iconSize: 16
+                iconColor: (root.enabled && !root.isMuted)
+                    ? (iconHover.containsMouse ? Theme.accent : Theme.fg)
+                    : Theme.muted
             }
 
             MouseArea {
                 id: iconHover
 
                 anchors.fill: parent
+                anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.iconClicked()
             }
         }
 
-        // Sleek macOS-style slim track + circular thumb
+        // Reference thick capsule fill track
         Item {
             id: sliderTrackWrap
 
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            height: 26
+            Layout.alignment: Qt.AlignVCenter
 
             Rectangle {
-                id: trackBg
+                id: fillCapsule
+
+                readonly property real minCap: 26
 
                 anchors.left: parent.left
-                anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                height: 8
-                radius: 4
-                color: Theme.bg
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: Math.max(0, parent.width * root.norm)
-                    radius: 4
-                    color: (root.enabled && !root.isMuted) ? Theme.accent : Theme.muted
+                height: 26
+                radius: 13
+                width: root.isMuted ? minCap : Math.max(minCap, Math.round(parent.width * root.norm))
+                color: {
+                    if (!root.enabled || root.isMuted)
+                        return Theme.bgTertiary;
+                    if (dragArea.pressed || dragArea.containsMouse)
+                        return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.44);
+                    return Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.18);
                 }
-            }
+                border.width: 1
+                border.color: (dragArea.pressed || dragArea.containsMouse) && !root.isMuted
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
+                    : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.10)
 
-            Rectangle {
-                id: thumb
-
-                readonly property real travel: Math.max(1, sliderTrackWrap.width - width)
-
-                x: root.norm * travel
-                anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                height: 16
-                radius: 8
-                color: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
-                border.width: 2
-                border.color: (root.enabled && !root.isMuted) ? Theme.accent : Theme.border
-                scale: dragArea.pressed ? 1.15 : (dragArea.containsMouse ? 1.08 : 1.0)
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Constants.animFast
+                    }
+                }
             }
 
             MouseArea {
@@ -108,7 +109,7 @@ Item {
                 cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
                 function emitAt(mx) {
-                    let r = Math.max(0, Math.min(1, (mx - 8) / Math.max(1, sliderTrackWrap.width - 16)));
+                    let r = Math.max(0, Math.min(1, mx / Math.max(1, sliderTrackWrap.width)));
                     root.moved(Math.round(root.from + r * (root.to - root.from)));
                 }
 
@@ -127,14 +128,14 @@ Item {
             }
         }
 
-        // Clean right readout
+        // Right percentage label
         ThemedText {
-            Layout.preferredWidth: 38
+            Layout.preferredWidth: 36
             horizontalAlignment: Text.AlignRight
             Layout.alignment: Qt.AlignVCenter
             text: root.isMuted ? "Mute" : (Math.round(root.value) + root.suffix)
-            customSize: Constants.sizeXs
             font.weight: Font.DemiBold
+            customSize: Constants.sizeXs
             color: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
         }
     }

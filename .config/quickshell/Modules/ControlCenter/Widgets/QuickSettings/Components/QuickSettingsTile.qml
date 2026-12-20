@@ -14,100 +14,71 @@ Rectangle {
     property bool compact: false
     property bool flatRow: false
     property bool bentoSquare: false
+    property bool compactChip: false
 
     signal clicked()
     signal menuClicked()
 
-    implicitHeight: bentoSquare ? 65 : (flatRow ? 64 : (compact ? 52 : 60))
-    implicitWidth: bentoSquare ? 90 : 180
-    radius: bentoSquare ? 14 : (flatRow ? 10 : 14)
+    implicitHeight: compactChip ? 34 : (bentoSquare ? 65 : (flatRow ? 54 : (compact ? 48 : 54)))
+    implicitWidth: compactChip ? 84 : (bentoSquare ? 90 : 180)
+    radius: Math.round(height / 2)
     color: {
-        if (root.flatRow)
-            return tileHover.hovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05) : "transparent";
         if (root.isActive)
-            return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16);
+            return tileHover.hovered ? Qt.lighter(Theme.accent, 1.06) : Theme.accent;
         return tileHover.hovered ? Theme.bgTertiary : Theme.bgSecondary;
     }
-    border.width: root.flatRow ? 0 : 1
-    border.color: root.isActive
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-        : Theme.border
-    scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.98 : 1
+    border.width: root.isActive ? 0 : 1
+    border.color: tileHover.hovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.16) : Theme.border
+    scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.97 : 1
 
     HoverHandler {
         id: tileHover
     }
 
-    // ── Vertical macOS Bento Square layout (2x2 grid) ─────────────────────────
-    ColumnLayout {
-        visible: root.bentoSquare
+    // Compact capsule chip mode (e.g. Night Light, Game Mode, 80% Limit)
+    RowLayout {
+        visible: root.compactChip
         anchors.fill: parent
-        anchors.margins: 8
-        spacing: 4
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
+        spacing: 5
 
-        RowLayout {
-            Layout.fillWidth: true
-
-            Rectangle {
-                width: 28
-                height: 28
-                radius: 8
-                color: root.isActive ? Theme.accent : Theme.bgTertiary
-                border.width: root.isActive ? 0 : 1
-                border.color: Theme.border
-
-                SvgIcon {
-                    anchors.centerIn: parent
-                    flat: true
-                    icon: root.icon
-                    iconSize: 14
-                    iconColor: root.isActive ? Theme.bg : Theme.fg
-                }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            ThemedText {
-                text: root.isActive ? "On" : "Off"
-                customSize: 10
-                font.weight: Font.DemiBold
-                color: root.isActive ? Theme.accent : Theme.muted
-            }
-        }
-
-        Item {
-            Layout.fillHeight: true
+        SvgIcon {
+            icon: root.icon
+            iconSize: 13
+            flat: true
+            iconColor: root.isActive ? Theme.bg : (tileHover.hovered ? Theme.fg : Theme.muted)
+            Layout.alignment: Qt.AlignVCenter
         }
 
         ThemedText {
             text: root.label
-            customSize: Constants.sizeXs
-            font.weight: Font.DemiBold
-            color: root.isActive ? Theme.fg : Theme.fg
+            customSize: 11
+            font.weight: root.isActive ? Font.Bold : Font.Medium
+            color: root.isActive ? Theme.bg : Theme.fg
             elide: Text.ElideRight
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
         }
     }
 
-    // ── Horizontal Bento Row layout (Wi-Fi / Bluetooth inside Connectivity card)
+    // Full capsule pill mode (Wi-Fi, Bluetooth, DND, Caffeine)
     RowLayout {
-        visible: !root.bentoSquare
+        visible: !root.compactChip
         anchors.fill: parent
-        anchors.leftMargin: root.flatRow ? 10 : 12
-        anchors.rightMargin: root.flatRow ? 10 : 12
+        anchors.leftMargin: 9
+        anchors.rightMargin: 12
         spacing: 10
 
         Rectangle {
             id: iconBg
 
-            width: 34
-            height: 34
-            radius: 10
-            color: root.isActive ? Theme.accent : Theme.bgTertiary
-            border.width: root.isActive ? 0 : 1
-            border.color: Theme.border
+            width: 36
+            height: 36
+            radius: 18
+            color: root.isActive
+                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)
+                : Theme.bgTertiary
             Layout.alignment: Qt.AlignVCenter
 
             SvgIcon {
@@ -116,7 +87,7 @@ Rectangle {
                 icon: root.icon
                 iconSize: 16
                 flat: true
-                iconColor: root.isActive ? Theme.bg : ((iconMouseArea.containsMouse || fullTileMouseArea.containsMouse) ? Theme.fg : Theme.muted)
+                iconColor: root.isActive ? Theme.bg : (tileHover.hovered ? Theme.fg : Theme.muted)
                 anchors.centerIn: parent
             }
 
@@ -126,7 +97,7 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                enabled: !root.bentoSquare
+                enabled: !root.compactChip
                 onClicked: root.clicked()
             }
         }
@@ -139,21 +110,21 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
+                spacing: 0
 
                 ThemedText {
                     text: root.label
                     font.weight: Font.DemiBold
                     customSize: Constants.sizeSm
-                    color: Theme.fg
+                    color: root.isActive ? Theme.bg : Theme.fg
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
 
                 ThemedText {
                     text: root.subtitle
-                    color: root.isActive ? Theme.accent : Theme.muted
-                    customSize: Constants.sizeXs
+                    color: root.isActive ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.78) : Theme.muted
+                    customSize: 11
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                     visible: text !== ""
@@ -166,7 +137,7 @@ Rectangle {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                enabled: !root.bentoSquare
+                enabled: !root.compactChip
                 onClicked: {
                     if (root.hasMenu && root.isActive)
                         root.menuClicked();
@@ -179,7 +150,7 @@ Rectangle {
         SvgIcon {
             icon: "chevron-right"
             iconSize: 14
-            iconColor: root.isActive ? Theme.accent : Theme.muted
+            iconColor: root.isActive ? Theme.bg : Theme.muted
             flat: true
             visible: root.hasMenu && root.isActive
             Layout.alignment: Qt.AlignVCenter
@@ -190,8 +161,8 @@ Rectangle {
         id: fullTileMouseArea
 
         anchors.fill: parent
-        visible: root.bentoSquare || !root.isActive
-        enabled: root.bentoSquare || !root.isActive
+        visible: root.compactChip || !root.isActive
+        enabled: root.compactChip || !root.isActive
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         onClicked: root.clicked()

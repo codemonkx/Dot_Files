@@ -19,16 +19,16 @@ Rectangle {
         return list;
     }
 
-    implicitHeight: 44
-    radius: 14
+    implicitHeight: 36
+    radius: 18
     color: Theme.bgSecondary
     border.width: 1
     border.color: Theme.border
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 4
-        spacing: 4
+        anchors.margins: 3
+        spacing: 3
 
         Repeater {
             model: root.profilesList
@@ -38,19 +38,17 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 10
+                radius: 15
                 color: isCurrent
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                    ? Theme.accent
                     : (segMouse.containsMouse ? Theme.bgTertiary : "transparent")
-                border.width: isCurrent ? 1 : 0
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
 
                 ThemedText {
                     anchors.centerIn: parent
                     text: modelData.label
-                    customSize: Constants.sizeXs
+                    customSize: 11
                     font.weight: isCurrent ? Font.Bold : Font.Medium
-                    color: isCurrent ? Theme.accent : (segMouse.containsMouse ? Theme.fg : Theme.muted)
+                    color: isCurrent ? Theme.bg : (segMouse.containsMouse ? Theme.fg : Theme.muted)
                 }
 
                 MouseArea {
