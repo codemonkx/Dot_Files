@@ -209,6 +209,20 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         ok "Using AUR helper: ${C_BOLD}$AUR_HELPER${C_RESET}"
     fi
 
+    # Ensure [multilib] is enabled on plain Arch (needed for steam & lib32-gamemode)
+    if grep -q '^#\[multilib\]' /etc/pacman.conf 2>/dev/null; then
+        info "Enabling [multilib] repository in /etc/pacman.conf..."
+        if [ "$DRY_RUN" = false ]; then
+            sudo python3 -c '
+p = "/etc/pacman.conf"
+txt = open(p).read()
+txt = txt.replace("#[multilib]\n#Include = /etc/pacman.d/mirrorlist", "[multilib]\nInclude = /etc/pacman.d/mirrorlist")
+open(p, "w").write(txt)
+' && sudo pacman -Sy --noconfirm || warn "Could not enable [multilib] automatically."
+            ok "[multilib] repository enabled."
+        fi
+    fi
+
     # Official Arch/CachyOS package list
     OFFICIAL_PKGS=(
         # Compositor & Wayland
@@ -220,13 +234,18 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         polkit-gnome
         network-manager-applet
         qt5ct
+        qt6ct
+        xdg-utils
+        xdg-user-dirs
 
         # Audio Subsystem
         pipewire
         wireplumber
         pipewire-pulse
+        libpulse
         pavucontrol
         playerctl
+        ffmpeg
 
         # System & Hardware Management
         brightnessctl
@@ -237,6 +256,8 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         bluez-utils
         blueman
         pacman-contrib
+        ufw
+        flatpak
 
         # Wayland Clipboard & Utilities
         wl-clipboard
@@ -265,6 +286,9 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         loupe
         file-roller
 
+        # Themes & Icons
+        papirus-icon-theme
+
         # Performance & Gaming
         gamemode
         lib32-gamemode
@@ -275,6 +299,11 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
         ttf-inter
         ttf-jetbrains-mono-nerd
     )
+
+    # Install a display manager (sddm) only if none is currently configured
+    if [ ! -e /etc/systemd/system/display-manager.service ]; then
+        OFFICIAL_PKGS+=(sddm)
+    fi
 
     MISSING_OFFICIAL=()
     for pkg in "${OFFICIAL_PKGS[@]}"; do
@@ -298,7 +327,7 @@ if [ "$INSTALL_ACTION" = "full" ] || [ "$INSTALL_ACTION" = "symlink" ] || [ "$IN
     if ! pacman -Q quickshell &>/dev/null && ! pacman -Q quickshell-git &>/dev/null; then
         AUR_PKGS+=(quickshell-git)
     fi
-    for aur_pkg in awww-daemon hyprpicker hyprsunset wlrctl; do
+    for aur_pkg in awww-daemon hyprpicker hyprsunset wlrctl bibata-cursor-theme; do
         if ! pacman -Q "$aur_pkg" &>/dev/null; then
             AUR_PKGS+=("$aur_pkg")
         fi
@@ -451,6 +480,9 @@ fi
 if [ "$INSTALL_ACTION" != "pkgs_only" ]; then
     log "[6/7] Setting up desktop wallpaper..."
 
+    if command -v xdg-user-dirs-update &>/dev/null && [ "$DRY_RUN" = false ]; then
+        xdg-user-dirs-update 2>/dev/null || true
+    fi
     mkdir -p "$HOME/Pictures"
 
     # Deploy default bundled wallpaper immediately
@@ -482,11 +514,33 @@ fi
 log "[7/7] Configuring background daemons & system services..."
 
 if [ "$DRY_RUN" = false ]; then
+    # NetworkManager (Wi-Fi & Ethernet)
+    sudo systemctl enable --now NetworkManager.service 2>/dev/null || true
+
+    # Display Manager (enable sddm only if no display manager is already active)
+    if [ ! -e /etc/systemd/system/display-manager.service ] && systemctl list-unit-files | grep -q "sddm.service"; then
+        sudo systemctl enable sddm.service 2>/dev/null || true
+        ok "Display manager (SDDM) enabled."
+    fi
+
     # Unblock and enable Bluetooth
     if command -v rfkill &>/dev/null; then
         rfkill unblock bluetooth 2>/dev/null || true
     fi
     sudo systemctl enable --now bluetooth.service 2>/dev/null || true
+
+    # Firewall (UFW)
+    if command -v ufw &>/dev/null; then
+        sudo ufw default deny incoming >/dev/null 2>&1 || true
+        sudo ufw default allow outgoing >/dev/null 2>&1 || true
+        sudo ufw --force enable >/dev/null 2>&1 || true
+        sudo systemctl enable --now ufw.service 2>/dev/null || true
+    fi
+
+    # Flatpak Flathub remote
+    if command -v flatpak &>/dev/null; then
+        flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
+    fi
 
     # Power profiles daemon
     sudo systemctl enable --now power-profiles-daemon.service 2>/dev/null || true
@@ -494,6 +548,38 @@ if [ "$DRY_RUN" = false ]; then
     # Pacman automatic cache pruning timer
     if systemctl list-unit-files | grep -q "paccache.timer"; then
         sudo systemctl enable --now paccache.timer 2>/dev/null || true
+    fi
+
+    # Input group + Typing Sound Python venv
+    if ! id -nG "$USER" | grep -qw "input"; then
+        sudo usermod -aG input "$USER" 2>/dev/null || true
+        info "Added '$USER' to 'input' group (re-login required for evdev access)."
+    fi
+    if [ -x "$HOME/.config/hypr/scripts/typing_sound/setup.sh" ] && [ ! -x "$HOME/.local/share/typing-sound/venv/bin/python" ]; then
+        info "Setting up typing sound Python environment..."
+        bash "$HOME/.config/hypr/scripts/typing_sound/setup.sh" || warn "Typing sound venv setup skipped."
+    fi
+
+    # ASUS Fan & RGB sysfs permissions udev rule
+    if [ "$IS_ASUS_GAMING" = true ] && [ ! -f /etc/udev/rules.d/99-asus-rgb-fan.rules ]; then
+        info "Installing ASUS Fan & RGB udev permissions..."
+        sudo tee /etc/udev/rules.d/99-asus-rgb-fan.rules >/dev/null << 'UDEV'
+KERNEL=="asus::kbd_backlight", SUBSYSTEM=="leds", RUN+="/bin/chmod 0666 /sys/class/leds/asus::kbd_backlight/brightness /sys/class/leds/asus::kbd_backlight/kbd_rgb_mode /sys/class/leds/asus::kbd_backlight/kbd_rgb_state"
+SUBSYSTEM=="platform", KERNEL=="asus-nb-wmi", RUN+="/bin/chmod 0666 /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy /sys/devices/platform/asus-nb-wmi/dgpu_disable /sys/devices/platform/asus-nb-wmi/panel_od"
+UDEV
+        sudo udevadm control --reload-rules 2>/dev/null || true
+        sudo udevadm trigger 2>/dev/null || true
+        ok "ASUS Fan & RGB udev rules installed."
+    fi
+
+    # Default login shell (Fish)
+    if command -v fish &>/dev/null; then
+        FISH_BIN=$(command -v fish)
+        CURRENT_SHELL=$(getent passwd "$USER" | cut -d: -f7)
+        if [ "$CURRENT_SHELL" != "$FISH_BIN" ]; then
+            sudo chsh -s "$FISH_BIN" "$USER" 2>/dev/null || true
+            ok "Default login shell set to Fish ($FISH_BIN)."
+        fi
     fi
 
     # User audio and portal services
