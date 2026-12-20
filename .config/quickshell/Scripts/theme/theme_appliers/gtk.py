@@ -126,22 +126,117 @@ def apply(home, colors):
         except OSError:
             pass
 
+    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    for css_name in ("gtk.css", "gtk-dark.css"):
+        css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
+        if os.path.isfile(css_file):
+            try:
+                with open(css_file, "r") as f:
+                    css_txt = f.read()
+                marker = "/* tight-nautilus-grid */"
+                if marker not in css_txt:
+                    css_txt += (
+                        f"\n{marker}\n"
+                        "gridview > child { padding: 2px; }\n"
+                        "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
+                    )
+                    with open(css_file, "w") as f:
+                        f.write(css_txt)
+            except OSError:
+                pass
+
     safe_symlink(
         os.path.join(theme_dir, "gtk-3.0", "gtk.css"),
         os.path.join(home, ".config", "gtk-3.0", "gtk.css"),
     )
+    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    for css_name in ("gtk.css", "gtk-dark.css"):
+        css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
+        if os.path.isfile(css_file):
+            try:
+                with open(css_file, "r") as f:
+                    css_txt = f.read()
+                marker = "/* tight-nautilus-grid */"
+                if marker not in css_txt:
+                    css_txt += (
+                        f"\n{marker}\n"
+                        "gridview > child { padding: 2px; }\n"
+                        "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
+                    )
+                    with open(css_file, "w") as f:
+                        f.write(css_txt)
+            except OSError:
+                pass
+
     safe_symlink(
         os.path.join(theme_dir, "gtk-3.0", "colors.css"),
         os.path.join(home, ".config", "gtk-3.0", "colors.css"),
     )
+    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    for css_name in ("gtk.css", "gtk-dark.css"):
+        css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
+        if os.path.isfile(css_file):
+            try:
+                with open(css_file, "r") as f:
+                    css_txt = f.read()
+                marker = "/* tight-nautilus-grid */"
+                if marker not in css_txt:
+                    css_txt += (
+                        f"\n{marker}\n"
+                        "gridview > child { padding: 2px; }\n"
+                        "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
+                    )
+                    with open(css_file, "w") as f:
+                        f.write(css_txt)
+            except OSError:
+                pass
+
     safe_symlink(
         os.path.join(theme_dir, "gtk-4.0", "gtk.css"),
         os.path.join(home, ".config", "gtk-4.0", "gtk.css"),
     )
+    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    for css_name in ("gtk.css", "gtk-dark.css"):
+        css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
+        if os.path.isfile(css_file):
+            try:
+                with open(css_file, "r") as f:
+                    css_txt = f.read()
+                marker = "/* tight-nautilus-grid */"
+                if marker not in css_txt:
+                    css_txt += (
+                        f"\n{marker}\n"
+                        "gridview > child { padding: 2px; }\n"
+                        "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
+                    )
+                    with open(css_file, "w") as f:
+                        f.write(css_txt)
+            except OSError:
+                pass
+
     safe_symlink(
         os.path.join(theme_dir, "gtk-4.0", "gtk-dark.css"),
         os.path.join(home, ".config", "gtk-4.0", "gtk-dark.css"),
     )
+    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    for css_name in ("gtk.css", "gtk-dark.css"):
+        css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
+        if os.path.isfile(css_file):
+            try:
+                with open(css_file, "r") as f:
+                    css_txt = f.read()
+                marker = "/* tight-nautilus-grid */"
+                if marker not in css_txt:
+                    css_txt += (
+                        f"\n{marker}\n"
+                        "gridview > child { padding: 2px; }\n"
+                        "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
+                    )
+                    with open(css_file, "w") as f:
+                        f.write(css_txt)
+            except OSError:
+                pass
+
     safe_symlink(
         os.path.join(theme_dir, "gtk-4.0", "colors.css"),
         os.path.join(home, ".config", "gtk-4.0", "colors.css"),
