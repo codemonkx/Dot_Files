@@ -266,6 +266,9 @@ open(p, "w").write(txt)
         slurp
         jq
         python
+        uv
+        curl
+        unzip
         zenity
         libnotify
         gnome-keyring
@@ -315,7 +318,13 @@ open(p, "w").write(txt)
     if [ ${#MISSING_OFFICIAL[@]} -gt 0 ]; then
         info "Installing ${#MISSING_OFFICIAL[@]} missing official packages..."
         if [ "$DRY_RUN" = false ]; then
-            sudo pacman -S --needed --noconfirm "${MISSING_OFFICIAL[@]}" || warn "Some packages could not be installed immediately."
+            sudo pacman -Sy --noconfirm >/dev/null 2>&1 || true
+            if ! sudo pacman -S --needed --noconfirm "${MISSING_OFFICIAL[@]}"; then
+                warn "Batch install hit an issue; retrying packages individually..."
+                for pkg in "${MISSING_OFFICIAL[@]}"; do
+                    sudo pacman -S --needed --noconfirm "$pkg" || warn "Could not install package: $pkg"
+                done
+            fi
         fi
         ok "Official package dependencies installed."
     else
@@ -609,6 +618,11 @@ UDEV
 
     # Set Nautilus as default directory handler
     xdg-mime default org.gnome.Nautilus.desktop inode/directory 2>/dev/null || true
+
+    # If running inside an active Hyprland session, reload immediately
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl &>/dev/null; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
 fi
 ok "System services and user daemons configured."
 
