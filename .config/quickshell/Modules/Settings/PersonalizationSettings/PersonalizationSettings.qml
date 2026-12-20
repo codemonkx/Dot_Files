@@ -272,9 +272,12 @@ AppContainer {
                                     height: 16
                                     radius: 8
                                     color: swatchCard.schemeObj.accent
+                                    border.width: 1
+                                    border.color: Qt.rgba(0, 0, 0, 0.2)
                                 }
 
                                 Rectangle {
+                                    visible: String(swatchCard.schemeObj.accentComplementary).toLowerCase() !== String(swatchCard.schemeObj.accent).toLowerCase()
                                     width: 16
                                     height: 16
                                     radius: 8

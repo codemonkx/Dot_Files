@@ -141,16 +141,16 @@ QtObject {
         "dark": {
             "name": "B&W",
             "bg": '#000000',
-            "fg": '#f5f5f5',
+            "fg": '#ffffff',
             "accent": '#ffffff',
-            "accentComplementary": '#9e9e9e'
+            "accentComplementary": '#ffffff'
         },
         "light": {
             "name": "B&W Light",
             "bg": '#ffffff',
-            "fg": '#0a0a0a',
-            "accent": '#111111',
-            "accentComplementary": '#666666'
+            "fg": '#000000',
+            "accent": '#000000',
+            "accentComplementary": '#000000'
         }
     }]
     property string currentScheme: "Default"
