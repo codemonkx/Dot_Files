@@ -556,18 +556,9 @@ def run(pack_dir: Path, ready_file: str, debug: bool) -> int:
             f"falling back to {RESCAN_SECONDS:.0f}s polling"
         )
 
-    profile_watcher: FileChangeWatcher | None
-    try:
-        profile_watcher = FileChangeWatcher(PLATFORM_PROFILE_FILES)
-    except OSError as exc:
-        profile_watcher = None
-        log(f"[WARN] Cannot watch platform profile: {exc}")
-    else:
-        if profile_watcher.names:
-            log("[CORE] Watching ACPI platform profile for Fn+F5")
-        else:
-            profile_watcher.close()
-            profile_watcher = None
+    profile_watcher = None
+    # ACPI platform_profile writes fire on software profile changes (Power Saver /
+    # Balanced / Performance UI, Game Mode, AC changes), so do not emit a click.
 
     next_scan: float | None = None
     combo_suppress_until = 0.0
