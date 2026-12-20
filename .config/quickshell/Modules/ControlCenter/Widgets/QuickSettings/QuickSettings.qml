@@ -263,7 +263,13 @@ Item {
         }
     }
     implicitWidth: mainPage.implicitWidth
-    implicitHeight: activePageIndex === 0 ? mainPage.implicitHeight : Math.max(mainPage.implicitHeight + extraExpandedHeight, 560)
+    implicitHeight: {
+        if (activePageIndex === 0)
+            return mainPage.implicitHeight;
+        if (activePageIndex === 3)
+            return fanHeaderRow.implicitHeight + fanRgbContainer.spacing + fanRgbPage.contentTotalHeight + 4;
+        return Math.max(mainPage.implicitHeight + extraExpandedHeight, 520);
+    }
 
     Timer {
         id: resetPageTimer
@@ -1216,33 +1222,75 @@ Item {
         ColumnLayout {
             id: fanRgbContainer
 
-            spacing: Constants.sizeSm
+            spacing: 10
             width: parent.width
             height: parent.height
             x: root.activePageIndex === 3 ? 0 : parent.width
 
             RowLayout {
-                Layout.fillWidth: true
+                id: fanHeaderRow
 
-                SvgIconButton {
-                    icon: "chevron-left"
-                    iconSize: Constants.sizeLg
-                    flat: true
-                    onClicked: root.activePageIndex = 0
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    width: 34
+                    height: 34
+                    radius: 17
+                    color: fanBackMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        flat: true
+                        icon: "chevron-left"
+                        iconSize: 16
+                        iconColor: Theme.fg
+                    }
+
+                    MouseArea {
+                        id: fanBackMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activePageIndex = 0
+                    }
                 }
 
                 ThemedText {
                     text: "Fan & RGB Keyboard"
                     customSize: Constants.sizeMd
                     font.bold: true
+                    color: Theme.fg
                     Layout.fillWidth: true
                 }
 
-                SvgIconButton {
-                    icon: "reload"
-                    iconSize: Constants.sizeMd
-                    flat: true
-                    onClicked: fanRgbPage.refresh()
+                Rectangle {
+                    width: 34
+                    height: 34
+                    radius: 17
+                    color: fanReloadMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        flat: true
+                        icon: "reload"
+                        iconSize: 15
+                        iconColor: Theme.fg
+                    }
+
+                    MouseArea {
+                        id: fanReloadMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: fanRgbPage.refresh()
+                    }
                 }
             }
 
