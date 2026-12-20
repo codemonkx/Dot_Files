@@ -141,7 +141,7 @@ Item {
                         id: faceImage
 
                         anchors.fill: parent
-                        source: authRoot.currentUsername ? ("/home/" + authRoot.currentUsername + "/.face") : ""
+                        source: "/var/tmp/sddm-theme/face.png"
                         fillMode: Image.PreserveAspectCrop
                         mipmap: true
                         asynchronous: true
@@ -153,7 +153,9 @@ Item {
                                     return ;
 
                                 var currentSrc = source.toString();
-                                if (currentSrc.indexOf("/.face.icon") === -1 && currentSrc.indexOf("/.face") !== -1)
+                                if (currentSrc.indexOf("/var/tmp/sddm-theme/face.png") !== -1)
+                                    source = "/home/" + user + "/.face";
+                                else if (currentSrc.indexOf("/.face.icon") === -1 && currentSrc.indexOf("/.face") !== -1)
                                     source = "/home/" + user + "/.face.icon";
 
                             }

@@ -92,7 +92,7 @@ Item {
     }
 
     function isShellShortcut(app) {
-        return app && app.exec && app.exec.indexOf("open_shell_") !== -1;
+        return app && app.exec && app.exec.indexOf("open_shell_") !== -1 && app.exec.indexOf("open_shell_settings.sh") === -1;
     }
 
     function appEntry(app) {

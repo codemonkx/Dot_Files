@@ -209,7 +209,8 @@ Item {
                         id: faceImage
 
                         anchors.fill: parent
-                        source: "file://" + Quickshell.env("HOME") + "/.face"
+                        source: "file://" + Quickshell.env("HOME") + "/.face?" + SettingsService.faceRevision
+                        cache: false
                         fillMode: Image.PreserveAspectCrop
                         mipmap: true
                         visible: status === Image.Ready

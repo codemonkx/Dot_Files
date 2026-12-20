@@ -439,4 +439,129 @@ AppContainer {
 
     }
 
+    AppGroup {
+        title: "Lock Screen Profile"
+        icon: "lock"
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+
+            Rectangle {
+                width: 48
+                height: 48
+                radius: 24
+                color: Theme.bgSecondary
+                border.width: 1.5
+                border.color: facePreview.visible ? Theme.accent : Theme.border
+                clip: true
+
+                Image {
+                    id: facePreview
+
+                    anchors.fill: parent
+                    source: "file://" + Quickshell.env("HOME") + "/.face?" + SettingsService.faceRevision
+                    cache: false
+                    fillMode: Image.PreserveAspectCrop
+                    mipmap: true
+                    visible: status === Image.Ready
+                }
+
+                ThemedText {
+                    anchors.centerIn: parent
+                    text: {
+                        let u = Quickshell.env("USER") || "U";
+                        return u.charAt(0).toUpperCase();
+                    }
+                    customSize: Constants.sizeLg
+                    font.bold: true
+                    color: Theme.accent
+                    visible: !facePreview.visible
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                ThemedText {
+                    text: "Profile Picture"
+                    customSize: Constants.sizeMd
+                    font.weight: Font.Medium
+                    color: Theme.fg
+                }
+
+                ThemedText {
+                    text: facePreview.visible ? "Active on Lock Screen and login screen (~/.face)" : "No image set — showing monogram initial"
+                    customSize: Constants.sizeSm
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+            }
+
+            ThemedButton {
+                text: "Remove"
+                textColor: Theme.muted
+                visible: facePreview.visible
+                onClicked: {
+                    removeFaceProc.running = false;
+                    removeFaceProc.running = true;
+                }
+            }
+
+            ThemedButton {
+                text: "Choose Image..."
+                onClicked: {
+                    pickFaceProc.running = false;
+                    pickFaceProc.running = true;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: pickFaceProc
+
+        command: ["zenity", "--file-selection", "--title=Select Lock Screen Profile Picture", "--file-filter=Images | *.png *.jpg *.jpeg *.webp"]
+        onExited: (code) => {
+            if (code === 0) {
+                let chosen = pickFaceOut.text.trim();
+                if (chosen !== "") {
+                    saveFaceProc.command = [
+                        "sh", "-c",
+                        "SRC=\"$1\"; HOME_DIR=\"$HOME\"; mkdir -p /var/tmp/sddm-theme; if command -v magick >/dev/null 2>&1; then magick \"$SRC\" -auto-orient -resize '512x512^' -gravity center -extent 512x512 \"$HOME_DIR/.face\" && cp -f \"$HOME_DIR/.face\" \"$HOME_DIR/.face.icon\" && cp -f \"$HOME_DIR/.face\" /var/tmp/sddm-theme/face.png; else cp -f \"$SRC\" \"$HOME_DIR/.face\" && cp -f \"$SRC\" \"$HOME_DIR/.face.icon\" && cp -f \"$SRC\" /var/tmp/sddm-theme/face.png; fi && chmod 644 \"$HOME_DIR/.face\" \"$HOME_DIR/.face.icon\" /var/tmp/sddm-theme/face.png 2>/dev/null || true",
+                        "save-face",
+                        chosen
+                    ];
+                    saveFaceProc.running = false;
+                    saveFaceProc.running = true;
+                }
+            }
+        }
+
+        stdout: StdioCollector {
+            id: pickFaceOut
+        }
+    }
+
+    Process {
+        id: saveFaceProc
+
+        onExited: (code) => {
+            if (code === 0)
+                SettingsService.faceRevision += 1;
+
+        }
+    }
+
+    Process {
+        id: removeFaceProc
+
+        command: ["sh", "-c", "rm -f \"$HOME/.face\" \"$HOME/.face.icon\" /var/tmp/sddm-theme/face.png"]
+        onExited: () => {
+            SettingsService.faceRevision += 1;
+        }
+    }
+
 }

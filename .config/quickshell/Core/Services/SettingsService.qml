@@ -43,6 +43,7 @@ Item {
     property string barGpuMode: "igpu"
     property bool showBarStats: true
     property bool showBarMedia: true
+    property int faceRevision: 0
 
     function saveSettings() {
         saveTimer.restart();
