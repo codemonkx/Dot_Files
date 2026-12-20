@@ -164,6 +164,22 @@ def cmd_rgb(mode_s: str, r_s: str, g_s: str, b_s: str, speed_s: str = "1") -> No
     cmd_status()
 
 
+def cmd_color(r_s: str, g_s: str, b_s: str) -> None:
+    r = max(0, min(255, int(r_s)))
+    g = max(0, min(255, int(g_s)))
+    b = max(0, min(255, int(b_s)))
+    st = _load_rgb_state()
+    st["r"], st["g"], st["b"] = r, g, b
+    _save_rgb_state(st)
+    if _is_music_running():
+        RGB_MODE_FILE.write_text(f"1 0 {r} {g} {b} 1\n")
+    else:
+        RGB_MODE_FILE.write_text(f"1 {st['mode']} {r} {g} {b} {st['speed']}\n")
+        if _read_int(BRIGHTNESS_FILE, 0) == 0:
+            BRIGHTNESS_FILE.write_text("2\n")
+    cmd_status()
+
+
 def cmd_music(state_str: str) -> None:
     enable = state_str.strip().lower() in {"1", "true", "on", "enable"}
     st = _load_rgb_state()
@@ -192,6 +208,8 @@ def main() -> None:
         cmd_brightness(sys.argv[2])
     elif action == "rgb" and len(sys.argv) >= 6:
         cmd_rgb(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6] if len(sys.argv) >= 7 else "1")
+    elif action == "color" and len(sys.argv) >= 5:
+        cmd_color(sys.argv[2], sys.argv[3], sys.argv[4])
     elif action == "music" and len(sys.argv) >= 3:
         cmd_music(sys.argv[2])
     else:

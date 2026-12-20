@@ -48,6 +48,13 @@ Item {
         cmdProc.running = true;
     }
 
+    function applyColor(r, g, b) {
+        root.rgbR = r;
+        root.rgbG = g;
+        root.rgbB = b;
+        runAction(["color", String(r), String(g), String(b)]);
+    }
+
     function applyRgb(mode, r, g, b, speed) {
         root.rgbMode = mode;
         root.rgbR = r;
@@ -253,12 +260,10 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyRgb(
-                                    root.rgbMode,
+                                onClicked: root.applyColor(
                                     Math.round(Theme.accent.r * 255),
                                     Math.round(Theme.accent.g * 255),
-                                    Math.round(Theme.accent.b * 255),
-                                    root.rgbSpeed
+                                    Math.round(Theme.accent.b * 255)
                                 )
                             }
                         }
@@ -368,7 +373,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.applyRgb(root.rgbMode, modelData.r, modelData.g, modelData.b, root.rgbSpeed)
+                                        onClicked: root.applyColor(modelData.r, modelData.g, modelData.b)
                                     }
                                 }
                             }

@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Audio-reactive RGB keyboard sync using cava (works with any audio source)."""
+"""Audio-reactive RGB keyboard brightness sync using cava (keeps static color)."""
 
 from __future__ import annotations
 
-import colorsys
 import json
 import os
 import signal
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -43,7 +41,7 @@ def _write_brightness(val: int) -> None:
         pass
 
 
-def _write_rgb(r: int, g: int, b: int) -> None:
+def _write_static_rgb(r: int, g: int, b: int) -> None:
     try:
         RGB_MODE_FILE.write_text(f"1 0 {r} {g} {b} 1\n")
     except OSError:
@@ -56,7 +54,7 @@ def main() -> None:
 
     cava_cfg = (
         "[general]\n"
-        "framerate = 18\n"
+        "framerate = 20\n"
         "bars = 4\n"
         "autosens = 1\n"
         "[input]\n"
@@ -88,8 +86,13 @@ def main() -> None:
 
     last_b = -1
     last_rgb = (-1, -1, -1)
+    last_color_check = 0.0
     last_sound_ts = 0.0
-    hue_phase = 0.0
+
+    # Apply static color once on start
+    base = _load_base_color()
+    _write_static_rgb(*base)
+    last_rgb = base
 
     try:
         assert proc.stdout is not None
@@ -97,47 +100,38 @@ def main() -> None:
             if not _running:
                 break
             parts = [p for p in line.strip().split(";") if p]
-            if len(parts) < 3:
+            if len(parts) < 4:
                 continue
             try:
                 bass = int(parts[0])
-                mids = (int(parts[1]) + int(parts[2])) // 2
-                high = int(parts[3]) if len(parts) > 3 else int(parts[2])
+                peak = max(int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]))
             except ValueError:
                 continue
 
             now = time.monotonic()
-            peak = max(bass, mids, high)
+
+            # Periodically pick up color changes if the user selects a new swatch
+            if (now - last_color_check) >= 0.5:
+                last_color_check = now
+                cur_base = _load_base_color()
+                if cur_base != last_rgb:
+                    _write_static_rgb(*cur_base)
+                    last_rgb = cur_base
 
             if peak >= 4:
                 last_sound_ts = now
-                # Map audio energy to brightness (1..3)
                 if bass >= 55 or peak >= 70:
                     target_b = 3
-                elif peak >= 22:
+                elif peak >= 25:
                     target_b = 2
                 else:
                     target_b = 1
-
-                # Dynamic beat-reactive color: bass pushes hue + saturation
-                hue_phase = (hue_phase + 0.012 + (bass / 100.0) * 0.035 + (high / 100.0) * 0.02) % 1.0
-                val = 0.45 + 0.55 * (peak / 100.0)
-                rf, gf, bf = colorsys.hsv_to_rgb(hue_phase, 0.92, val)
-                # Quantize slightly to avoid excessive sysfs writes
-                r = (int(rf * 255) // 8) * 8
-                g = (int(gf * 255) // 8) * 8
-                b = (int(bf * 255) // 8) * 8
-                rgb = (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)))
             else:
                 if (now - last_sound_ts) > 1.2:
                     target_b = 1
-                    rgb = _load_base_color()
                 else:
-                    continue
+                    target_b = 0
 
-            if rgb != last_rgb:
-                _write_rgb(*rgb)
-                last_rgb = rgb
             if target_b != last_b:
                 _write_brightness(target_b)
                 last_b = target_b
