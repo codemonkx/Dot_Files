@@ -48,7 +48,12 @@ Item {
 
     function jumpToWorkspace(wsId) {
         closeSwitcher();
-        dispatchProc.command = ["hyprctl", "dispatch", "workspace", String(wsId)];
+        dispatchProc.command = [
+            "sh", "-c",
+            "hyprctl eval \"hl.dsp.focus({ workspace = $1 })\" >/dev/null 2>&1 || hyprctl dispatch workspace \"$1\"",
+            "ws-jump",
+            String(wsId)
+        ];
         dispatchProc.startDetached();
     }
 
@@ -57,7 +62,12 @@ Item {
             return ;
 
         closeSwitcher();
-        dispatchProc.command = ["hyprctl", "dispatch", "focuswindow", "address:" + addr];
+        dispatchProc.command = [
+            "sh", "-c",
+            "hyprctl eval \"hl.dsp.focus({ window = '$1' })\" >/dev/null 2>&1 || hyprctl dispatch focuswindow \"address:$1\"",
+            "win-jump",
+            addr
+        ];
         dispatchProc.startDetached();
     }
 
@@ -65,7 +75,13 @@ Item {
         if (!addr || targetWs <= 0)
             return ;
 
-        moveProc.command = ["hyprctl", "dispatch", "movetoworkspacesilent", String(targetWs) + ",address:" + addr];
+        moveProc.command = [
+            "sh", "-c",
+            "hyprctl eval \"hl.dsp.window.move({ workspace = $1, silent = true, window = '$2' })\" >/dev/null 2>&1 || hyprctl dispatch movetoworkspacesilent \"$1,address:$2\"",
+            "win-move",
+            String(targetWs),
+            addr
+        ];
         moveProc.running = false;
         moveProc.running = true;
     }
@@ -94,7 +110,13 @@ Item {
 
     Component.onCompleted: {
         refreshOverview();
-        keyFocusScope.forceActiveFocus();
+        Qt.callLater(() => keyFocusScope.forceActiveFocus());
+    }
+    onVisibleChanged: {
+        if (visible) {
+            refreshOverview();
+            Qt.callLater(() => keyFocusScope.forceActiveFocus());
+        }
     }
 
     Process {

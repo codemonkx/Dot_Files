@@ -26,7 +26,7 @@ PanelWindow {
     property int bezelSize: 0
     property bool hasFullscreen: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? HyprlandService.isTrueFullscreen : false
     property real fsTransitionProg: hasFullscreen ? 0 : 1
-    readonly property bool needsFocus: root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen
+    readonly property bool needsFocus: (root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen) || (root.isConvexMode && AppState.isWidgetOpen("windowSwitcher"))
 
     function triggerStyleSwitch() {
         root.activeBarStyle = SettingsService.barStyle;
