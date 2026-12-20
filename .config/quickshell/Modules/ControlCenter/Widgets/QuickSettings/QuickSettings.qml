@@ -393,7 +393,7 @@ Item {
 
                             SvgIcon {
                                 flat: true
-                                icon: "sliders"
+                                icon: "tune"
                                 iconSize: Constants.sizeMd
                                 iconColor: Theme.accent
                             }
