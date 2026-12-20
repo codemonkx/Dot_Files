@@ -11,101 +11,53 @@ Rectangle {
     readonly property string powerProfile: SystemInfoService.powerProfile
     readonly property var profilesList: {
         let list = [
-            { "id": "power-saver", "label": "ECO",      "desc": "Battery priority" },
-            { "id": "balanced",    "label": "BALANCED", "desc": "Adaptive clock" }
+            { "id": "power-saver", "label": "Power Saver" },
+            { "id": "balanced",    "label": "Balanced" }
         ];
         if (SystemInfoService.hasPerformanceProfile)
-            list.push({ "id": "performance", "label": "PERF", "desc": "Max clock" });
+            list.push({ "id": "performance", "label": "Performance" });
         return list;
     }
 
-    implicitHeight: mainCol.implicitHeight + Constants.sizeMd * 2
-    radius: 12
+    implicitHeight: 46
+    radius: 23
     color: Theme.bgSecondary
     border.width: 1
     border.color: Theme.border
 
-    ColumnLayout {
-        id: mainCol
-
+    RowLayout {
         anchors.fill: parent
-        anchors.margins: Constants.sizeMd
-        spacing: Constants.sizeXs
+        anchors.margins: 4
+        spacing: 4
 
-        RowLayout {
-            Layout.fillWidth: true
+        Repeater {
+            model: root.profilesList
 
-            ThemedText {
-                text: "POWER // PROFILE"
-                customSize: Constants.size2Xs
-                font.bold: true
-                font.letterSpacing: 1.1
-                color: Theme.muted
+            delegate: Rectangle {
+                readonly property bool isCurrent: root.powerProfile === modelData.id
+
                 Layout.fillWidth: true
-            }
+                Layout.fillHeight: true
+                radius: 19
+                color: isCurrent
+                    ? Theme.accent
+                    : (segMouse.containsMouse ? Theme.bgTertiary : "transparent")
 
-            ThemedText {
-                text: {
-                    if (root.powerProfile === "power-saver") return "LOW POWER";
-                    if (root.powerProfile === "performance") return "MAX BOOST";
-                    return "STANDARD";
+                ThemedText {
+                    anchors.centerIn: parent
+                    text: modelData.label
+                    customSize: Constants.sizeXs
+                    font.weight: isCurrent ? Font.Bold : Font.Medium
+                    color: isCurrent ? Theme.bg : (segMouse.containsMouse ? Theme.fg : Theme.muted)
                 }
-                customSize: Constants.size2Xs
-                font.bold: true
-                font.letterSpacing: 0.8
-                color: Theme.accent
-            }
-        }
 
-        // 1-Click Segmented Bento Bar
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
+                MouseArea {
+                    id: segMouse
 
-            Repeater {
-                model: root.profilesList
-
-                delegate: Rectangle {
-                    readonly property bool isCurrent: root.powerProfile === modelData.id
-
-                    Layout.fillWidth: true
-                    implicitHeight: 38
-                    radius: 8
-                    color: isCurrent
-                        ? Theme.accent
-                        : (segMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                    border.width: 1
-                    border.color: isCurrent ? Theme.accent : Theme.border
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Rectangle {
-                            width: 6
-                            height: 6
-                            radius: 3
-                            color: isCurrent ? Theme.bg : Theme.muted
-                            opacity: isCurrent ? 1.0 : 0.45
-                        }
-
-                        ThemedText {
-                            text: modelData.label
-                            customSize: Constants.sizeXs
-                            font.bold: true
-                            font.letterSpacing: 0.6
-                            color: isCurrent ? Theme.bg : Theme.fg
-                        }
-                    }
-
-                    MouseArea {
-                        id: segMouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: SystemInfoService.applyProfile(modelData.id)
-                    }
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: SystemInfoService.applyProfile(modelData.id)
                 }
             }
         }

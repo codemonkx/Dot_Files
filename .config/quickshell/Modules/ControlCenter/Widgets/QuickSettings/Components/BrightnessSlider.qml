@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.Core
 import qs.Core.Components
 
-ThemedSlider {
+ControlSlider {
     id: root
 
     readonly property string helper: Quickshell.shellDir + "/Scripts/system/brightness.sh"

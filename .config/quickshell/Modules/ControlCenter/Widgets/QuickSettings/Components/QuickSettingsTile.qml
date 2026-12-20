@@ -18,55 +18,39 @@ Rectangle {
 
     implicitHeight: root.compact ? 48 : 58
     implicitWidth: 180
-    radius: root.compact ? 10 : 12
-    color: root.isActive
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-        : Theme.bgTertiary
-    border.width: 1
-    border.color: root.isActive
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-        : Theme.border
+    radius: height / 2
+    color: root.isActive ? Theme.accent : Theme.bgSecondary
+    border.width: root.isActive ? 0 : 1
+    border.color: Theme.border
     scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.98 : 1
-
-    // Top-right corner status LED dot (Nothing aesthetic)
-    Rectangle {
-        visible: !root.hasMenu
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 8
-        anchors.rightMargin: 8
-        width: 6
-        height: 6
-        radius: 3
-        color: root.isActive ? Theme.accent : Theme.muted
-        opacity: root.isActive ? 1.0 : 0.35
-    }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.compact ? 8 : 10
-        anchors.rightMargin: root.compact ? 10 : 10
-        spacing: root.compact ? 8 : 10
+        anchors.leftMargin: root.compact ? 10 : 12
+        anchors.rightMargin: root.compact ? 12 : 14
+        spacing: root.compact ? 10 : 12
 
-        // Square-rounded modular icon badge
+        // Circular icon hit target
         Rectangle {
             id: iconBg
 
-            width: root.compact ? 30 : 34
-            height: root.compact ? 30 : 34
-            radius: 8
-            color: root.isActive ? Theme.accent : Theme.bgSecondary
-            border.width: root.isActive ? 0 : 1
-            border.color: Theme.border
+            width: root.compact ? 30 : 36
+            height: root.compact ? 30 : 36
+            radius: width / 2
+            color: root.isActive
+                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)
+                : Theme.bgTertiary
             Layout.alignment: Qt.AlignVCenter
 
             SvgIcon {
                 id: tileIcon
 
                 icon: root.icon
-                iconSize: root.compact ? 16 : 18
+                iconSize: root.compact ? 15 : 17
                 flat: true
-                iconColor: root.isActive ? Theme.bg : ((iconMouseArea.containsMouse || fullTileMouseArea.containsMouse) ? Theme.fg : Theme.muted)
+                iconColor: root.isActive
+                    ? Theme.bg
+                    : ((iconMouseArea.containsMouse || fullTileMouseArea.containsMouse) ? Theme.fg : Theme.accent)
                 anchors.centerIn: parent
             }
 
@@ -80,7 +64,7 @@ Rectangle {
             }
         }
 
-        // Label + Status Subtitle
+        // Label + Subtitle
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -95,14 +79,16 @@ Rectangle {
                     text: root.label
                     font.weight: Font.DemiBold
                     customSize: Constants.sizeSm
-                    color: Theme.fg
+                    color: root.isActive ? Theme.bg : Theme.fg
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
 
                 ThemedText {
                     text: root.subtitle
-                    color: root.isActive ? Theme.accent : Theme.muted
+                    color: root.isActive
+                        ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.78)
+                        : Theme.muted
                     customSize: Constants.sizeXs
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -127,8 +113,8 @@ Rectangle {
 
         SvgIcon {
             icon: "chevron-right"
-            iconSize: 14
-            iconColor: root.isActive ? Theme.accent : Theme.muted
+            iconSize: 15
+            iconColor: root.isActive ? Theme.bg : Theme.muted
             flat: true
             visible: root.hasMenu && root.isActive && !root.compact
             Layout.alignment: Qt.AlignVCenter
@@ -144,6 +130,12 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         onClicked: root.clicked()
+    }
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Constants.animFast
+        }
     }
 
     Behavior on scale {

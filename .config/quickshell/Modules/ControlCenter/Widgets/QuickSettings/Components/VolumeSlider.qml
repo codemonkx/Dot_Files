@@ -3,7 +3,7 @@ import Quickshell.Services.Pipewire
 import qs.Core
 import qs.Core.Components
 
-ThemedSlider {
+ControlSlider {
     id: root
 
     property var sink: Pipewire.defaultAudioSink
