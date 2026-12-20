@@ -56,11 +56,11 @@ def main() -> None:
 
     cava_cfg = (
         "[general]\n"
-        "framerate = 30\n"
+        "framerate = 60\n"
         "bars = 4\n"
         "autosens = 1\n"
         "[input]\n"
-        "method = pulse\n"
+        "method = pipewire\n"
         "source = auto\n"
         "[output]\n"
         "method = raw\n"
@@ -70,8 +70,8 @@ def main() -> None:
         "ascii_max_range = 100\n"
         "bar_delimiter = 59\n"
         "[smoothing]\n"
-        "monstercat = 1\n"
-        "gravity = 100\n"
+        "monstercat = 0\n"
+        "noise_reduction = 15\n"
     )
 
     with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as tf:
@@ -114,12 +114,14 @@ def main() -> None:
                 base = _load_base_color()
 
             if bass >= 2:
-                # 100% bass-driven with slight punch curve (0%..100%)
+                # 100% bass-driven: instant attack on beats, snappy decay
                 raw_pct = min(1.0, (bass / 100.0) ** 1.15)
-                alpha = 0.72 if raw_pct > smooth_pct else 0.28
-                smooth_pct = smooth_pct + alpha * (raw_pct - smooth_pct)
+                if raw_pct >= smooth_pct:
+                    smooth_pct = raw_pct
+                else:
+                    smooth_pct = smooth_pct + 0.45 * (raw_pct - smooth_pct)
             else:
-                smooth_pct = smooth_pct * 0.72
+                smooth_pct = smooth_pct * 0.55
                 if smooth_pct < 0.015:
                     smooth_pct = 0.0
 
