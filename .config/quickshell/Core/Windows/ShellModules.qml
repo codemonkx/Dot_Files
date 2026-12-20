@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Core.Components
 import qs.Modules.Clipboard
+import qs.Modules.DisplaySwitcher
 import qs.Modules.KeybindsCheatSheet
 import qs.Modules.Launcher
 import qs.Modules.LockScreen
@@ -126,6 +127,10 @@ Item {
 
     LockScreen {
         id: lockScreen
+    }
+
+    DisplaySwitcher {
+        id: displaySwitcher
     }
 
 }

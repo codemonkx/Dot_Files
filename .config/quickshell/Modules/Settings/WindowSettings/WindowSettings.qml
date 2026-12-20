@@ -101,6 +101,38 @@ AppContainer {
 
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeMd
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                ThemedText {
+                    text: "External Display Mode"
+                    customSize: Constants.sizeMd
+                    font.weight: Font.Medium
+                    color: Theme.fg
+                }
+
+                ThemedText {
+                    text: DisplayHotplugService.hasExternal
+                        ? ("Connected: " + DisplayHotplugService.externalName + "  •  Mode: " + DisplayHotplugService.currentMode)
+                        : "Auto-prompts on HDMI connect (Extend, Mirror, External, Laptop)"
+                    customSize: Constants.sizeXs
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+            }
+
+            ThemedButton {
+                text: "Switch Mode..."
+                onClicked: AppState.openWidget("displaySwitcher")
+            }
+        }
+
     }
 
     AppGroup {

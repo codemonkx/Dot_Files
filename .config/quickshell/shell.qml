@@ -16,6 +16,7 @@ ShellRoot {
     readonly property bool isGaming: DisplayProfileService.gameModeActive
     readonly property bool isConvex: SettingsService.barStyle === "convex"
     readonly property var _screenTime: ScreenTimeService
+    readonly property var _displayHotplug: DisplayHotplugService
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSource, Pipewire.defaultAudioSink]
