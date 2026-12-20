@@ -11,6 +11,7 @@ import qs.Core.Components
 import qs.Core.Services
 import qs.Core.Utils
 import qs.Modules.Launcher.Components
+import "Components/EmojiCatalog.js" as EmojiCatalog
 
 Item {
     id: root
@@ -185,6 +186,18 @@ Item {
         let out = [];
         if (text === "") {
             out = matchingApps("");
+        } else if (text.startsWith(":")) {
+            let emList = EmojiCatalog.search(text.substring(1));
+            for (let i = 0; i < emList.length; i++) {
+                let em = emList[i];
+                out.push({
+                    "type": "emoji",
+                    "glyph": em.glyph,
+                    "name": em.name,
+                    "subtitle": "Copy emoji",
+                    "value": em.glyph
+                });
+            }
         } else if (text.startsWith(">")) {
             // Command mode: Minflair applications first, then anything else
             // is offered as a shell command for kitty.
@@ -231,6 +244,7 @@ Item {
     }
 
     function closeLauncher() {
+        AppState.launcherInitialQuery = "";
         AppState.closeAllWidgets();
         if (root.widget && typeof root.widget.close === "function")
             root.widget.close();
@@ -312,6 +326,10 @@ Item {
         if (item.type === "calculator") {
             copyToClipboard(item.value);
             closeLauncher();
+        } else if (item.type === "emoji") {
+            copyToClipboard(item.value);
+            OsdService.displayMessage("Copied Emoji", item.value, "sparkles", true);
+            closeLauncher();
         } else if (item.type === "command") {
             closeLauncher();
             AppState.openWidget(item.widgetId);
@@ -378,10 +396,11 @@ Item {
         if (appsView)
             appsView.expandedIndex = -1;
 
-        searchField.text = "";
+        let initial = AppState.launcherInitialQuery || "";
+        searchField.text = initial;
         if (AppState.launcherApps && AppState.launcherApps.length > 0) {
             root.allApps = AppState.launcherApps;
-            buildResults("");
+            buildResults(initial);
         } else {
             loadAppsProc.running = true;
         }
@@ -560,7 +579,7 @@ Item {
         parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
         anchors.fill: parent
         preferredHeight: Constants.size4Xl
-        placeholderText: "Search apps, > commands or math..."
+        placeholderText: "Search apps, > commands, : emoji, or math..."
         onSearchRequested: (text) => {
             return root.buildResults(text);
         }

@@ -38,7 +38,7 @@ GridLayout {
     ColumnLayout {
         id: rightCol
 
-        readonly property real contentColWidth: Math.max(githubContributionsWidget.implicitWidth, updatesCard.implicitWidth, quoteWidget.implicitWidth)
+        readonly property real contentColWidth: Math.max(githubContributionsWidget.implicitWidth, weatherWidget.implicitWidth, updatesCard.implicitWidth, quoteWidget.implicitWidth)
 
         Layout.alignment: Qt.AlignTop
         spacing: root.isVertical ? Constants.sizeLg : Constants.sizeMd
@@ -46,10 +46,17 @@ GridLayout {
         Layout.preferredWidth: root.isVertical ? -1 : contentColWidth
         Layout.fillHeight: !root.isVertical
         implicitWidth: contentColWidth
-        implicitHeight: githubContributionsWidget.implicitHeight + updatesCard.implicitHeight + quoteWidget.implicitHeight + spacing * 2
+        implicitHeight: githubContributionsWidget.implicitHeight + weatherWidget.implicitHeight + updatesCard.implicitHeight + quoteWidget.implicitHeight + spacing * 3
 
         GithubContributionsWidget {
             id: githubContributionsWidget
+
+            Layout.fillWidth: true
+            Layout.fillHeight: false
+        }
+
+        WeatherWidget {
+            id: weatherWidget
 
             Layout.fillWidth: true
             Layout.fillHeight: false

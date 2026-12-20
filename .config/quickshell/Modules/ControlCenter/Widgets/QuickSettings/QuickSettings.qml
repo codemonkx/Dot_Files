@@ -1119,6 +1119,8 @@ Item {
             }
 
             WifiList {
+                id: wifiListWidget
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 isVisible: root.quickSettingsOpen
@@ -1126,11 +1128,21 @@ Item {
                 isActive: wifiControl.isActive
                 wifiList: wifiControl.wifiList
                 isScanning: wifiControl.isScanning
-                onConnect: (ssid) => {
-                    return wifiControl.connect(ssid);
+                isConnecting: wifiControl.isConnecting
+                connectError: wifiControl.connectError
+                onConnect: (ssid, password) => {
+                    return wifiControl.connect(ssid, password);
                 }
                 onRefreshRequested: {
                     wifiControl.scan(true);
+                }
+
+                Connections {
+                    function onConnectSucceeded() {
+                        wifiListWidget.pendingSsid = "";
+                    }
+
+                    target: wifiControl
                 }
             }
 

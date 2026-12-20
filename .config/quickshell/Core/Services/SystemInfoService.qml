@@ -53,6 +53,14 @@ Item {
     property bool isPluggedIn: false
     property bool _powerInitialized: false
     property bool _fullNotified: false
+    property bool _warned20: false
+    property bool _warned10: false
+    property bool _warned5: false
+
+    function sendBatteryNotify(urgency, title, body) {
+        batteryNotifyProc.command = ["notify-send", "-u", urgency, "-a", "Power", title, body];
+        batteryNotifyProc.startDetached();
+    }
 
     function applyProfile(profile) {
         let targetProfile = profile;
@@ -95,6 +103,10 @@ Item {
         id: systemClock
 
         precision: SettingsService.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
+    }
+
+    Process {
+        id: batteryNotifyProc
     }
 
     Process {
@@ -162,6 +174,35 @@ Item {
                             OsdService.displayMessage("Battery Full", systemInfoService.batteryPercentage, "charger-filled", true);
                         } else if (!isFull && level < 95) {
                             systemInfoService._fullNotified = false;
+                        }
+
+                        if (plugged) {
+                            systemInfoService._warned20 = false;
+                            systemInfoService._warned10 = false;
+                            systemInfoService._warned5 = false;
+                        } else if (status === "Discharging") {
+                            if (level > 25)
+                                systemInfoService._warned20 = false;
+                            if (level > 15)
+                                systemInfoService._warned10 = false;
+                            if (level > 8)
+                                systemInfoService._warned5 = false;
+
+                            if (level <= 5 && !systemInfoService._warned5) {
+                                systemInfoService._warned5 = true;
+                                systemInfoService._warned10 = true;
+                                systemInfoService._warned20 = true;
+                                systemInfoService.sendBatteryNotify("critical", "Critical Battery (" + level + "%)", "Plug in your charger immediately.");
+                                OsdService.displayMessage("Critical Battery", systemInfoService.batteryPercentage, "battery", false);
+                            } else if (level <= 10 && !systemInfoService._warned10) {
+                                systemInfoService._warned10 = true;
+                                systemInfoService._warned20 = true;
+                                systemInfoService.sendBatteryNotify("critical", "Battery Very Low (" + level + "%)", "Connect your power adapter soon.");
+                                OsdService.displayMessage("Battery Low", systemInfoService.batteryPercentage, "battery", false);
+                            } else if (level <= 20 && !systemInfoService._warned20) {
+                                systemInfoService._warned20 = true;
+                                systemInfoService.sendBatteryNotify("normal", "Low Battery (" + level + "%)", "Battery dropped to " + level + "%.");
+                            }
                         }
                     }
                 }

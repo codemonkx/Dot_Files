@@ -24,6 +24,9 @@ ShellRoot {
 
     IpcHandler {
         function toggle(widgetId: string) {
+            if (widgetId === "launcher")
+                AppState.launcherInitialQuery = "";
+
             AppState.toggleWidget(widgetId);
         }
 
@@ -33,6 +36,11 @@ ShellRoot {
 
         function close(widgetId: string) {
             AppState.closeWidget(widgetId);
+        }
+
+        function emoji() {
+            AppState.launcherInitialQuery = ":";
+            AppState.openWidget("launcher");
         }
 
         target: "widgets"

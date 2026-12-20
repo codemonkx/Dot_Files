@@ -13,6 +13,7 @@ Item {
     property bool isExpanded: false
     property int currentActionIndex: -1
     readonly property bool isApp: modelData && modelData.type === "app"
+    readonly property bool isEmoji: modelData && modelData.type === "emoji"
     readonly property bool hasActions: isApp && modelData.actions && modelData.actions.length > 0
     readonly property int actionCount: hasActions ? modelData.actions.length : 0
     readonly property string subtitle: modelData && modelData.subtitle ? modelData.subtitle : ""
@@ -88,6 +89,18 @@ Item {
                     visible: !appIcon.visible
                 }
 
+            }
+
+            Item {
+                Layout.preferredWidth: Constants.size2Xl
+                Layout.preferredHeight: Constants.size2Xl
+                visible: delegateRoot.isEmoji
+
+                Text {
+                    anchors.centerIn: parent
+                    text: modelData && modelData.glyph ? modelData.glyph : ""
+                    font.pixelSize: 20
+                }
             }
 
             ThemedText {

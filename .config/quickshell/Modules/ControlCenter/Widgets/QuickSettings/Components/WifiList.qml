@@ -15,6 +15,9 @@ Rectangle {
     property bool isScanning: false
     property bool timedOut: false
     property bool isVisible: true
+    property bool isConnecting: false
+    property string connectError: ""
+    property string pendingSsid: ""
     readonly property var savedList: {
         let res = [];
         for (let i = 0; i < root.wifiList.length; i++) {
@@ -34,8 +37,22 @@ Rectangle {
         return res;
     }
 
-    signal connect(string ssid)
+    signal connect(string ssid, string password)
     signal refreshRequested()
+
+    onExpandedChanged: {
+        if (!expanded) {
+            pendingSsid = "";
+            passwordField.text = "";
+        }
+    }
+
+    function submitPending() {
+        if (root.pendingSsid === "" || passwordField.text === "")
+            return ;
+
+        root.connect(root.pendingSsid, passwordField.text);
+    }
 
     function getWifiIcon(signal) {
         let sig = parseInt(signal) || 0;
@@ -121,6 +138,92 @@ Rectangle {
 
         anchors.fill: parent
         visible: root.wifiList.length > 0
+        spacing: Constants.sizeSm
+
+        Rectangle {
+            id: passwordPromptBox
+
+            Layout.fillWidth: true
+            implicitHeight: promptCol.implicitHeight + Constants.sizeMd * 2
+            radius: Constants.sizeLg
+            color: Theme.bgSecondary
+            border.width: 1
+            border.color: root.connectError !== "" ? Theme.accentComplementary : Theme.border
+            visible: root.expanded && root.pendingSsid !== ""
+
+            ColumnLayout {
+                id: promptCol
+
+                anchors.fill: parent
+                anchors.margins: Constants.sizeMd
+                spacing: Constants.sizeXs
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Constants.sizeXs
+
+                    ThemedText {
+                        text: "Connect to " + root.pendingSsid
+                        customSize: Constants.sizeSm
+                        font.bold: true
+                        color: Theme.fg
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    SvgIconButton {
+                        icon: "x"
+                        iconSize: Constants.sizeSm
+                        flat: true
+                        onClicked: {
+                            root.pendingSsid = "";
+                            passwordField.text = "";
+                        }
+                    }
+                }
+
+                ThemedTextField {
+                    id: passwordField
+
+                    isPassword: true
+                    placeholderText: "Enter Wi-Fi password..."
+                    onEditingFinished: root.submitPending()
+                }
+
+                ThemedText {
+                    visible: root.connectError !== ""
+                    text: root.connectError
+                    customSize: Constants.sizeXs + 1
+                    color: Theme.accentComplementary
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Constants.sizeSm
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    ThemedButton {
+                        text: "Cancel"
+                        textColor: Theme.muted
+                        onClicked: {
+                            root.pendingSsid = "";
+                            passwordField.text = "";
+                        }
+                    }
+
+                    ThemedButton {
+                        text: root.isConnecting ? "Connecting..." : "Connect"
+                        disabled: root.isConnecting || passwordField.text === ""
+                        onClicked: root.submitPending()
+                    }
+                }
+            }
+        }
 
         ScrollView {
             Layout.fillWidth: true
@@ -160,7 +263,10 @@ Rectangle {
                             iconName: root.getWifiIcon(modelData.signal)
                             isActive: modelData.active
                             canForget: true
-                            onClicked: root.connect(modelData.ssid)
+                            onClicked: {
+                                root.pendingSsid = "";
+                                root.connect(modelData.ssid, "");
+                            }
                             onActionClicked: {
                                 settingsProc.running = true;
                             }
@@ -201,10 +307,22 @@ Rectangle {
                             Layout.fillWidth: true
                             width: parent.width
                             titleText: modelData.ssid
-                            subtitleText: modelData.signal > 75 ? "Excellent signal" : (modelData.signal > 50 ? "Good signal" : "Weak signal")
+                            subtitleText: (modelData.security && modelData.security !== "--" ? (modelData.security + " • ") : "") + (modelData.signal > 75 ? "Excellent signal" : (modelData.signal > 50 ? "Good signal" : "Weak signal"))
                             iconName: root.getWifiIcon(modelData.signal)
                             isActive: false
-                            onClicked: root.connect(modelData.ssid)
+                            onClicked: {
+                                if (!modelData.security || modelData.security === "--") {
+                                    root.pendingSsid = "";
+                                    root.connect(modelData.ssid, "");
+                                } else if (root.pendingSsid === modelData.ssid) {
+                                    root.pendingSsid = "";
+                                    passwordField.text = "";
+                                } else {
+                                    root.pendingSsid = modelData.ssid;
+                                    passwordField.text = "";
+                                    passwordField.textField.forceActiveFocus();
+                                }
+                            }
                         }
 
                     }

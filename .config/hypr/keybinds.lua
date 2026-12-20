@@ -127,6 +127,8 @@ hl.bind("XF86AudioStop", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/media_playe
 
 -- # Toggle App Launcher
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call widgets toggle launcher"))
+-- # Toggle Emoji Picker
+hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("qs ipc call widgets emoji"))
 -- # Toggle Control Center
 hl.bind("CTRL + ALT + S", hl.dsp.exec_cmd("qs ipc call widgets toggle controlCenter"))
 -- # Toggle Power Menu

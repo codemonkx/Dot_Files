@@ -560,7 +560,15 @@ if [ "$DRY_RUN" = false ]; then
     # NetworkManager (Wi-Fi & Ethernet)
     sudo systemctl enable --now NetworkManager.service 2>/dev/null || true
 
-    # Display Manager (enable sddm only if no display manager is already active)
+    # Display Manager (deploy minflair-sddm theme and enable sddm if no display manager is already active)
+    if [ -d "$DOTFILES_DIR/assets/sddm/minflair-sddm" ] && command -v sddm &>/dev/null; then
+        info "Installing minflair-sddm login theme..."
+        sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d
+        sudo cp -rf "$DOTFILES_DIR/assets/sddm/minflair-sddm" /usr/share/sddm/themes/
+        printf "[Theme]\nCurrent=minflair-sddm\n" | sudo tee /etc/sddm.conf.d/minflair.conf >/dev/null
+        ok "SDDM theme (minflair-sddm) configured."
+    fi
+
     if [ ! -e /etc/systemd/system/display-manager.service ] && systemctl list-unit-files | grep -q "sddm.service"; then
         sudo systemctl enable sddm.service 2>/dev/null || true
         ok "Display manager (SDDM) enabled."
