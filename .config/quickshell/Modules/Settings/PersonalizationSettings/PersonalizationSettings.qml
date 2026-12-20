@@ -230,7 +230,7 @@ AppContainer {
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: 4
+                columns: 3
                 columnSpacing: Constants.sizeSm
                 rowSpacing: Constants.sizeSm
 

@@ -136,6 +136,22 @@ QtObject {
             "accent": '#8da101',
             "accentComplementary": '#35a77c'
         }
+    }, {
+        "name": "B&W",
+        "dark": {
+            "name": "B&W",
+            "bg": '#000000',
+            "fg": '#f5f5f5',
+            "accent": '#ffffff',
+            "accentComplementary": '#9e9e9e'
+        },
+        "light": {
+            "name": "B&W Light",
+            "bg": '#ffffff',
+            "fg": '#0a0a0a',
+            "accent": '#111111',
+            "accentComplementary": '#666666'
+        }
     }]
     property string currentScheme: "Default"
     property real bgOpacity: 1
