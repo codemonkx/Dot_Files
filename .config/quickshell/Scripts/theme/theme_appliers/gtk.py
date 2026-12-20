@@ -2,7 +2,7 @@ import os
 import re
 import subprocess
 
-from color_utils import sanitize_color
+from color_utils import blend_hex, sanitize_color
 
 
 def apply(home, colors):
@@ -21,6 +21,9 @@ def apply(home, colors):
     border = colors["border"]
     shadow = colors["shadow"]
     is_dark = colors["is_dark"]
+
+    readable_variant = blend_hex(fg, muted, 0.45)
+    sidebar_bg = blend_hex(bgSecondary, bg, 0.85)
 
     mapping = {
         "primary": accent,
@@ -59,12 +62,12 @@ def apply(home, colors):
         "surface_dim": bg,
         "surface_bright": bgSecondary,
         "surface_container_lowest": bg,
-        "surface_container_low": bgTertiary,
+        "surface_container_low": sidebar_bg,
         "surface_container": bgSecondary,
         "surface_container_high": bgSecondary,
         "surface_container_highest": bgAccent,
         "surface_variant": bgSecondary,
-        "on_surface_variant": muted,
+        "on_surface_variant": readable_variant,
         "surface_tint": bg,
         "outline": border,
         "outline_variant": border,
@@ -88,6 +91,7 @@ def apply(home, colors):
         gtk4_colors += f"  --{k}: {sanitize_color(v)};\n"
     gtk4_colors += "}\n\nselection,\n:selected {\n  background-color: var(--accent);\n  color: var(--background);\n}\n"
     gtk4_colors += "\n.background,\niconview:not(:selected),\n.view:not(:selected) {\n  color: var(--on_surface);\n}\n"
+    gtk4_colors += "\nheaderbar .title,\n.titlebar .title,\n.navigation-sidebar row:not(:selected) {\n  color: var(--on_surface);\n}\n"
 
     gtk3_colors = ""
     for k, v in mapping.items():
@@ -96,6 +100,7 @@ def apply(home, colors):
         "\nselection,\n:selected {\n  background-color: @accent;\n  color: @background;\n}\n"
     )
     gtk3_colors += "\n.background,\niconview:not(:selected),\n.view:not(:selected) {\n  color: @on_surface;\n}\n"
+    gtk3_colors += "\nheaderbar .title,\n.titlebar .title {\n  color: @on_surface;\n}\n"
 
     theme_dir = os.path.join(home, ".themes", "Material-Gnome")
     os.makedirs(os.path.join(theme_dir, "gtk-3.0"), exist_ok=True)
