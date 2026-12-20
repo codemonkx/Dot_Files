@@ -379,7 +379,7 @@ Item {
 
                         Layout.columnSpan: 2
                         Layout.fillWidth: true
-                        implicitHeight: 46
+                        implicitHeight: 54
                         radius: Constants.sizeLg
                         color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                         border.width: 1
@@ -394,32 +394,32 @@ Item {
                             SvgIcon {
                                 flat: true
                                 icon: "tune"
-                                iconSize: Constants.sizeMd
+                                iconSize: Constants.sizeLg
                                 iconColor: Theme.accent
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 1
+                                spacing: 2
 
                                 ThemedText {
                                     text: "Fan & RGB Keyboard"
                                     customSize: Constants.sizeSm
-                                    font.weight: Font.Medium
+                                    font.weight: Font.DemiBold
                                     color: Theme.fg
                                 }
 
                                 ThemedText {
                                     text: "Mode: " + fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1) + "  •  " + fanRgbPage.cpuRpm + " RPM"
-                                    customSize: Constants.size2Xs
+                                    customSize: Constants.sizeXs
                                     color: Theme.muted
                                 }
                             }
 
                             Rectangle {
-                                width: 12
-                                height: 12
-                                radius: 6
+                                width: 14
+                                height: 14
+                                radius: 7
                                 color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
                                 border.width: 1
                                 border.color: Theme.border
@@ -428,7 +428,7 @@ Item {
                             SvgIcon {
                                 flat: true
                                 icon: "chevron-right"
-                                iconSize: Constants.sizeSm
+                                iconSize: Constants.sizeMd
                                 iconColor: Theme.muted
                             }
                         }

@@ -104,7 +104,7 @@ Item {
             id: contentCol
 
             width: parent.width
-            spacing: Constants.sizeSm
+            spacing: Constants.sizeMd
 
             // Fan Speed & Mode Card
             Card {
@@ -113,34 +113,34 @@ Item {
                 useBorder: true
                 borderColor: Theme.border
                 backgroundColor: Theme.bgSecondary
-                contentPadding: Constants.sizeMd
+                contentPadding: Constants.sizeLg
 
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: Constants.sizeSm
+                    spacing: Constants.sizeMd
 
                     RowLayout {
                         Layout.fillWidth: true
 
                         ThemedText {
                             text: "Fan Speed"
-                            customSize: Constants.sizeSm
+                            customSize: Constants.sizeMd
                             font.bold: true
                             color: Theme.fg
                             Layout.fillWidth: true
                         }
 
                         ThemedText {
-                            text: "CPU " + root.cpuRpm + " RPM  •  GPU " + root.gpuRpm + " RPM"
-                            customSize: Constants.sizeXs
+                            text: "CPU " + root.cpuRpm + "  •  GPU " + root.gpuRpm + " RPM"
+                            customSize: Constants.sizeSm
                             color: Theme.accent
-                            font.weight: Font.Medium
+                            font.weight: Font.DemiBold
                         }
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Constants.sizeXs
+                        spacing: Constants.sizeSm
 
                         Repeater {
                             model: [
@@ -153,7 +153,7 @@ Item {
                                 readonly property bool isCurrent: root.fanMode === modelData.id
 
                                 Layout.fillWidth: true
-                                implicitHeight: 34
+                                implicitHeight: 40
                                 radius: Constants.sizeSm
                                 color: isCurrent
                                     ? Theme.accent
@@ -164,8 +164,9 @@ Item {
                                 ThemedText {
                                     anchors.centerIn: parent
                                     text: modelData.label
-                                    customSize: Constants.sizeXs
+                                    customSize: Constants.sizeSm
                                     font.bold: isCurrent
+                                    font.weight: isCurrent ? Font.Bold : Font.Medium
                                     color: isCurrent ? Theme.bg : Theme.fg
                                 }
 
@@ -193,137 +194,55 @@ Item {
                 useBorder: true
                 borderColor: Theme.border
                 backgroundColor: Theme.bgSecondary
-                contentPadding: Constants.sizeMd
+                contentPadding: Constants.sizeLg
 
                 ColumnLayout {
                     anchors.fill: parent
-                    spacing: Constants.sizeSm
+                    spacing: Constants.sizeMd
 
-                    // Brightness
                     RowLayout {
                         Layout.fillWidth: true
 
                         ThemedText {
                             text: "RGB Keyboard"
-                            customSize: Constants.sizeSm
+                            customSize: Constants.sizeMd
                             font.bold: true
                             color: Theme.fg
                             Layout.fillWidth: true
                         }
 
+                        // Match Theme Color Pill
                         Rectangle {
-                            width: 14
-                            height: 14
-                            radius: 7
-                            color: Qt.rgba(root.rgbR / 255, root.rgbG / 255, root.rgbB / 255, 1.0)
-                            border.width: 1
-                            border.color: Theme.border
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Constants.sizeXs
-
-                        Repeater {
-                            model: [
-                                { "val": 0, "label": "Off" },
-                                { "val": 1, "label": "Low" },
-                                { "val": 2, "label": "Med" },
-                                { "val": 3, "label": "High" }
-                            ]
-
-                            delegate: Rectangle {
-                                readonly property bool isCur: root.kbdBrightness === modelData.val
-
-                                Layout.fillWidth: true
-                                implicitHeight: 30
-                                radius: Constants.sizeXs
-                                color: isCur
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-                                    : (bMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                                border.width: 1
-                                border.color: isCur ? Theme.accent : Theme.border
-
-                                ThemedText {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    customSize: Constants.sizeXs
-                                    font.bold: isCur
-                                    color: isCur ? Theme.accent : Theme.fg
-                                }
-
-                                MouseArea {
-                                    id: bMouse
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.kbdBrightness = modelData.val;
-                                        root.runAction(["brightness", String(modelData.val)]);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Color Swatches + Match Theme
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        Repeater {
-                            model: root.colorPresets
-
-                            delegate: Item {
-                                readonly property bool isSelected: Math.abs(root.rgbR - modelData.r) < 6
-                                    && Math.abs(root.rgbG - modelData.g) < 6
-                                    && Math.abs(root.rgbB - modelData.b) < 6
-
-                                Layout.fillWidth: true
-                                implicitHeight: 28
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 24
-                                    height: 24
-                                    radius: 12
-                                    color: Qt.rgba(modelData.r / 255, modelData.g / 255, modelData.b / 255, 1.0)
-                                    border.width: isSelected ? 2 : 1
-                                    border.color: isSelected ? Theme.fg : Theme.border
-                                    scale: cMouse.containsMouse ? 1.12 : 1.0
-                                }
-
-                                MouseArea {
-                                    id: cMouse
-
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.applyRgb(root.rgbMode, modelData.r, modelData.g, modelData.b, root.rgbSpeed)
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            implicitWidth: themeLbl.implicitWidth + 14
-                            implicitHeight: 26
-                            radius: 13
+                            implicitWidth: themeRow.implicitWidth + 18
+                            implicitHeight: 28
+                            radius: 14
                             color: tMouse.containsMouse
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
                                 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
                             border.width: 1
                             border.color: Theme.accent
 
-                            ThemedText {
-                                id: themeLbl
+                            RowLayout {
+                                id: themeRow
 
                                 anchors.centerIn: parent
-                                text: "Theme"
-                                customSize: Constants.size2Xs
-                                font.bold: true
-                                color: Theme.accent
+                                spacing: 6
+
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    radius: 5
+                                    color: Qt.rgba(root.rgbR / 255, root.rgbG / 255, root.rgbB / 255, 1.0)
+                                    border.width: 1
+                                    border.color: Theme.border
+                                }
+
+                                ThemedText {
+                                    text: "Match Theme"
+                                    customSize: Constants.sizeXs
+                                    font.bold: true
+                                    color: Theme.accent
+                                }
                             }
 
                             MouseArea {
@@ -343,41 +262,164 @@ Item {
                         }
                     }
 
-                    // Lighting Effects
-                    RowLayout {
+                    // Brightness
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: Constants.sizeXs
+                        spacing: 6
 
-                        Repeater {
-                            model: root.effectsList
+                        ThemedText {
+                            text: "Brightness"
+                            customSize: Constants.sizeXs
+                            color: Theme.muted
+                            font.weight: Font.Medium
+                        }
 
-                            delegate: Rectangle {
-                                readonly property bool isCur: root.rgbMode === modelData.id
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Constants.sizeXs
 
-                                Layout.fillWidth: true
-                                implicitHeight: 30
-                                radius: Constants.sizeXs
-                                color: isCur
-                                    ? Theme.accent
-                                    : (eMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                                border.width: 1
-                                border.color: isCur ? Theme.accent : Theme.border
+                            Repeater {
+                                model: [
+                                    { "val": 0, "label": "Off" },
+                                    { "val": 1, "label": "Low" },
+                                    { "val": 2, "label": "Med" },
+                                    { "val": 3, "label": "High" }
+                                ]
 
-                                ThemedText {
-                                    anchors.centerIn: parent
-                                    text: modelData.label
-                                    customSize: Constants.sizeXs
-                                    font.bold: isCur
-                                    color: isCur ? Theme.bg : Theme.fg
+                                delegate: Rectangle {
+                                    readonly property bool isCur: root.kbdBrightness === modelData.val
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 36
+                                    radius: Constants.sizeXs
+                                    color: isCur
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                        : (bMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                                    border.width: 1
+                                    border.color: isCur ? Theme.accent : Theme.border
+
+                                    ThemedText {
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        customSize: Constants.sizeSm
+                                        font.bold: isCur
+                                        color: isCur ? Theme.accent : Theme.fg
+                                    }
+
+                                    MouseArea {
+                                        id: bMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.kbdBrightness = modelData.val;
+                                            root.runAction(["brightness", String(modelData.val)]);
+                                        }
+                                    }
                                 }
+                            }
+                        }
+                    }
 
-                                MouseArea {
-                                    id: eMouse
+                    // Color Swatches
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
 
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed)
+                        ThemedText {
+                            text: "Color"
+                            customSize: Constants.sizeXs
+                            color: Theme.muted
+                            font.weight: Font.Medium
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Repeater {
+                                model: root.colorPresets
+
+                                delegate: Item {
+                                    readonly property bool isSelected: Math.abs(root.rgbR - modelData.r) < 6
+                                        && Math.abs(root.rgbG - modelData.g) < 6
+                                        && Math.abs(root.rgbB - modelData.b) < 6
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 34
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 28
+                                        height: 28
+                                        radius: 14
+                                        color: Qt.rgba(modelData.r / 255, modelData.g / 255, modelData.b / 255, 1.0)
+                                        border.width: isSelected ? 2 : 1
+                                        border.color: isSelected ? Theme.fg : Theme.border
+                                        scale: cMouse.containsMouse ? 1.12 : 1.0
+                                    }
+
+                                    MouseArea {
+                                        id: cMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.applyRgb(root.rgbMode, modelData.r, modelData.g, modelData.b, root.rgbSpeed)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Lighting Effects
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        ThemedText {
+                            text: "Effect"
+                            customSize: Constants.sizeXs
+                            color: Theme.muted
+                            font.weight: Font.Medium
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Constants.sizeXs
+
+                            Repeater {
+                                model: root.effectsList
+
+                                delegate: Rectangle {
+                                    readonly property bool isCur: root.rgbMode === modelData.id
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 36
+                                    radius: Constants.sizeXs
+                                    color: isCur
+                                        ? Theme.accent
+                                        : (eMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                                    border.width: 1
+                                    border.color: isCur ? Theme.accent : Theme.border
+
+                                    ThemedText {
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        customSize: Constants.sizeSm
+                                        font.bold: isCur
+                                        color: isCur ? Theme.bg : Theme.fg
+                                    }
+
+                                    MouseArea {
+                                        id: eMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.applyRgb(modelData.id, root.rgbR, root.rgbG, root.rgbB, root.rgbSpeed)
+                                    }
                                 }
                             }
                         }
@@ -391,7 +433,7 @@ Item {
 
                         ThemedText {
                             text: "Speed"
-                            customSize: Constants.sizeXs
+                            customSize: Constants.sizeSm
                             color: Theme.muted
                             Layout.rightMargin: 4
                         }
@@ -407,7 +449,7 @@ Item {
                                 readonly property bool isCur: root.rgbSpeed === modelData.val
 
                                 Layout.fillWidth: true
-                                implicitHeight: 26
+                                implicitHeight: 32
                                 radius: Constants.sizeXs
                                 color: isCur
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
@@ -418,7 +460,7 @@ Item {
                                 ThemedText {
                                     anchors.centerIn: parent
                                     text: modelData.label
-                                    customSize: Constants.size2Xs
+                                    customSize: Constants.sizeSm
                                     font.bold: isCur
                                     color: isCur ? Theme.accent : Theme.fg
                                 }
