@@ -24,8 +24,14 @@ Item {
     }
 
     function applyNightLight(state) {
+        let temp = displayProfileService.nightLightTemperature.toString();
         if (state) {
-            nightLightProc.command = ["hyprsunset", "-t", displayProfileService.nightLightTemperature.toString()];
+            nightLightProc.command = [
+                "sh", "-c",
+                "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || true; else exec hyprsunset -t \"$1\"; fi",
+                "hyprsunset-ctl",
+                temp
+            ];
             nightLightProc.running = false;
             nightLightProc.running = true;
         } else {
@@ -158,7 +164,7 @@ Item {
     Process {
         id: pkillSunsetProc
 
-        command: ["pkill", "hyprsunset"]
+        command: ["pkill", "-x", "hyprsunset"]
     }
 
     Process {

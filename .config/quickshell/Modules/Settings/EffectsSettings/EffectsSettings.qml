@@ -224,17 +224,17 @@ AppContainer {
         icon: "moon"
 
         SettingToggle {
-            label: "Night Light"
-            description: "Warm screen color temperature using hyprsunset"
+            label: "Night Light / Color Temp"
+            description: "Apply custom screen color temperature (warm or cool) via hyprsunset"
             bindTarget: DisplayProfileService
             bindProperty: "nightLightActive"
         }
 
         SettingSpinBox {
             label: "Color Temperature"
-            description: "Lower values produce a warmer amber tint"
+            description: "Lower values look warmer; above 6500 K gives a cooler, crisper white"
             from: 2500
-            to: 6500
+            to: 9000
             stepSize: 250
             defaultValue: 4500
             suffix: " K"
