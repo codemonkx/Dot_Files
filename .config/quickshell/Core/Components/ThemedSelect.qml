@@ -13,6 +13,7 @@ SettingRowTemplate {
     property var model: []
     property int currentIndex: 0
     property int comboWidth: 160
+    property int comboRadius: Constants.sizeXs
     property string fallbackText: "Auto"
     property var iconMap: ({
     })
@@ -170,7 +171,7 @@ SettingRowTemplate {
 
         background: Rectangle {
             color: internalCombo.down || internalCombo.hovered || internalCombo.popup.visible ? Theme.bgTertiary : Theme.bgSecondary
-            radius: Constants.sizeXs
+            radius: root.comboRadius
             border.width: 1
             border.color: internalCombo.popup.visible ? Theme.accent : Theme.border
 

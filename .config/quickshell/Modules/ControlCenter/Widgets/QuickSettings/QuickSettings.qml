@@ -291,39 +291,12 @@ Item {
                 Layout.fillWidth: true
                 spacing: Constants.sizeXs
 
-                // Battery Status Pill
-                Rectangle {
-                    visible: SystemInfoService.hasBattery
-                    implicitWidth: batRow.implicitWidth + 20
-                    implicitHeight: 34
-                    radius: 17
-                    color: Theme.bgSecondary
-                    border.width: 1
-                    border.color: Theme.border
-
-                    RowLayout {
-                        id: batRow
-
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        SvgIcon {
-                            flat: true
-                            icon: SystemInfoService.batteryStatus === "Charging" ? "charger-filled" : "charger"
-                            iconSize: 15
-                            iconColor: Theme.accent
-                        }
-
-                        ThemedText {
-                            text: SystemInfoService.batteryPercentage + (SystemInfoService.batteryStatus ? (" · " + SystemInfoService.batteryStatus) : "")
-                            customSize: Constants.sizeXs
-                            font.weight: Font.DemiBold
-                            color: Theme.fg
-                        }
-                    }
-                }
-
-                Item {
+                ThemedText {
+                    text: "Quick Settings"
+                    customSize: Constants.sizeMd
+                    font.bold: true
+                    color: Theme.fg
+                    Layout.leftMargin: 4
                     Layout.fillWidth: true
                 }
 
@@ -485,15 +458,16 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
+                        anchors.leftMargin: 10
                         anchors.rightMargin: 14
-                        spacing: 12
+                        spacing: 10
 
                         Rectangle {
                             width: 34
                             height: 34
                             radius: 17
                             color: Theme.bgTertiary
+                            Layout.alignment: Qt.AlignVCenter
 
                             SvgIcon {
                                 anchors.centerIn: parent
@@ -506,6 +480,7 @@ Item {
 
                         ColumnLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
                             spacing: 1
 
                             ThemedText {
@@ -513,6 +488,8 @@ Item {
                                 customSize: Constants.sizeSm
                                 font.weight: Font.DemiBold
                                 color: Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
                             }
 
                             ThemedText {
@@ -521,6 +498,8 @@ Item {
                                     + (fanRgbPage.musicSync ? "  •  Music Sync" : "")
                                 customSize: Constants.sizeXs
                                 color: Theme.muted
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
                             }
                         }
 
@@ -594,6 +573,8 @@ Item {
 
                         Divider {
                             Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            Layout.bottomMargin: 2
                         }
 
                         ThemedSelect {
@@ -605,6 +586,7 @@ Item {
                             model: root.audioOutputLabels
                             currentIndex: root.audioOutputIndex
                             comboWidth: 220
+                            comboRadius: 19
                             fallbackText: "Select output"
                             onActivated: (index) => root.selectAudioOutput(index)
                         }
@@ -618,6 +600,7 @@ Item {
                             model: root.micInputLabels
                             currentIndex: root.micInputIndex
                             comboWidth: 220
+                            comboRadius: 19
                             fallbackText: "Select microphone"
                             onActivated: (index) => root.selectMicInput(index)
                         }

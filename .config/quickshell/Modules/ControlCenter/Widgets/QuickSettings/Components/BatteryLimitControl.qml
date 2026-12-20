@@ -25,8 +25,8 @@ QuickSettingsTile {
 
     isActive: root.isLimitActive
     icon: (SystemInfoService.batteryStatus === "Charging" || root.isActive) ? "charger-filled" : "charger"
-    label: "Battery"
-    subtitle: root.batteryStateText
+    label: "Charge Limit"
+    subtitle: root.disabled ? "Unsupported" : (root.isLimitActive ? ("80% Cap • " + SystemInfoService.batteryPercentage) : ("Off • " + SystemInfoService.batteryPercentage))
     onMenuClicked: clicked()
     onClicked: {
         if (!root.disabled)

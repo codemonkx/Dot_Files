@@ -26,16 +26,16 @@ Rectangle {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: root.compact ? 10 : 12
-        anchors.rightMargin: root.compact ? 12 : 14
-        spacing: root.compact ? 10 : 12
+        anchors.leftMargin: 10
+        anchors.rightMargin: 14
+        spacing: 10
 
         // Circular icon hit target
         Rectangle {
             id: iconBg
 
-            width: root.compact ? 30 : 36
-            height: root.compact ? 30 : 36
+            width: root.compact ? 32 : 34
+            height: root.compact ? 32 : 34
             radius: width / 2
             color: root.isActive
                 ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)

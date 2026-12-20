@@ -30,10 +30,6 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: Theme.bgTertiary
-        border.width: 1
-        border.color: dragArea.containsMouse || dragArea.pressed
-            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-            : Theme.border
         clip: true
 
         // Active filled pill bar

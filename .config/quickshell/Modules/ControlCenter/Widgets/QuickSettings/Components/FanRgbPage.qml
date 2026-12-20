@@ -118,7 +118,7 @@ Item {
             // Fan Speed & Mode Card
             Card {
                 Layout.fillWidth: true
-                cardRadius: Constants.sizeLg
+                cardRadius: 22
                 useBorder: true
                 borderColor: Theme.border
                 backgroundColor: Theme.bgSecondary
@@ -163,12 +163,12 @@ Item {
 
                                 Layout.fillWidth: true
                                 implicitHeight: 40
-                                radius: Constants.sizeSm
+                                radius: 20
                                 color: isCurrent
                                     ? Theme.accent
                                     : (fanMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                                border.width: 1
-                                border.color: isCurrent ? Theme.accent : Theme.border
+                                border.width: isCurrent ? 0 : 1
+                                border.color: Theme.border
 
                                 ThemedText {
                                     anchors.centerIn: parent
@@ -199,7 +199,7 @@ Item {
             // RGB Keyboard Card
             Card {
                 Layout.fillWidth: true
-                cardRadius: Constants.sizeLg
+                cardRadius: 22
                 useBorder: true
                 borderColor: Theme.border
                 backgroundColor: Theme.bgSecondary
@@ -298,19 +298,19 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: 36
-                                    radius: Constants.sizeXs
+                                    radius: 18
                                     color: isCur
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                        ? Theme.accent
                                         : (bMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                                    border.width: 1
-                                    border.color: isCur ? Theme.accent : Theme.border
+                                    border.width: isCur ? 0 : 1
+                                    border.color: Theme.border
 
                                     ThemedText {
                                         anchors.centerIn: parent
                                         text: modelData.label
                                         customSize: Constants.sizeSm
                                         font.bold: isCur
-                                        color: isCur ? Theme.accent : Theme.fg
+                                        color: isCur ? Theme.bg : Theme.fg
                                     }
 
                                     MouseArea {
@@ -404,12 +404,12 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: 36
-                                    radius: Constants.sizeXs
+                                    radius: 18
                                     color: isCur
                                         ? Theme.accent
                                         : (eMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                                    border.width: 1
-                                    border.color: isCur ? Theme.accent : Theme.border
+                                    border.width: isCur ? 0 : 1
+                                    border.color: Theme.border
 
                                     ThemedText {
                                         anchors.centerIn: parent
@@ -437,13 +437,13 @@ Item {
                         // Music Sync (Audio Reactive for FLACBOX / any playing audio)
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 40
-                            radius: Constants.sizeXs
+                            implicitHeight: 42
+                            radius: 21
                             color: root.musicSync
                                 ? Theme.accent
                                 : (musicMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
-                            border.width: 1
-                            border.color: root.musicSync ? Theme.accent : Theme.border
+                            border.width: root.musicSync ? 0 : 1
+                            border.color: Theme.border
 
                             RowLayout {
                                 anchors.fill: parent
@@ -515,19 +515,19 @@ Item {
 
                                 Layout.fillWidth: true
                                 implicitHeight: 32
-                                radius: Constants.sizeXs
+                                radius: 16
                                 color: isCur
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    ? Theme.accent
                                     : Theme.bg
-                                border.width: 1
-                                border.color: isCur ? Theme.accent : Theme.border
+                                border.width: isCur ? 0 : 1
+                                border.color: Theme.border
 
                                 ThemedText {
                                     anchors.centerIn: parent
                                     text: modelData.label
                                     customSize: Constants.sizeSm
                                     font.bold: isCur
-                                    color: isCur ? Theme.accent : Theme.fg
+                                    color: isCur ? Theme.bg : Theme.fg
                                 }
 
                                 MouseArea {
