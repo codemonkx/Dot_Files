@@ -65,65 +65,50 @@ def read_keyboards():
 last = read_last()
 state = None
 
-# The bind can run a few milliseconds before the compositor updates the lock
-# state, so give it a moment before reading the LED or Hyprland's devices.
-time.sleep(0.03)
+# Give the compositor and kernel LEDs a moment to finish toggling
+time.sleep(0.06)
 
-# The LED reflects the kernel lock state and is updated by the compositor.
-# Poll briefly because the bind can run before the LED changes. The first run
-# after a reboot has no previous state, so the LED value is used directly.
-led = read_led()
-if led is not None:
-    if last is None:
-        state = led
-    else:
-        previous = last == "ON"
-        for _ in range(10):
-            led = read_led()
-            if led is not None and led != previous:
-                state = led
-                break
-            time.sleep(0.02)
-
-# The LED may be missing, stale, or belong to a different sub-device. Fall back
-# to Hyprland's device list and look for the keyboard whose state changed.
-if state is None:
-    previous_map = {}
-    if os.path.exists(map_file):
-        try:
-            with open(map_file) as f:
-                previous_map = json.load(f)
-        except Exception:
-            pass
-
-    keyboards = []
-    current_map = {}
-    changed = []
-    for _ in range(10):
-        keyboards = read_keyboards()
-        current_map = {k["name"]: bool(k.get(prop, False)) for k in keyboards}
-        changed = [
-            name for name, value in current_map.items()
-            if name in previous_map and previous_map[name] != value
-        ]
-        if changed:
-            break
-        time.sleep(0.02)
-
+previous_map = {}
+if os.path.exists(map_file):
     try:
-        with open(map_file, "w") as f:
-            json.dump(current_map, f)
-    except OSError:
+        with open(map_file) as f:
+            previous_map = json.load(f)
+    except Exception:
         pass
 
+keyboards = []
+current_map = {}
+changed = []
+for _ in range(8):
+    keyboards = read_keyboards()
+    current_map = {k["name"]: bool(k.get(prop, False)) for k in keyboards}
+    changed = [
+        name for name, value in current_map.items()
+        if name in previous_map and previous_map[name] != value
+    ]
     if changed:
-        state = current_map[changed[0]]
+        break
+    time.sleep(0.02)
 
-# Nothing observable changed: this is the first run or every backend lags, so
-# toggle the last reported state. Without history, trust the main keyboard.
-if state is None:
-    if last is not None:
-        state = (last == "OFF")
+try:
+    with open(map_file, "w") as f:
+        json.dump(current_map, f)
+except OSError:
+    pass
+
+if changed:
+    state = current_map[changed[0]]
+else:
+    # Read real LEDs (active if any keyboard LED is 1) or main keyboard state; never blindly invert
+    led_vals = []
+    for path in sorted(glob.glob(f"/sys/class/leds/input*::{led_name}/brightness")):
+        try:
+            with open(path) as f:
+                led_vals.append(f.read().strip() == "1")
+        except OSError:
+            continue
+    if led_vals:
+        state = any(led_vals)
     else:
         main_kb = next((k for k in keyboards if k.get("main")), (keyboards[0] if keyboards else {}))
         state = bool(main_kb.get(prop, False))
