@@ -489,11 +489,12 @@ DESKTOP
         fi
     fi
 
-    # Configure GTK dark mode preference
+    # Configure GTK dark mode preference and disable GTK animations
     if command -v gsettings &>/dev/null && [ "$DRY_RUN" = false ]; then
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
-        ok "Configured GTK prefer-dark interface scheme."
+        gsettings set org.gnome.desktop.interface enable-animations false 2>/dev/null || true
+        ok "Configured GTK prefer-dark scheme with animations disabled."
     fi
 fi
 

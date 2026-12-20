@@ -126,13 +126,14 @@ def apply(home, colors):
         except OSError:
             pass
 
-    # Ensure Nautilus gridview spacing isn't inflated by large margins in Material-Gnome
+    # Ensure Nautilus gridview spacing isn't inflated by large margins and disable animations in Material-Gnome
     for css_name in ("gtk.css", "gtk-dark.css"):
         css_file = os.path.join(theme_dir, "gtk-4.0", css_name)
         if os.path.isfile(css_file):
             try:
                 with open(css_file, "r") as f:
                     css_txt = f.read()
+                changed = False
                 marker = "/* tight-nautilus-grid */"
                 if marker not in css_txt:
                     css_txt += (
@@ -140,6 +141,20 @@ def apply(home, colors):
                         "gridview > child { padding: 2px; }\n"
                         "gridview > child box { border-spacing: 4px; margin: 4px; }\n"
                     )
+                    changed = True
+                anim_marker = "/* no-gtk-animations */"
+                if anim_marker not in css_txt:
+                    css_txt += (
+                        f"\n{anim_marker}\n"
+                        "*, *:hover, *:active, *:focus, *:selected,\n"
+                        "gridview > child, gridview > child:hover, gridview > child:active {\n"
+                        "  transition-property: none;\n"
+                        "  transition-duration: 0ms;\n"
+                        "  animation: none;\n"
+                        "}\n"
+                    )
+                    changed = True
+                if changed:
                     with open(css_file, "w") as f:
                         f.write(css_txt)
             except OSError:
@@ -191,6 +206,16 @@ def apply(home, colors):
         ],
         stderr=subprocess.DEVNULL,
     )
+    subprocess.run(
+        [
+            "gsettings",
+            "set",
+            "org.gnome.desktop.interface",
+            "enable-animations",
+            "false",
+        ],
+        stderr=subprocess.DEVNULL,
+    )
 
     for ini in [
         os.path.join(home, ".config", "gtk-3.0", "settings.ini"),
@@ -206,6 +231,15 @@ def apply(home, colors):
                     content,
                     flags=re.MULTILINE,
                 )
+                if re.search(r"^gtk-enable-animations=", content, flags=re.MULTILINE):
+                    content = re.sub(
+                        r"^gtk-enable-animations=.*",
+                        "gtk-enable-animations=0",
+                        content,
+                        flags=re.MULTILINE,
+                    )
+                else:
+                    content = content.rstrip() + "\ngtk-enable-animations=0\n"
                 with open(ini, "w") as f:
                     f.write(content)
             except Exception:
