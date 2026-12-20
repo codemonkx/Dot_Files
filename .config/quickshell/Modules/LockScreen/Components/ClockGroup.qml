@@ -27,8 +27,9 @@ ColumnLayout {
                 let h = t.getHours() % 12 || 12;
                 return h.toString().padStart(2, "0");
             }
-            customSize: 108
+            customSize: 132
             font.weight: Font.Bold
+            font.letterSpacing: -3
             color: Theme.fg
         }
 
@@ -36,10 +37,10 @@ ColumnLayout {
             id: colonText
 
             text: ":"
-            customSize: 108
-            font.weight: Font.Light
+            customSize: 124
+            font.weight: Font.ExtraLight
             color: Theme.accent
-            opacity: colonTimer.colonVisible ? 1 : 0.25
+            opacity: colonTimer.colonVisible ? 0.9 : 0.25
 
             Timer {
                 id: colonTimer
@@ -63,9 +64,10 @@ ColumnLayout {
 
         ThemedText {
             text: Qt.formatTime(SystemInfoService.currentTime, "mm")
-            customSize: 108
+            customSize: 132
             font.weight: Font.ExtraLight
-            color: Theme.accent
+            font.letterSpacing: -3
+            color: Theme.fg
         }
 
         ThemedText {

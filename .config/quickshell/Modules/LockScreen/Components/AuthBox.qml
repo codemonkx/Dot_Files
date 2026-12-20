@@ -32,8 +32,8 @@ Item {
             passwordInput.text = "";
 
     }
-    implicitWidth: 400
-    implicitHeight: contentLayout.implicitHeight + (Constants.sizeXl * 2)
+    implicitWidth: 340
+    implicitHeight: contentLayout.implicitHeight + 16
     width: implicitWidth
     height: implicitHeight
     states: [
@@ -107,29 +107,10 @@ Item {
         }
     }
 
-    ThemedShadow {
-        anchors.fill: cardBg
-        radius: cardBg.radius
-        active: true
-        opacity: Theme.isDark ? 0.6 : 0.3
-    }
-
-    Rectangle {
+    Item {
         id: cardBg
 
         anchors.fill: parent
-        radius: 26
-        // Translucent glass surface over blurred wallpaper
-        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.bg.a * 0.68)
-        border.color: rootBox.authFailed ? Theme.accentComplementary : (passwordInput.activeFocus ? Theme.accent : Theme.border)
-        border.width: 1
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
-            color: Theme.bgSecondary
-        }
 
         MouseArea {
             anchors.fill: parent
@@ -139,14 +120,6 @@ Item {
                 passwordInput.forceActiveFocus();
             }
         }
-
-        Behavior on border.color {
-            ColorAnimation {
-                duration: Constants.animFast
-            }
-
-        }
-
     }
 
     // Hidden native text field for keyboard capture
@@ -177,30 +150,31 @@ Item {
         id: contentLayout
 
         anchors.centerIn: parent
-        width: parent.width - (Constants.sizeXl * 2)
-        spacing: Constants.sizeLg
+        width: parent.width
+        spacing: 14
 
-        // User Avatar and Name
-        RowLayout {
-            Layout.alignment: Qt.AlignLeft
-            spacing: Constants.sizeMd
+        // Centered Avatar + Username
+        ColumnLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 10
 
             Rectangle {
                 id: avatarOuter
 
-                width: 52
-                height: 52
+                Layout.alignment: Qt.AlignHCenter
+                width: 78
+                height: 78
                 radius: width / 2
-                color: "transparent"
-                border.color: Theme.accent
-                border.width: 1.5
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.45)
+                border.color: rootBox.authFailed ? Theme.accentComplementary : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.35)
+                border.width: 2
 
                 Rectangle {
                     id: avatarInner
 
                     anchors.centerIn: parent
-                    width: 44
-                    height: 44
+                    width: 68
+                    height: 68
                     radius: width / 2
                     color: Theme.bg
                     clip: true
@@ -219,8 +193,6 @@ Item {
 
                         layer.effect: MultiEffect {
                             maskEnabled: true
-                            // Keep a real 0..1 alpha ramp so the antialiased
-                            // circle edge is not promoted to fully opaque.
                             maskThresholdMin: 0.5
                             maskSpreadAtMin: 1
 
@@ -246,7 +218,7 @@ Item {
                     ThemedText {
                         anchors.centerIn: parent
                         text: (SystemStats.username ? SystemStats.username.charAt(0).toUpperCase() : "U")
-                        customSize: Constants.sizeLg
+                        customSize: Constants.sizeXl
                         font.bold: true
                         color: Theme.accent
                         visible: !faceImage.visible
@@ -256,37 +228,28 @@ Item {
 
             }
 
-            ColumnLayout {
-                spacing: Constants.size3Xs
-                Layout.alignment: Qt.AlignVCenter
-
-                ThemedText {
-                    text: SystemStats.username || "User"
-                    customSize: Constants.sizeMd
-                    font.bold: true
-                    color: Theme.fg
-                }
-
-                ThemedText {
-                    text: "@" + (SystemStats.hostname || "arch")
-                    customSize: Constants.sizeXs + 3
-                    color: Theme.muted
-                }
-
+            ThemedText {
+                Layout.alignment: Qt.AlignHCenter
+                text: SystemStats.username || "User"
+                customSize: 16
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.4
+                color: Theme.fg
             }
 
         }
 
-        // Styled Password Input Box
+        // Frosted Pill Password Input
         Rectangle {
             id: inputContainer
 
-            Layout.fillWidth: true
-            Layout.preferredHeight: 48
-            radius: 24
-            color: Theme.bgTertiary
-            border.color: rootBox.authFailed ? Theme.accentComplementary : (passwordInput.activeFocus ? Theme.accent : Theme.border)
-            border.width: passwordInput.activeFocus ? 1.5 : 1
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 300
+            Layout.preferredHeight: 44
+            radius: 22
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.58)
+            border.color: rootBox.authFailed ? Theme.accentComplementary : (passwordInput.activeFocus ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.45) : Theme.border)
+            border.width: 1
 
             RowLayout {
                 anchors.fill: parent

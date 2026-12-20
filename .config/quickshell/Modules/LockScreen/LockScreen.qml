@@ -334,54 +334,46 @@ Item {
                         }
                     ]
 
-                    ColumnLayout {
-                        id: centerGroup
+                    ClockGroup {
+                        id: clockGroup
 
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -Constants.sizeLg
-                        spacing: Constants.size2Xl
-                        width: Math.min(parent.width - 48, 520)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: Math.round(parent.height * 0.13)
 
-                        ClockGroup {
-                            id: clockGroup
-
-                            Layout.alignment: Qt.AlignHCenter
-
-                            transform: Translate {
-                                id: clockTranslate
-                            }
-
+                        transform: Translate {
+                            id: clockTranslate
                         }
+                    }
 
-                        AuthBox {
-                            id: authBox
+                    AuthBox {
+                        id: authBox
 
-                            Layout.alignment: Qt.AlignHCenter
-                            backgroundItem: bgRect
-                            typedPassword: root.typedPassword
-                            authFailed: ipcController.authFailed
-                            authenticating: ipcController.authenticating
-                            locked: lockManager.locked
-                            onPasswordChanged: (text) => {
-                                root.typedPassword = text;
-                                if (text.length > 0)
-                                    ipcController.authFailed = false;
-
-                            }
-                            onSubmitPassword: (pwd) => {
-                                ipcController.submitPassword(pwd);
-                            }
-                            onClearRequested: () => {
-                                root.typedPassword = "";
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: Math.round(parent.height * 0.10)
+                        backgroundItem: bgRect
+                        typedPassword: root.typedPassword
+                        authFailed: ipcController.authFailed
+                        authenticating: ipcController.authenticating
+                        locked: lockManager.locked
+                        onPasswordChanged: (text) => {
+                            root.typedPassword = text;
+                            if (text.length > 0)
                                 ipcController.authFailed = false;
-                            }
-
-                            transform: Translate {
-                                id: authTranslate
-                            }
 
                         }
+                        onSubmitPassword: (pwd) => {
+                            ipcController.submitPassword(pwd);
+                        }
+                        onClearRequested: () => {
+                            root.typedPassword = "";
+                            ipcController.authFailed = false;
+                        }
 
+                        transform: Translate {
+                            id: authTranslate
+                        }
                     }
 
                     // Top-left Greeting + Weather pill
