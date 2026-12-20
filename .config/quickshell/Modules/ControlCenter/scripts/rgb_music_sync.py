@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audio-reactive RGB keyboard brightness sync using cava (keeps static color)."""
+"""Smooth percentage-based audio-reactive RGB sync using cava (keeps static color)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 
 KBD_DIR = Path("/sys/class/leds/asus::kbd_backlight")
 BRIGHTNESS_FILE = KBD_DIR / "brightness"
+MAX_BRIGHTNESS_FILE = KBD_DIR / "max_brightness"
 RGB_MODE_FILE = KBD_DIR / "kbd_rgb_mode"
 STATE_FILE = Path.home() / ".cache" / "quickshell" / "kbd_rgb.json"
 
@@ -34,9 +35,10 @@ def _load_base_color() -> tuple[int, int, int]:
     return 122, 162, 247
 
 
-def _write_brightness(val: int) -> None:
+def _set_max_brightness() -> None:
     try:
-        BRIGHTNESS_FILE.write_text(f"{val}\n")
+        max_b = MAX_BRIGHTNESS_FILE.read_text().strip() if MAX_BRIGHTNESS_FILE.is_file() else "3"
+        BRIGHTNESS_FILE.write_text(f"{max_b}\n")
     except OSError:
         pass
 
@@ -54,7 +56,7 @@ def main() -> None:
 
     cava_cfg = (
         "[general]\n"
-        "framerate = 20\n"
+        "framerate = 30\n"
         "bars = 4\n"
         "autosens = 1\n"
         "[input]\n"
@@ -69,7 +71,7 @@ def main() -> None:
         "bar_delimiter = 59\n"
         "[smoothing]\n"
         "monstercat = 1\n"
-        "gravity = 120\n"
+        "gravity = 100\n"
     )
 
     with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as tf:
@@ -84,15 +86,14 @@ def main() -> None:
         bufsize=1,
     )
 
-    last_b = -1
-    last_rgb = (-1, -1, -1)
+    # Keep hardware brightness at max so 0-255 RGB scaling gives full smooth 0-100% range
+    _set_max_brightness()
+
+    base = _load_base_color()
     last_color_check = 0.0
     last_sound_ts = 0.0
-
-    # Apply static color once on start
-    base = _load_base_color()
-    _write_static_rgb(*base)
-    last_rgb = base
+    smooth_pct = 0.20
+    last_rgb = (-1, -1, -1)
 
     try:
         assert proc.stdout is not None
@@ -104,37 +105,36 @@ def main() -> None:
                 continue
             try:
                 bass = int(parts[0])
-                peak = max(int(parts[0]), int(parts[1]), int(parts[2]), int(parts[3]))
+                mids = int(parts[1])
+                peak = max(bass, mids, int(parts[2]), int(parts[3]))
             except ValueError:
                 continue
 
             now = time.monotonic()
 
-            # Periodically pick up color changes if the user selects a new swatch
             if (now - last_color_check) >= 0.5:
                 last_color_check = now
-                cur_base = _load_base_color()
-                if cur_base != last_rgb:
-                    _write_static_rgb(*cur_base)
-                    last_rgb = cur_base
+                base = _load_base_color()
 
-            if peak >= 4:
+            if peak >= 3:
                 last_sound_ts = now
-                if bass >= 55 or peak >= 70:
-                    target_b = 3
-                elif peak >= 25:
-                    target_b = 2
-                else:
-                    target_b = 1
+                # Weight bass + peak into a 6%..100% target percentage
+                raw_pct = min(1.0, max(0.06, (bass * 0.6 + peak * 0.4) / 100.0))
+                # Fast attack, smooth decay
+                alpha = 0.55 if raw_pct > smooth_pct else 0.22
+                smooth_pct = smooth_pct + alpha * (raw_pct - smooth_pct)
             else:
-                if (now - last_sound_ts) > 1.2:
-                    target_b = 1
-                else:
-                    target_b = 0
+                target_idle = 0.20 if (now - last_sound_ts) > 1.5 else 0.05
+                smooth_pct = smooth_pct + 0.15 * (target_idle - smooth_pct)
 
-            if target_b != last_b:
-                _write_brightness(target_b)
-                last_b = target_b
+            r = max(0, min(255, round(base[0] * smooth_pct)))
+            g = max(0, min(255, round(base[1] * smooth_pct)))
+            b = max(0, min(255, round(base[2] * smooth_pct)))
+            rgb = (r, g, b)
+
+            if rgb != last_rgb:
+                _write_static_rgb(r, g, b)
+                last_rgb = rgb
     finally:
         proc.terminate()
         try:
