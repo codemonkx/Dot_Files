@@ -19,158 +19,133 @@ Rectangle {
     signal clicked()
     signal menuClicked()
 
-    implicitHeight: compactChip ? 34 : (bentoSquare ? 65 : (flatRow ? 54 : (compact ? 48 : 54)))
-    implicitWidth: compactChip ? 84 : (bentoSquare ? 90 : 180)
-    radius: Math.round(height / 2)
+    // Material You (M3 Expressive QS): Extra-large rounded tiles (radius 20-22)
+    // morphing slightly tighter when active, tonal off / primary filled on
+    implicitHeight: compactChip ? 44 : 56
+    implicitWidth: 176
+    radius: root.isActive ? 18 : 22
     color: {
         if (root.isActive)
             return tileHover.hovered ? Qt.lighter(Theme.accent, 1.06) : Theme.accent;
         return tileHover.hovered ? Theme.bgTertiary : Theme.bgSecondary;
     }
     border.width: root.isActive ? 0 : 1
-    border.color: tileHover.hovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.16) : Theme.border
-    scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.97 : 1
+    border.color: tileHover.hovered
+        ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14)
+        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
+    scale: (fullTileMouseArea.pressed || mainRowMouse.pressed || menuMouseArea.pressed) ? 0.97 : 1
 
     HoverHandler {
         id: tileHover
     }
 
-    // Compact capsule chip mode (e.g. Night Light, Game Mode, 80% Limit)
     RowLayout {
-        visible: root.compactChip
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-        spacing: 5
+        anchors.leftMargin: 14
+        anchors.rightMargin: root.hasMenu && root.isActive ? 6 : 14
+        spacing: 11
 
         SvgIcon {
+            id: tileIcon
+
             icon: root.icon
-            iconSize: 13
+            iconSize: 18
             flat: true
             iconColor: root.isActive ? Theme.bg : (tileHover.hovered ? Theme.fg : Theme.muted)
             Layout.alignment: Qt.AlignVCenter
         }
 
-        ThemedText {
-            text: root.label
-            customSize: 11
-            font.weight: root.isActive ? Font.Bold : Font.Medium
-            color: root.isActive ? Theme.bg : Theme.fg
-            elide: Text.ElideRight
+        ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
+            spacing: 0
+
+            ThemedText {
+                text: root.label
+                font.weight: Font.DemiBold
+                customSize: Constants.sizeSm
+                color: root.isActive ? Theme.bg : Theme.fg
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            ThemedText {
+                text: root.subtitle
+                color: root.isActive ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.80) : Theme.muted
+                customSize: 11
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+                visible: text !== ""
+            }
+        }
+
+        // Material QS Split Submenu Action (subtle vertical divider + chevron)
+        RowLayout {
+            visible: root.hasMenu && root.isActive
+            spacing: 4
+            Layout.alignment: Qt.AlignVCenter
+
+            Rectangle {
+                width: 1
+                height: 22
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.22)
+            }
+
+            Item {
+                width: 26
+                height: 36
+
+                SvgIcon {
+                    anchors.centerIn: parent
+                    icon: "chevron-right"
+                    iconSize: 15
+                    iconColor: Theme.bg
+                    flat: true
+                }
+
+                MouseArea {
+                    id: menuMouseArea
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.menuClicked()
+                }
+            }
         }
     }
 
-    // Full capsule pill mode (Wi-Fi, Bluetooth, DND, Caffeine)
-    RowLayout {
-        visible: !root.compactChip
-        anchors.fill: parent
-        anchors.leftMargin: 9
-        anchors.rightMargin: 12
-        spacing: 10
+    MouseArea {
+        id: mainRowMouse
 
-        Rectangle {
-            id: iconBg
-
-            width: 36
-            height: 36
-            radius: 18
-            color: root.isActive
-                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)
-                : Theme.bgTertiary
-            Layout.alignment: Qt.AlignVCenter
-
-            SvgIcon {
-                id: tileIcon
-
-                icon: root.icon
-                iconSize: 16
-                flat: true
-                iconColor: root.isActive ? Theme.bg : (tileHover.hovered ? Theme.fg : Theme.muted)
-                anchors.centerIn: parent
-            }
-
-            MouseArea {
-                id: iconMouseArea
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                enabled: !root.compactChip
-                onClicked: root.clicked()
-            }
-        }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ColumnLayout {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 0
-
-                ThemedText {
-                    text: root.label
-                    font.weight: Font.DemiBold
-                    customSize: Constants.sizeSm
-                    color: root.isActive ? Theme.bg : Theme.fg
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
-
-                ThemedText {
-                    text: root.subtitle
-                    color: root.isActive ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.78) : Theme.muted
-                    customSize: 11
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    visible: text !== ""
-                }
-            }
-
-            MouseArea {
-                id: textMouseArea
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                enabled: !root.compactChip
-                onClicked: {
-                    if (root.hasMenu && root.isActive)
-                        root.menuClicked();
-                    else
-                        root.clicked();
-                }
-            }
-        }
-
-        SvgIcon {
-            icon: "chevron-right"
-            iconSize: 14
-            iconColor: root.isActive ? Theme.bg : Theme.muted
-            flat: true
-            visible: root.hasMenu && root.isActive
-            Layout.alignment: Qt.AlignVCenter
-        }
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.rightMargin: (root.hasMenu && root.isActive) ? 36 : 0
+        cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
+        onClicked: root.clicked()
     }
 
     MouseArea {
         id: fullTileMouseArea
 
         anchors.fill: parent
-        visible: root.compactChip || !root.isActive
-        enabled: root.compactChip || !root.isActive
-        cursorShape: Qt.PointingHandCursor
-        hoverEnabled: true
-        onClicked: root.clicked()
+        visible: false
+        enabled: false
     }
 
     Behavior on color {
         ColorAnimation {
             duration: Constants.animFast
+        }
+    }
+
+    Behavior on radius {
+        NumberAnimation {
+            duration: Constants.animFast
+            easing.type: Easing.OutQuad
         }
     }
 

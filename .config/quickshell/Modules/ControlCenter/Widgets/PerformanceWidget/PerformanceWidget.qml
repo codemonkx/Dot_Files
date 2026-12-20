@@ -5,6 +5,7 @@ import qs.Core
 import qs.Core.Components
 import qs.Core.Services
 
+// Material 3 Connected Segmented Button Group
 Rectangle {
     id: root
 
@@ -19,11 +20,11 @@ Rectangle {
         return list;
     }
 
-    implicitHeight: 36
-    radius: 18
+    implicitHeight: 38
+    radius: 19
     color: Theme.bgSecondary
     border.width: 1
-    border.color: Theme.border
+    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
 
     RowLayout {
         anchors.fill: parent
@@ -38,17 +39,31 @@ Rectangle {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 15
+                radius: 16
                 color: isCurrent
-                    ? Theme.accent
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
                     : (segMouse.containsMouse ? Theme.bgTertiary : "transparent")
+                border.width: isCurrent ? 1 : 0
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
 
-                ThemedText {
+                RowLayout {
                     anchors.centerIn: parent
-                    text: modelData.label
-                    customSize: 11
-                    font.weight: isCurrent ? Font.Bold : Font.Medium
-                    color: isCurrent ? Theme.bg : (segMouse.containsMouse ? Theme.fg : Theme.muted)
+                    spacing: 4
+
+                    SvgIcon {
+                        visible: isCurrent
+                        flat: true
+                        icon: "check"
+                        iconSize: 12
+                        iconColor: Theme.accent
+                    }
+
+                    ThemedText {
+                        text: modelData.label
+                        customSize: 11
+                        font.weight: isCurrent ? Font.Bold : Font.Medium
+                        color: isCurrent ? Theme.accent : (segMouse.containsMouse ? Theme.fg : Theme.muted)
+                    }
                 }
 
                 MouseArea {

@@ -287,32 +287,48 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: 8
+            spacing: 10
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
-            // Reference Header: Large Clock + Date on left, 3 circular action buttons on right
+            // Material You Header: Tonal Date + Battery Pill on left, 3 tonal circle actions on right
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 2
-                Layout.bottomMargin: 2
                 spacing: 8
 
-                ColumnLayout {
+                Rectangle {
+                    implicitHeight: 34
+                    implicitWidth: batteryHeaderRow.implicitWidth + 22
+                    radius: 17
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                    RowLayout {
+                        id: batteryHeaderRow
+
+                        anchors.centerIn: parent
+                        spacing: 7
+
+                        SvgIcon {
+                            flat: true
+                            icon: SystemInfoService.isPluggedIn ? "battery-charging" : "battery"
+                            iconSize: 15
+                            iconColor: Theme.accent
+                        }
+
+                        ThemedText {
+                            text: SystemInfoService.hasBattery
+                                ? (SystemInfoService.batteryPercentage + "  •  " + Qt.formatDateTime(SystemInfoService.currentTime, "ddd, MMM d"))
+                                : Qt.formatDateTime(SystemInfoService.currentTime, "ddd, MMM d  •  HH:mm")
+                            customSize: Constants.sizeSm
+                            font.weight: Font.DemiBold
+                            color: Theme.fg
+                        }
+                    }
+                }
+
+                Item {
                     Layout.fillWidth: true
-                    spacing: 0
-
-                    ThemedText {
-                        text: Qt.formatDateTime(SystemInfoService.currentTime, "HH:mm")
-                        customSize: 22
-                        font.bold: true
-                        color: Theme.fg
-                    }
-
-                    ThemedText {
-                        text: Qt.formatDateTime(SystemInfoService.currentTime, "dddd, MMMM d")
-                        customSize: 11
-                        color: Theme.muted
-                    }
                 }
 
                 // Settings Circle Button
@@ -322,13 +338,13 @@ Item {
                     radius: 17
                     color: settingsBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
-                    border.color: settingsBtnMouse.containsMouse ? Theme.accent : Theme.border
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
 
                     SvgIcon {
                         anchors.centerIn: parent
                         flat: true
                         icon: "tune"
-                        iconSize: 15
+                        iconSize: 16
                         iconColor: settingsBtnMouse.containsMouse ? Theme.accent : Theme.fg
                     }
 
@@ -345,14 +361,14 @@ Item {
                     }
                 }
 
-                // Lock Screen Circle Button
+                // Lock Circle Button
                 Rectangle {
                     width: 34
                     height: 34
                     radius: 17
                     color: lockBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
-                    border.color: lockBtnMouse.containsMouse ? Theme.accent : Theme.border
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
 
                     SvgIcon {
                         anchors.centerIn: parent
@@ -375,21 +391,21 @@ Item {
                     }
                 }
 
-                // Power Menu Circle Button
+                // Power Menu Tonal Accent Circle Button
                 Rectangle {
                     width: 34
                     height: 34
                     radius: 17
-                    color: powerBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
-                    border.width: 1
-                    border.color: powerBtnMouse.containsMouse ? Theme.accent : Theme.border
+                    color: powerBtnMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
+                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                     SvgIcon {
                         anchors.centerIn: parent
                         flat: true
                         icon: "power"
                         iconSize: 15
-                        iconColor: powerBtnMouse.containsMouse ? Theme.accent : Theme.fg
+                        iconColor: Theme.accent
                     }
 
                     MouseArea {
@@ -406,9 +422,9 @@ Item {
                 }
             }
 
-            // Reference 2x2 Pill Grid (Wi-Fi, Bluetooth, Do Not Disturb, Caffeine)
+            // Material You 2x4 Quick Settings Tiles Grid
             GridLayout {
-                id: topPillGrid
+                id: qsTilesGrid
 
                 Layout.fillWidth: true
                 columns: 2
@@ -447,14 +463,20 @@ Item {
                     }
                 }
 
+                NightLightControl {
+                    id: nightLightBtn
+
+                    Layout.fillWidth: true
+                }
+
                 QuickSettingsTile {
-                    id: dndPill
+                    id: dndTile
 
                     Layout.fillWidth: true
                     isActive: root.notificationService && root.notificationService.dndEnabled
                     icon: isActive ? "bell-off" : "bell"
                     label: "Do Not Disturb"
-                    subtitle: isActive ? "On" : "Off"
+                    subtitle: isActive ? "Silenced" : "Off"
                     onClicked: {
                         if (root.notificationService)
                             root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
@@ -466,37 +488,65 @@ Item {
 
                     Layout.fillWidth: true
                 }
+
+                GameModeControl {
+                    id: gamepadBtn
+
+                    Layout.fillWidth: true
+                }
+
+                BatteryLimitControl {
+                    id: batteryLimitBtn
+
+                    Layout.fillWidth: true
+                    isVisible: root.quickSettingsOpen
+                }
+
+                QuickSettingsTile {
+                    id: screenshotTile
+
+                    Layout.fillWidth: true
+                    icon: "screenshot-area"
+                    label: "Screenshot"
+                    subtitle: "Capture screen"
+                    onClicked: {
+                        AppState.closeWidget("controlCenter");
+                        AppState.openWidget("screenshot");
+                    }
+                }
             }
 
-            // Full-Width Fan & RGB Keyboard Pill
+            // Full-width Material Tonal Card: Fan & RGB Keyboard
             Rectangle {
                 id: fanRgbTile
 
                 Layout.fillWidth: true
-                implicitHeight: 48
-                radius: 24
+                implicitHeight: 54
+                radius: 20
                 color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                 border.width: 1
-                border.color: fanTileMouse.containsMouse ? Theme.accent : Theme.border
+                border.color: fanTileMouse.containsMouse
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                    : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 9
+                    anchors.leftMargin: 12
                     anchors.rightMargin: 14
-                    spacing: 10
+                    spacing: 11
 
                     Rectangle {
-                        width: 32
-                        height: 32
-                        radius: 16
-                        color: Theme.bgTertiary
+                        width: 34
+                        height: 34
+                        radius: 17
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                         Layout.alignment: Qt.AlignVCenter
 
                         SvgIcon {
                             anchors.centerIn: parent
                             flat: true
                             icon: "tune"
-                            iconSize: 15
+                            iconSize: 16
                             iconColor: Theme.accent
                         }
                     }
@@ -518,7 +568,7 @@ Item {
                         ThemedText {
                             text: (fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1))
                                 + "  •  " + fanRgbPage.cpuRpm + " RPM"
-                                + (fanRgbPage.musicSync ? "  •  Sync" : "")
+                                + (fanRgbPage.musicSync ? "  •  Music Sync" : "")
                             customSize: 11
                             color: Theme.muted
                             elide: Text.ElideRight
@@ -532,13 +582,13 @@ Item {
                         radius: 6
                         color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
                         border.width: 1
-                        border.color: Theme.border
+                        border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.2)
                     }
 
                     SvgIcon {
                         flat: true
                         icon: "chevron-right"
-                        iconSize: 14
+                        iconSize: 15
                         iconColor: Theme.muted
                     }
                 }
@@ -553,84 +603,45 @@ Item {
                 }
             }
 
-            // Compact Utility Capsule Chips (Night Light, Game Mode, 80% Limit, Screenshot)
-            RowLayout {
+            // Material 3 Expressive Thick Pill Sliders
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
 
-                NightLightControl {
-                    id: nightLightBtn
-
-                    compactChip: true
-                    label: "Night"
-                    Layout.fillWidth: true
-                }
-
-                GameModeControl {
-                    id: gamepadBtn
-
-                    compactChip: true
-                    label: "Game"
-                    Layout.fillWidth: true
-                }
-
-                BatteryLimitControl {
-                    id: batteryLimitBtn
-
-                    compactChip: true
-                    label: "80% Cap"
+                BrightnessSlider {
                     Layout.fillWidth: true
                     isVisible: root.quickSettingsOpen
                 }
 
-                QuickSettingsTile {
-                    id: screenshotChip
-
-                    compactChip: true
-                    icon: "screenshot-area"
-                    label: "Shot"
+                VolumeSlider {
                     Layout.fillWidth: true
-                    onClicked: {
-                        AppState.closeWidget("controlCenter");
-                        AppState.openWidget("screenshot");
+                }
+
+                ControlSlider {
+                    id: micSlider
+
+                    Layout.fillWidth: true
+                    isMuted: AudioService.micMuted
+                    value: AudioService.micVolume
+                    icon: AudioService.micMuted ? "microphone-off" : "microphone"
+                    onMoved: (val) => {
+                        if (AudioService.micMuted)
+                            AudioService.setMicMuted(false);
+
+                        AudioService.setMicVolume(val);
                     }
+                    onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
                 }
             }
 
-            // Reference Capsule Sliders (Volume, Brightness, Mic)
-            VolumeSlider {
-                Layout.fillWidth: true
-            }
-
-            BrightnessSlider {
-                Layout.fillWidth: true
-                isVisible: root.quickSettingsOpen
-            }
-
-            ControlSlider {
-                id: micSlider
-
-                Layout.fillWidth: true
-                isMuted: AudioService.micMuted
-                value: AudioService.micVolume
-                icon: AudioService.micMuted ? "microphone-off" : "microphone"
-                onMoved: (val) => {
-                    if (AudioService.micMuted)
-                        AudioService.setMicMuted(false);
-
-                    AudioService.setMicVolume(val);
-                }
-                onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
-            }
-
-            // Compact Audio Routing Pill Card
+            // Tonal Media Output & Input Routing Card
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: devicesCol.implicitHeight + 14
-                radius: 16
+                implicitHeight: devicesCol.implicitHeight + 16
+                radius: 20
                 color: Theme.bgSecondary
                 border.width: 1
-                border.color: Theme.border
+                border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
 
                 ColumnLayout {
                     id: devicesCol
@@ -638,8 +649,8 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
-                    anchors.topMargin: 7
-                    anchors.bottomMargin: 7
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: 8
                     spacing: 4
 
                     ThemedSelect {
@@ -672,232 +683,39 @@ Item {
                 }
             }
 
-            // Reference 3-Column System Telemetry Card (CPU | RAM | Disk)
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 58
-                radius: 16
-                color: Theme.bgSecondary
-                border.width: 1
-                border.color: Theme.border
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    spacing: 0
-
-                    // CPU Column
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 3
-
-                            RowLayout {
-                                Layout.alignment: Qt.AlignHCenter
-                                spacing: 4
-
-                                SvgIcon {
-                                    flat: true
-                                    icon: "cpu"
-                                    iconSize: 13
-                                    iconColor: Theme.muted
-                                }
-
-                                ThemedText {
-                                    text: Math.round(SystemStats.cpuUsage) + "%"
-                                    customSize: 13
-                                    font.bold: true
-                                    color: Theme.fg
-                                }
-                            }
-
-                            Rectangle {
-                                width: 48
-                                height: 3
-                                radius: 1.5
-                                color: Theme.bgTertiary
-                                Layout.alignment: Qt.AlignHCenter
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: Math.max(3, Math.round(parent.width * Math.min(1, SystemStats.cpuUsage / 100)))
-                                    radius: 1.5
-                                    color: Theme.accent
-                                }
-                            }
-
-                            ThemedText {
-                                text: "CPU"
-                                customSize: 10
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 1
-                        height: 30
-                        color: Theme.border
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    // RAM Column
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 3
-
-                            RowLayout {
-                                Layout.alignment: Qt.AlignHCenter
-                                spacing: 4
-
-                                SvgIcon {
-                                    flat: true
-                                    icon: "memory"
-                                    iconSize: 13
-                                    iconColor: Theme.muted
-                                }
-
-                                ThemedText {
-                                    text: Math.round(SystemStats.memUsage) + "%"
-                                    customSize: 13
-                                    font.bold: true
-                                    color: Theme.fg
-                                }
-                            }
-
-                            Rectangle {
-                                width: 48
-                                height: 3
-                                radius: 1.5
-                                color: Theme.bgTertiary
-                                Layout.alignment: Qt.AlignHCenter
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: Math.max(3, Math.round(parent.width * Math.min(1, SystemStats.memUsage / 100)))
-                                    radius: 1.5
-                                    color: Theme.accent
-                                }
-                            }
-
-                            ThemedText {
-                                text: "RAM"
-                                customSize: 10
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        width: 1
-                        height: 30
-                        color: Theme.border
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    // Disk Column
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 3
-
-                            RowLayout {
-                                Layout.alignment: Qt.AlignHCenter
-                                spacing: 4
-
-                                SvgIcon {
-                                    flat: true
-                                    icon: "disk"
-                                    iconSize: 13
-                                    iconColor: Theme.muted
-                                }
-
-                                ThemedText {
-                                    text: Math.round(root.primaryDiskUsage) + "%"
-                                    customSize: 13
-                                    font.bold: true
-                                    color: Theme.fg
-                                }
-                            }
-
-                            Rectangle {
-                                width: 48
-                                height: 3
-                                radius: 1.5
-                                color: Theme.bgTertiary
-                                Layout.alignment: Qt.AlignHCenter
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: Math.max(3, Math.round(parent.width * Math.min(1, root.primaryDiskUsage / 100)))
-                                    radius: 1.5
-                                    color: Theme.accent
-                                }
-                            }
-
-                            ThemedText {
-                                text: "Disk"
-                                customSize: 10
-                                color: Theme.muted
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Reference Now Playing Media Card
+            // Tonal Compact Now Playing Media Pill (shown when media player active)
             Rectangle {
                 visible: root.hasActiveMedia
                 Layout.fillWidth: true
-                implicitHeight: 68
-                radius: 16
-                color: Theme.bgSecondary
+                implicitHeight: 62
+                radius: 20
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
                 border.width: 1
-                border.color: Theme.border
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
 
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 10
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: 10
                     spacing: 10
 
                     Item {
-                        width: 48
-                        height: 48
+                        width: 44
+                        height: 44
                         Layout.alignment: Qt.AlignVCenter
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 10
-                            color: Theme.bgTertiary
+                            radius: 12
+                            color: Theme.bgSecondary
                             visible: ccArtImage.status !== Image.Ready
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
                                 icon: "music"
-                                iconSize: 20
-                                iconColor: Theme.muted
+                                iconSize: 18
+                                iconColor: Theme.accent
                             }
                         }
 
@@ -916,7 +734,7 @@ Item {
                             id: ccArtMask
 
                             anchors.fill: parent
-                            radius: 10
+                            radius: 12
                             visible: false
                         }
 
@@ -940,12 +758,12 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: 1
+                        spacing: 0
 
                         ThemedText {
                             text: MprisService.activePlayer ? (MprisService.activePlayer.trackTitle || "Unknown Track") : ""
                             customSize: Constants.sizeSm
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             color: Theme.fg
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -960,12 +778,11 @@ Item {
                         }
                     }
 
-                    // Prev Button
                     Rectangle {
                         width: 28
                         height: 28
                         radius: 14
-                        color: prevBtnMouse.containsMouse ? Theme.bgTertiary : "transparent"
+                        color: prevBtnMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1) : "transparent"
 
                         SvgIcon {
                             anchors.centerIn: parent
@@ -988,12 +805,12 @@ Item {
                         }
                     }
 
-                    // Prominent Play/Pause Circle Button
+                    // M3 Squircle / Expressive Play-Pause Button
                     Rectangle {
-                        width: 36
-                        height: 36
-                        radius: 18
-                        color: playBtnMouse.containsMouse ? Qt.lighter(Theme.fg, 1.05) : Theme.fg
+                        width: 38
+                        height: 38
+                        radius: MprisService.isPlaying ? 12 : 19
+                        color: playBtnMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent
 
                         SvgIcon {
                             anchors.centerIn: parent
@@ -1014,14 +831,19 @@ Item {
                                     MprisService.activePlayer.togglePlaying();
                             }
                         }
+
+                        Behavior on radius {
+                            NumberAnimation {
+                                duration: Constants.animFast
+                            }
+                        }
                     }
 
-                    // Next Button
                     Rectangle {
                         width: 28
                         height: 28
                         radius: 14
-                        color: nextBtnMouse.containsMouse ? Theme.bgTertiary : "transparent"
+                        color: nextBtnMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1) : "transparent"
 
                         SvgIcon {
                             anchors.centerIn: parent
@@ -1040,170 +862,6 @@ Item {
                             onClicked: {
                                 if (MprisService.activePlayer)
                                     MprisService.activePlayer.next();
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Reference Notifications Preview Card
-            Rectangle {
-                visible: root.notificationService !== null
-                Layout.fillWidth: true
-                implicitHeight: notifCardCol.implicitHeight + 18
-                radius: 16
-                color: Theme.bgSecondary
-                border.width: 1
-                border.color: Theme.border
-
-                ColumnLayout {
-                    id: notifCardCol
-
-                    anchors.fill: parent
-                    anchors.margins: 9
-                    spacing: 6
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 4
-                        Layout.rightMargin: 2
-
-                        ThemedText {
-                            text: root.notifCount > 0 ? ("Notifications (" + root.notifCount + ")") : "Notifications"
-                            customSize: Constants.sizeXs
-                            font.bold: true
-                            color: Theme.fg
-                            Layout.fillWidth: true
-                        }
-
-                        Rectangle {
-                            visible: root.notifCount > 0
-                            implicitWidth: clearLabel.implicitWidth + 16
-                            implicitHeight: 22
-                            radius: 11
-                            color: clearMouse.containsMouse ? Theme.bgTertiary : Theme.bg
-                            border.width: 1
-                            border.color: Theme.border
-
-                            ThemedText {
-                                id: clearLabel
-
-                                anchors.centerIn: parent
-                                text: "Clear All"
-                                customSize: 10
-                                font.weight: Font.Medium
-                                color: Theme.fg
-                            }
-
-                            MouseArea {
-                                id: clearMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (root.notificationService)
-                                        root.notificationService.clearHistory();
-                                }
-                            }
-                        }
-                    }
-
-                    ThemedText {
-                        visible: root.notifCount === 0
-                        text: "No new notifications"
-                        customSize: 11
-                        color: Theme.muted
-                        Layout.leftMargin: 4
-                        Layout.bottomMargin: 2
-                    }
-
-                    Repeater {
-                        model: root.notifCount > 0 ? Math.min(2, root.notifCount) : 0
-
-                        delegate: Rectangle {
-                            readonly property var itemRow: (root.notificationService && root.notificationService.historyList) ? root.notificationService.historyList.get(index) : null
-                            readonly property var nd: itemRow ? itemRow.notifData : null
-
-                            Layout.fillWidth: true
-                            implicitHeight: 44
-                            radius: 12
-                            color: Theme.bg
-                            border.width: 1
-                            border.color: Theme.border
-                            visible: nd !== null
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Rectangle {
-                                    width: 28
-                                    height: 28
-                                    radius: 9
-                                    color: Theme.bgSecondary
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    SvgIcon {
-                                        anchors.centerIn: parent
-                                        flat: true
-                                        icon: "bell"
-                                        iconSize: 13
-                                        iconColor: Theme.muted
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    spacing: 0
-
-                                    ThemedText {
-                                        text: nd ? (nd.summary || nd.appName || "Notification") : ""
-                                        customSize: 11
-                                        font.weight: Font.DemiBold
-                                        color: Theme.fg
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-
-                                    ThemedText {
-                                        text: nd ? ((nd.body && nd.body !== "") ? nd.body : (nd.appName || "")) : ""
-                                        customSize: 10
-                                        color: Theme.muted
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: 20
-                                    height: 20
-                                    radius: 10
-                                    color: dismissMouse.containsMouse ? Theme.bgSecondary : "transparent"
-
-                                    SvgIcon {
-                                        anchors.centerIn: parent
-                                        flat: true
-                                        icon: "x"
-                                        iconSize: 11
-                                        iconColor: Theme.muted
-                                    }
-
-                                    MouseArea {
-                                        id: dismissMouse
-
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (root.notificationService && itemRow)
-                                                root.notificationService.removeNotification(itemRow.id);
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
