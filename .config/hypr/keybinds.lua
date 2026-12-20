@@ -220,12 +220,12 @@ hl.bind(mainMod .. " + SHIFT + 8", hl.dsp.window.move({ workspace = 8 }))
 hl.bind(mainMod .. " + SHIFT + 9", hl.dsp.window.move({ workspace = 9 }))
 hl.bind(mainMod .. " + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }))
 
--- # Switch / Move Workspace via Numpad 1..0
+-- # Switch / Move Workspace via Numpad 1..0 (works regardless of NumLock state)
 local numpadKeys = {
-	{ key = "KP_1", ws = 1 }, { key = "KP_2", ws = 2 }, { key = "KP_3", ws = 3 },
-	{ key = "KP_4", ws = 4 }, { key = "KP_5", ws = 5 }, { key = "KP_6", ws = 6 },
-	{ key = "KP_7", ws = 7 }, { key = "KP_8", ws = 8 }, { key = "KP_9", ws = 9 },
-	{ key = "KP_0", ws = 10 },
+	{ key = "code:87", ws = 1 }, { key = "code:88", ws = 2 }, { key = "code:89", ws = 3 },
+	{ key = "code:83", ws = 4 }, { key = "code:84", ws = 5 }, { key = "code:85", ws = 6 },
+	{ key = "code:79", ws = 7 }, { key = "code:80", ws = 8 }, { key = "code:81", ws = 9 },
+	{ key = "code:90", ws = 10 },
 }
 for _, np in ipairs(numpadKeys) do
 	hl.bind(mainMod .. " + " .. np.key, hl.dsp.focus({ workspace = np.ws }))
