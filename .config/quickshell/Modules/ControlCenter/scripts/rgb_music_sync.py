@@ -118,8 +118,8 @@ def main() -> None:
 
             if peak >= 3:
                 last_sound_ts = now
-                # Weight bass + peak into a 6%..100% target percentage
-                raw_pct = min(1.0, max(0.06, (bass * 0.6 + peak * 0.4) / 100.0))
+                # Drive 100% from bass energy (5%..100%)
+                raw_pct = min(1.0, max(0.05, bass / 100.0))
                 # Fast attack, smooth decay
                 alpha = 0.55 if raw_pct > smooth_pct else 0.22
                 smooth_pct = smooth_pct + alpha * (raw_pct - smooth_pct)
