@@ -422,90 +422,353 @@ Item {
                 }
             }
 
-            // Material You 2x4 Quick Settings Tiles Grid
-            GridLayout {
-                id: qsTilesGrid
+            // Top Bento Split: Left Icon-Only Box (Game Mode / Caffeine / DND) + Right Connectivity Stack (Wi-Fi / Bluetooth)
+            RowLayout {
+                id: topSplitRow
 
                 Layout.fillWidth: true
-                columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
+                spacing: 10
 
-                WifiControl {
-                    id: wifiControl
+                // Icon-only Bento Box (inspired by photo top-left box, zero text)
+                Rectangle {
+                    id: quickModesBox
 
+                    Layout.preferredWidth: Math.floor((topSplitRow.width - topSplitRow.spacing) / 2)
                     Layout.fillWidth: true
-                    isVisible: root.quickSettingsOpen
-                    expanded: root.activePageIndex === 1
-                    onMenuClicked: {
-                        if (isActive)
-                            root.activePageIndex = 1;
-                    }
-                    onIsActiveChanged: {
-                        if (!isActive && root.activePageIndex === 1)
-                            root.activePageIndex = 0;
+                    implicitHeight: 124
+                    radius: 24
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 7
+
+                        // Top Full-Width Pill: Game Mode (no text)
+                        Rectangle {
+                            readonly property bool active: DisplayProfileService.gameModeActive
+
+                            Layout.fillWidth: true
+                            implicitHeight: 44
+                            radius: 22
+                            color: active
+                                ? (gameBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, gameBoxMouse.containsMouse ? 0.14 : 0.08)
+                            border.width: active ? 0 : 1
+                            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                            scale: gameBoxMouse.pressed ? 0.96 : 1
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: parent.active ? "gamepad-filled" : "gamepad"
+                                iconSize: 20
+                                iconColor: parent.active ? Theme.bg : Theme.fg
+                            }
+
+                            ToolTip.visible: gameBoxMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: "Game Mode: " + (parent.active ? "On" : "Off")
+
+                            MouseArea {
+                                id: gameBoxMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    DisplayProfileService.autoActivatedByDaemon = false;
+                                    DisplayProfileService.gameModeActive = !DisplayProfileService.gameModeActive;
+                                }
+                            }
+
+                            Behavior on color {
+                                ColorAnimation { duration: Constants.animFast }
+                            }
+                            Behavior on scale {
+                                NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                            }
+                        }
+
+                        // Subtle horizontal hairline separator matching reference box
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 4
+                            Layout.rightMargin: 4
+                            height: 1
+                            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+                        }
+
+                        // Bottom Row: Twin Circular Toggles (Caffeine + Do Not Disturb, no text)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 12
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                Rectangle {
+                                    readonly property bool active: DisplayProfileService.caffeineActive
+
+                                    anchors.centerIn: parent
+                                    width: 44
+                                    height: 44
+                                    radius: 22
+                                    color: active
+                                        ? (caffeineBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, caffeineBoxMouse.containsMouse ? 0.14 : 0.08)
+                                    border.width: active ? 0 : 1
+                                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                                    scale: caffeineBoxMouse.pressed ? 0.94 : 1
+
+                                    SvgIcon {
+                                        anchors.centerIn: parent
+                                        flat: true
+                                        icon: parent.active ? "coffee-filled" : "coffee"
+                                        iconSize: 19
+                                        iconColor: parent.active ? Theme.bg : Theme.fg
+                                    }
+
+                                    ToolTip.visible: caffeineBoxMouse.containsMouse
+                                    ToolTip.delay: 500
+                                    ToolTip.text: "Caffeine: " + (parent.active ? "On" : "Off")
+
+                                    MouseArea {
+                                        id: caffeineBoxMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: DisplayProfileService.caffeineActive = !DisplayProfileService.caffeineActive
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: Constants.animFast }
+                                    }
+                                    Behavior on scale {
+                                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                                    }
+                                }
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                Rectangle {
+                                    readonly property bool active: root.notificationService && root.notificationService.dndEnabled
+
+                                    anchors.centerIn: parent
+                                    width: 44
+                                    height: 44
+                                    radius: 22
+                                    color: active
+                                        ? (dndBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, dndBoxMouse.containsMouse ? 0.14 : 0.08)
+                                    border.width: active ? 0 : 1
+                                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                                    scale: dndBoxMouse.pressed ? 0.94 : 1
+
+                                    SvgIcon {
+                                        anchors.centerIn: parent
+                                        flat: true
+                                        icon: parent.active ? "bell-off" : "bell"
+                                        iconSize: 19
+                                        iconColor: parent.active ? Theme.bg : Theme.fg
+                                    }
+
+                                    ToolTip.visible: dndBoxMouse.containsMouse
+                                    ToolTip.delay: 500
+                                    ToolTip.text: "Do Not Disturb: " + (parent.active ? "On" : "Off")
+
+                                    MouseArea {
+                                        id: dndBoxMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.notificationService)
+                                                root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: Constants.animFast }
+                                    }
+                                    Behavior on scale {
+                                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
-                BluetoothControl {
-                    id: btControl
-
+                // Right Connectivity Stack (Wi-Fi + Bluetooth, matches 124px box height)
+                ColumnLayout {
+                    Layout.preferredWidth: Math.ceil((topSplitRow.width - topSplitRow.spacing) / 2)
                     Layout.fillWidth: true
-                    isVisible: root.quickSettingsOpen
-                    expanded: root.activePageIndex === 2
-                    onMenuClicked: {
-                        if (isActive)
-                            root.activePageIndex = 2;
+                    spacing: 8
+
+                    WifiControl {
+                        id: wifiControl
+
+                        Layout.fillWidth: true
+                        implicitHeight: 58
+                        isVisible: root.quickSettingsOpen
+                        expanded: root.activePageIndex === 1
+                        onMenuClicked: {
+                            if (isActive)
+                                root.activePageIndex = 1;
+                        }
+                        onIsActiveChanged: {
+                            if (!isActive && root.activePageIndex === 1)
+                                root.activePageIndex = 0;
+                        }
                     }
-                    onIsActiveChanged: {
-                        if (!isActive && root.activePageIndex === 2)
-                            root.activePageIndex = 0;
+
+                    BluetoothControl {
+                        id: btControl
+
+                        Layout.fillWidth: true
+                        implicitHeight: 58
+                        isVisible: root.quickSettingsOpen
+                        expanded: root.activePageIndex === 2
+                        onMenuClicked: {
+                            if (isActive)
+                                root.activePageIndex = 2;
+                        }
+                        onIsActiveChanged: {
+                            if (!isActive && root.activePageIndex === 2)
+                                root.activePageIndex = 0;
+                        }
                     }
                 }
+            }
+
+            // Secondary Material You Tiles (Night Light + Charge Limit)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
 
                 NightLightControl {
                     id: nightLightBtn
 
                     Layout.fillWidth: true
-                }
-
-                QuickSettingsTile {
-                    id: dndTile
-
-                    Layout.fillWidth: true
-                    isActive: root.notificationService && root.notificationService.dndEnabled
-                    icon: isActive ? "bell-off" : "bell"
-                    label: "Do Not Disturb"
-                    subtitle: isActive ? "Silenced" : "Off"
-                    onClicked: {
-                        if (root.notificationService)
-                            root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
-                    }
-                }
-
-                CaffeineControl {
-                    id: caffeineBtn
-
-                    Layout.fillWidth: true
-                }
-
-                GameModeControl {
-                    id: gamepadBtn
-
-                    Layout.fillWidth: true
+                    implicitHeight: 54
                 }
 
                 BatteryLimitControl {
                     id: batteryLimitBtn
 
                     Layout.fillWidth: true
+                    implicitHeight: 54
                     isVisible: root.quickSettingsOpen
+                }
+            }
+
+            // Hardware & Capture Row: Fan & RGB + Screenshot (aligned 2-col split)
+            RowLayout {
+                id: hwCaptureRow
+
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    id: fanRgbTile
+
+                    Layout.preferredWidth: Math.floor((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
+                    Layout.fillWidth: true
+                    implicitHeight: 54
+                    radius: 20
+                    color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: fanTileMouse.containsMouse
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 11
+                        anchors.rightMargin: 10
+                        spacing: 6
+
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            Layout.alignment: Qt.AlignVCenter
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: "tune"
+                                iconSize: 15
+                                iconColor: Theme.accent
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 0
+
+                            ThemedText {
+                                text: "Fan & RGB"
+                                customSize: Constants.sizeSm
+                                font.weight: Font.DemiBold
+                                color: Theme.fg
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            ThemedText {
+                                text: (fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1))
+                                    + " · " + fanRgbPage.cpuRpm + " RPM"
+                                customSize: 10
+                                color: Theme.muted
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        Rectangle {
+                            width: 9
+                            height: 9
+                            radius: 5
+                            color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
+                        }
+
+                        SvgIcon {
+                            flat: true
+                            icon: "chevron-right"
+                            iconSize: 13
+                            iconColor: Theme.muted
+                        }
+                    }
+
+                    MouseArea {
+                        id: fanTileMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.activePageIndex = 3
+                    }
                 }
 
                 QuickSettingsTile {
                     id: screenshotTile
 
+                    Layout.preferredWidth: Math.ceil((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
                     Layout.fillWidth: true
+                    implicitHeight: 54
                     icon: "screenshot-area"
                     label: "Screenshot"
                     subtitle: "Capture screen"
@@ -513,93 +776,6 @@ Item {
                         AppState.closeWidget("controlCenter");
                         AppState.openWidget("screenshot");
                     }
-                }
-            }
-
-            // Full-width Material Tonal Card: Fan & RGB Keyboard
-            Rectangle {
-                id: fanRgbTile
-
-                Layout.fillWidth: true
-                implicitHeight: 54
-                radius: 20
-                color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
-                border.width: 1
-                border.color: fanTileMouse.containsMouse
-                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                    : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 14
-                    spacing: 11
-
-                    Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 17
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                        Layout.alignment: Qt.AlignVCenter
-
-                        SvgIcon {
-                            anchors.centerIn: parent
-                            flat: true
-                            icon: "tune"
-                            iconSize: 16
-                            iconColor: Theme.accent
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 0
-
-                        ThemedText {
-                            text: "Fan & RGB Keyboard"
-                            customSize: Constants.sizeSm
-                            font.weight: Font.DemiBold
-                            color: Theme.fg
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-
-                        ThemedText {
-                            text: (fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1))
-                                + "  •  " + fanRgbPage.cpuRpm + " RPM"
-                                + (fanRgbPage.musicSync ? "  •  Music Sync" : "")
-                            customSize: 11
-                            color: Theme.muted
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    Rectangle {
-                        width: 12
-                        height: 12
-                        radius: 6
-                        color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
-                        border.width: 1
-                        border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.2)
-                    }
-
-                    SvgIcon {
-                        flat: true
-                        icon: "chevron-right"
-                        iconSize: 15
-                        iconColor: Theme.muted
-                    }
-                }
-
-                MouseArea {
-                    id: fanTileMouse
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.activePageIndex = 3
                 }
             }
 
