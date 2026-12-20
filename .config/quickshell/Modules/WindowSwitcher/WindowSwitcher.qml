@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Bar
 
 PanelWindow {
     id: root
@@ -19,6 +20,21 @@ PanelWindow {
     property real screenHeight: 1080
     property var windowsByWorkspace: ({})
     property string activeWindowAddr: ""
+
+    // Drag-and-drop state
+    property string draggingAddr: ""
+    property string draggingClass: ""
+    property string draggingTitle: ""
+    property int draggingFromWs: 0
+    property int dropTargetWs: 0
+    property real dragX: 0
+    property real dragY: 0
+
+    readonly property int topDockOffset: {
+        if (SettingsService.barConvexMode)
+            return BarStyleConfig.barHeight("convex");
+        return BarStyleConfig.barMarginTop(SettingsService.barStyle) + BarStyleConfig.barHeight(SettingsService.barStyle);
+    }
 
     function refreshOverview() {
         fetchProc.running = false;
@@ -42,6 +58,30 @@ PanelWindow {
         dispatchProc.startDetached();
     }
 
+    function moveWindowToWorkspace(addr, targetWs) {
+        if (!addr || targetWs <= 0)
+            return ;
+
+        moveProc.command = ["hyprctl", "dispatch", "movetoworkspacesilent", String(targetWs) + ",address:" + addr];
+        moveProc.running = false;
+        moveProc.running = true;
+    }
+
+    function wsIdAtGridPoint(gx, gy) {
+        let stepX = overviewContainer.cellW + overviewContainer.gap;
+        let stepY = overviewContainer.cellH + overviewContainer.gap;
+        let col = Math.floor(gx / stepX);
+        let row = Math.floor(gy / stepY);
+        if (col < 0 || col >= overviewContainer.cols || row < 0)
+            return 0;
+
+        let idx = row * overviewContainer.cols + col;
+        if (idx < 0 || idx >= root.workspaceCount)
+            return 0;
+
+        return idx + 1;
+    }
+
     function stepWorkspace(delta) {
         let total = root.workspaceCount;
         let cur = root.selectedWorkspaceId - 1;
@@ -55,6 +95,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "window-switcher"
     WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
 
     anchors {
         top: true
@@ -65,6 +106,8 @@ PanelWindow {
 
     onIsOpenChanged: {
         if (isOpen) {
+            draggingAddr = "";
+            dropTargetWs = 0;
             refreshOverview();
             panelFocusItem.forceActiveFocus();
         }
@@ -72,6 +115,22 @@ PanelWindow {
 
     Process {
         id: dispatchProc
+    }
+
+    Process {
+        id: moveProc
+
+        onExited: () => {
+            refreshAfterMoveTimer.restart();
+        }
+    }
+
+    Timer {
+        id: refreshAfterMoveTimer
+
+        interval: 90
+        repeat: false
+        onTriggered: root.refreshOverview()
     }
 
     Process {
@@ -162,10 +221,14 @@ PanelWindow {
         }
     }
 
-    // Subtle dim backdrop; click outside to close
+    // Subtle dim backdrop below top bar; click outside to close
     Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.35)
+        anchors.top: parent.top
+        anchors.topMargin: root.topDockOffset
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        color: Qt.rgba(0, 0, 0, 0.30)
 
         MouseArea {
             anchors.fill: parent
@@ -204,8 +267,8 @@ PanelWindow {
             }
         }
 
-        // Top-center container anchored cleanly below the clock bar
-        Rectangle {
+        // Flush top-center drawer attached directly below the top bar / clock notch
+        Item {
             id: overviewContainer
 
             readonly property int cols: 5
@@ -215,14 +278,33 @@ PanelWindow {
             readonly property int pad: 12
 
             anchors.top: parent.top
-            anchors.topMargin: 46
+            anchors.topMargin: root.topDockOffset
             anchors.horizontalCenter: parent.horizontalCenter
             width: cols * cellW + (cols - 1) * gap + pad * 2
             height: gridLayout.implicitHeight + pad * 2
-            radius: 20
-            color: Theme.bg
-            border.width: 1
-            border.color: Theme.border
+
+            // Flat top, rounded bottom corners (no floating top gap)
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.bg
+                bottomLeftRadius: 22
+                bottomRightRadius: 22
+                topLeftRadius: 0
+                topRightRadius: 0
+                border.width: 1
+                border.color: Theme.border
+            }
+
+            // Cover the top border line cleanly so it merges seamlessly with the top bar
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 1
+                anchors.rightMargin: 1
+                height: 2
+                color: Theme.bg
+            }
 
             MouseArea {
                 anchors.fill: parent
@@ -247,14 +329,15 @@ PanelWindow {
                         readonly property int wsId: index + 1
                         readonly property bool isCurrent: wsId === root.activeWorkspaceId
                         readonly property bool isSelected: wsId === root.selectedWorkspaceId
+                        readonly property bool isDropTarget: root.draggingAddr !== "" && root.dropTargetWs === wsId && root.draggingFromWs !== wsId
                         readonly property var wins: root.windowsByWorkspace[wsId] || []
 
                         Layout.preferredWidth: overviewContainer.cellW
                         Layout.preferredHeight: overviewContainer.cellH
                         radius: 12
-                        color: wsHover.hovered ? Theme.bgTertiary : Theme.bgSecondary
-                        border.width: isSelected ? 1.5 : 1
-                        border.color: isSelected ? Theme.accent : (isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.border)
+                        color: isDropTarget ? Theme.bgAccent : (wsHover.hovered ? Theme.bgTertiary : Theme.bgSecondary)
+                        border.width: (isDropTarget || isSelected) ? 1.5 : 1
+                        border.color: isDropTarget ? Theme.accent : (isSelected ? Theme.accent : (isCurrent ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45) : Theme.border))
                         clip: true
 
                         // Subtle workspace number watermark
@@ -264,7 +347,7 @@ PanelWindow {
                             customSize: 22
                             font.bold: true
                             font.italic: true
-                            color: wsTile.isSelected ? Theme.accent : Theme.muted
+                            color: (wsTile.isDropTarget || wsTile.isSelected) ? Theme.accent : Theme.muted
                             opacity: wsTile.wins.length === 0 ? 0.55 : 0.14
                         }
 
@@ -278,7 +361,7 @@ PanelWindow {
                             onTapped: root.jumpToWorkspace(wsTile.wsId)
                         }
 
-                        // Miniature proportional window cards inside this workspace
+                        // Draggable miniature window cards
                         Repeater {
                             model: wsTile.wins
 
@@ -286,15 +369,17 @@ PanelWindow {
                                 id: miniWin
 
                                 readonly property real innerPad: 3
+                                readonly property bool isBeingDragged: root.draggingAddr === modelData.address
 
                                 x: Math.round(modelData.nx * wsTile.width) + innerPad
                                 y: Math.round(modelData.ny * wsTile.height) + innerPad
                                 width: Math.max(24, Math.round(modelData.nw * wsTile.width) - innerPad * 2)
                                 height: Math.max(22, Math.round(modelData.nh * wsTile.height) - innerPad * 2)
                                 radius: 8
-                                color: miniHover.hovered ? Theme.bgAccent : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
+                                opacity: isBeingDragged ? 0.28 : 1.0
+                                color: miniMouse.containsMouse ? Theme.bgAccent : Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
                                 border.width: 1
-                                border.color: modelData.isActive ? Theme.accent : (miniHover.hovered ? Theme.accent : Theme.border)
+                                border.color: modelData.isActive ? Theme.accent : (miniMouse.containsMouse ? Theme.accent : Theme.border)
 
                                 Image {
                                     id: miniIcon
@@ -317,20 +402,108 @@ PanelWindow {
                                     visible: !miniIcon.visible
                                 }
 
-                                ToolTip.visible: miniHover.hovered
+                                ToolTip.visible: miniMouse.containsMouse && root.draggingAddr === ""
                                 ToolTip.delay: 250
-                                ToolTip.text: modelData.className + " — " + modelData.title
+                                ToolTip.text: modelData.className + " — " + modelData.title + " (drag to move workspace)"
 
-                                HoverHandler {
-                                    id: miniHover
-                                    cursorShape: Qt.PointingHandCursor
-                                }
+                                MouseArea {
+                                    id: miniMouse
 
-                                TapHandler {
-                                    onTapped: root.jumpToWindow(modelData.address)
+                                    property real pressStartX: 0
+                                    property real pressStartY: 0
+                                    property bool dragActive: false
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: dragActive ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                                    onPressed: (mouse) => {
+                                        let p = miniWin.mapToItem(gridLayout, mouse.x, mouse.y);
+                                        pressStartX = p.x;
+                                        pressStartY = p.y;
+                                        dragActive = false;
+                                    }
+                                    onPositionChanged: (mouse) => {
+                                        if (!pressed)
+                                            return ;
+
+                                        let p = miniWin.mapToItem(gridLayout, mouse.x, mouse.y);
+                                        let dx = p.x - pressStartX;
+                                        let dy = p.y - pressStartY;
+                                        if (!dragActive && (dx * dx + dy * dy) > 36) {
+                                            dragActive = true;
+                                            root.draggingAddr = modelData.address;
+                                            root.draggingClass = modelData.className;
+                                            root.draggingTitle = modelData.title;
+                                            root.draggingFromWs = wsTile.wsId;
+                                        }
+                                        if (dragActive) {
+                                            let cp = miniWin.mapToItem(overviewContainer, mouse.x, mouse.y);
+                                            root.dragX = cp.x;
+                                            root.dragY = cp.y;
+                                            root.dropTargetWs = root.wsIdAtGridPoint(p.x, p.y);
+                                        }
+                                    }
+                                    onReleased: () => {
+                                        if (dragActive) {
+                                            let target = root.dropTargetWs;
+                                            let from = root.draggingFromWs;
+                                            let addr = root.draggingAddr;
+                                            dragActive = false;
+                                            root.draggingAddr = "";
+                                            root.dropTargetWs = 0;
+                                            if (target > 0 && target !== from)
+                                                root.moveWindowToWorkspace(addr, target);
+                                        } else {
+                                            root.jumpToWindow(modelData.address);
+                                        }
+                                    }
+                                    onCanceled: () => {
+                                        dragActive = false;
+                                        root.draggingAddr = "";
+                                        root.dropTargetWs = 0;
+                                    }
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // Floating drag preview card following cursor during workspace drag
+            Rectangle {
+                visible: root.draggingAddr !== ""
+                x: root.dragX - width / 2
+                y: root.dragY - height / 2
+                width: 84
+                height: 52
+                radius: 10
+                z: 20
+                color: Theme.bgAccent
+                border.width: 1.5
+                border.color: Theme.accent
+                opacity: 0.94
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Image {
+                        id: ghostIcon
+
+                        width: 20
+                        height: 20
+                        sourceSize: Qt.size(28, 28)
+                        source: Quickshell.iconPath(root.draggingClass.toLowerCase(), true)
+                        fillMode: Image.PreserveAspectFit
+                        visible: status === Image.Ready
+                    }
+
+                    SvgIcon {
+                        icon: "window"
+                        iconSize: 16
+                        iconColor: Theme.accent
+                        flat: true
+                        visible: !ghostIcon.visible
                     }
                 }
             }
