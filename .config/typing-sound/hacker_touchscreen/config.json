@@ -1,0 +1,26 @@
+{
+  "mappings": {
+    "1": "mod.wav",
+    "14": "back.wav",
+    "15": "mod.wav",
+    "28": "enter.wav",
+    "29": "mod.wav",
+    "42": "mod.wav",
+    "54": "mod.wav",
+    "56": "mod.wav",
+    "57": "space.wav",
+    "58": "mod.wav",
+    "96": "enter.wav",
+    "97": "mod.wav",
+    "100": "mod.wav",
+    "111": "back.wav"
+  },
+  "defaults": [
+    "key1.wav",
+    "key2.wav",
+    "key3.wav",
+    "key4.wav",
+    "key5.wav",
+    "key6.wav"
+  ]
+}

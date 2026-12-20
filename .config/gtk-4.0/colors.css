@@ -1,0 +1,78 @@
+:root {
+  --primary: #ffffff;
+  --on_primary: #000000;
+  --primary_container: #262626;
+  --on_primary_container: #ffffff;
+  --inverse_primary: #000000;
+  --primary_fixed: #ffffff;
+  --primary_fixed_dim: #ffffff;
+  --on_primary_fixed: #000000;
+  --on_primary_fixed_variant: #ffffff;
+  --secondary: #ffffff;
+  --on_secondary: #000000;
+  --secondary_container: #0f0f0f;
+  --on_secondary_container: #ffffff;
+  --secondary_fixed: #ffffff;
+  --secondary_fixed_dim: #ffffff;
+  --on_secondary_fixed: #000000;
+  --on_secondary_fixed_variant: #ffffff;
+  --tertiary: #ffffff;
+  --on_tertiary: #000000;
+  --tertiary_container: #262626;
+  --on_tertiary_container: #ffffff;
+  --tertiary_fixed: #ffffff;
+  --tertiary_fixed_dim: #ffffff;
+  --on_tertiary_fixed: #000000;
+  --on_tertiary_fixed_variant: #ffffff;
+  --error: #ffffff;
+  --on_error: #ffffff;
+  --error_container: #0f0f0f;
+  --on_error_container: #ffffff;
+  --background: #000000;
+  --on_background: #ffffff;
+  --surface: #000000;
+  --on_surface: #ffffff;
+  --surface_dim: #000000;
+  --surface_bright: #0f0f0f;
+  --surface_container_lowest: #000000;
+  --surface_container_low: #0c0c0c;
+  --surface_container: #0f0f0f;
+  --surface_container_high: #0f0f0f;
+  --surface_container_highest: #262626;
+  --surface_variant: #0f0f0f;
+  --on_surface_variant: #d1d1d1;
+  --surface_tint: #000000;
+  --outline: #1a1a1a;
+  --outline_variant: #1a1a1a;
+  --inverse_surface: #ffffff;
+  --inverse_on_surface: #000000;
+  --shadow: #000000;
+  --scrim: #000000;
+  --source_color: #ffffff;
+  --accent: #ffffff;
+  --accent_complementary: #ffffff;
+  --bg_secondary: #0f0f0f;
+  --bg_tertiary: #050505;
+  --bg_accent: #262626;
+  --bg_accent_complementary: #262626;
+  --overlay_base: #ffffff;
+  --muted: #adadad;
+}
+
+selection,
+:selected {
+  background-color: var(--accent);
+  color: var(--background);
+}
+
+.background,
+iconview:not(:selected),
+.view:not(:selected) {
+  color: var(--on_surface);
+}
+
+headerbar .title,
+.titlebar .title,
+.navigation-sidebar row:not(:selected) {
+  color: var(--on_surface);
+}

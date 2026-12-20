@@ -2,7 +2,7 @@ local colors = require("colors")
 
 hl.config({
 	general = {
-		gaps_in = 5,
+		gaps_in = 2,
 		gaps_out = 3,
 		border_size = 1,
 		["col.active_border"] = colors.accent_alpha,
@@ -25,7 +25,7 @@ hl.config({
 		},
 	},
 	decoration = {
-		rounding = 10,
+		rounding = 15,
 		rounding_power = 2,
 		active_opacity = 1,
 		inactive_opacity = 1,

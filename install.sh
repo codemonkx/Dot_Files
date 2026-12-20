@@ -80,6 +80,9 @@ CONFIG_DIRS=(
     gtk-3.0
     gtk-4.0
     systemd
+    nvim
+    starship
+    typing-sound
 )
 
 # ─── Parse Command-Line Flags ─────────────────────────────────────────────────
@@ -243,6 +246,7 @@ open(p, "w").write(txt)
         wireplumber
         pipewire-pulse
         pipewire-alsa
+        alsa-lib
         gst-plugin-pipewire
         libpulse
         pavucontrol
@@ -266,6 +270,10 @@ open(p, "w").write(txt)
         cliphist
         grim
         slurp
+        wf-recorder
+        tesseract
+        tesseract-data-eng
+        imagemagick
         jq
         python
         uv
@@ -291,6 +299,7 @@ open(p, "w").write(txt)
         gvfs
         gvfs-mtp
         micro
+        neovim
         steam
         loupe
         file-roller
@@ -406,10 +415,16 @@ if [ "$INSTALL_ACTION" != "pkgs_only" ]; then
         if [ "$DRY_RUN" = false ]; then
             cp -rf "$DOTFILES_DIR/assets/fonts/"* "$FONT_DIR/"
             fc-cache -f "$FONT_DIR" 2>/dev/null || true
-            ok "Custom typography (Inter, Font Awesome 6 Pro, PixelifySans, Rowdies) deployed."
+            ok "Custom typography (42dot Sans, DM Mono, Inter, Font Awesome 6 Pro, PixelifySans, Rowdies) deployed."
         fi
     else
         warn "assets/fonts directory not found in repository. Using system font fallbacks."
+    fi
+
+    if [ -d "$DOTFILES_DIR/assets/icons" ] && [ "$DRY_RUN" = false ]; then
+        mkdir -p "$HOME/.local/share/icons"
+        cp -rf "$DOTFILES_DIR/assets/icons/"* "$HOME/.local/share/icons/"
+        ok "Custom cursor & icon themes (Vimix-cursors) deployed."
     fi
 fi
 
@@ -491,12 +506,16 @@ DESKTOP
         fi
     fi
 
-    # Configure GTK dark mode preference and disable GTK animations
+    # Configure GTK dark mode preference, cursor theme, and disable GTK animations
     if command -v gsettings &>/dev/null && [ "$DRY_RUN" = false ]; then
         gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
         gsettings set org.gnome.desktop.interface enable-animations false 2>/dev/null || true
-        ok "Configured GTK prefer-dark scheme with animations disabled."
+        if [ -d "$HOME/.local/share/icons/Vimix-cursors" ]; then
+            gsettings set org.gnome.desktop.interface cursor-theme 'Vimix-cursors' 2>/dev/null || true
+            gsettings set org.gnome.desktop.interface cursor-size 32 2>/dev/null || true
+        fi
+        ok "Configured GTK prefer-dark scheme with animations disabled and Vimix cursor."
     fi
 fi
 
