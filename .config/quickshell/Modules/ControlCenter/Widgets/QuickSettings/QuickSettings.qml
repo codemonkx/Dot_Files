@@ -18,6 +18,7 @@ Item {
     property var notificationService
     property int activePageIndex: 0
     property real extraExpandedHeight: 0
+    property bool showAudioDetails: false
     readonly property real primaryDiskUsage: (SystemStats.disks && SystemStats.disks.length > 0) ? (SystemStats.disks[0].usage || 0) : 0
     readonly property bool hasActiveMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
     readonly property int notifCount: (notificationService && notificationService.historyList) ? notificationService.historyList.count : 0
@@ -250,6 +251,7 @@ Item {
 
     function resetView() {
         root.activePageIndex = 0;
+        root.showAudioDetails = false;
     }
 
     onQuickSettingsOpenChanged: {
@@ -290,14 +292,14 @@ Item {
             spacing: 10
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
-            // Material You Header: Tonal Date + Battery Pill on left, 3 tonal circle actions on right
+            // Clean Header: Battery + Date pill on left, Screenshot / Settings / Lock / Power circles on right
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 Rectangle {
                     implicitHeight: 34
-                    implicitWidth: batteryHeaderRow.implicitWidth + 22
+                    implicitWidth: batteryHeaderRow.implicitWidth + 20
                     radius: 17
                     color: Theme.bgSecondary
                     border.width: 1
@@ -331,6 +333,40 @@ Item {
                     Layout.fillWidth: true
                 }
 
+                // Quick Screenshot Circle Button
+                Rectangle {
+                    width: 34
+                    height: 34
+                    radius: 17
+                    color: shotBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        flat: true
+                        icon: "screenshot-area"
+                        iconSize: 15
+                        iconColor: shotBtnMouse.containsMouse ? Theme.accent : Theme.fg
+                    }
+
+                    ToolTip.visible: shotBtnMouse.containsMouse
+                    ToolTip.delay: 500
+                    ToolTip.text: "Screenshot"
+
+                    MouseArea {
+                        id: shotBtnMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            AppState.closeWidget("controlCenter");
+                            AppState.openWidget("screenshot");
+                        }
+                    }
+                }
+
                 // Settings Circle Button
                 Rectangle {
                     width: 34
@@ -344,9 +380,13 @@ Item {
                         anchors.centerIn: parent
                         flat: true
                         icon: "tune"
-                        iconSize: 16
+                        iconSize: 15
                         iconColor: settingsBtnMouse.containsMouse ? Theme.accent : Theme.fg
                     }
+
+                    ToolTip.visible: settingsBtnMouse.containsMouse
+                    ToolTip.delay: 500
+                    ToolTip.text: "Settings"
 
                     MouseArea {
                         id: settingsBtnMouse
@@ -378,6 +418,10 @@ Item {
                         iconColor: lockBtnMouse.containsMouse ? Theme.accent : Theme.fg
                     }
 
+                    ToolTip.visible: lockBtnMouse.containsMouse
+                    ToolTip.delay: 500
+                    ToolTip.text: "Lock Screen"
+
                     MouseArea {
                         id: lockBtnMouse
 
@@ -408,6 +452,10 @@ Item {
                         iconColor: Theme.accent
                     }
 
+                    ToolTip.visible: powerBtnMouse.containsMouse
+                    ToolTip.delay: 500
+                    ToolTip.text: "Power Menu"
+
                     MouseArea {
                         id: powerBtnMouse
 
@@ -422,14 +470,14 @@ Item {
                 }
             }
 
-            // Top Bento Split: Left Icon-Only Box (Game Mode / Caffeine / DND) + Right Connectivity Stack (Wi-Fi / Bluetooth)
+            // Hero Row: 2x2 Icon-Only Box (Game Mode, Night Light, Caffeine, DND) + Stacked Wi-Fi / Bluetooth
             RowLayout {
                 id: topSplitRow
 
                 Layout.fillWidth: true
                 spacing: 10
 
-                // Icon-only Bento Box (inspired by photo top-left box, zero text)
+                // 2x2 Icon-Only Bento Box (zero visible text)
                 Rectangle {
                     id: quickModesBox
 
@@ -441,30 +489,31 @@ Item {
                     border.width: 1
                     border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 7
+                    GridLayout {
+                        anchors.centerIn: parent
+                        columns: 2
+                        rowSpacing: 12
+                        columnSpacing: 18
 
-                        // Top Full-Width Pill: Game Mode (no text)
+                        // Game Mode
                         Rectangle {
                             readonly property bool active: DisplayProfileService.gameModeActive
 
-                            Layout.fillWidth: true
-                            implicitHeight: 44
-                            radius: 22
+                            width: 46
+                            height: 46
+                            radius: 23
                             color: active
                                 ? (gameBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
                                 : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, gameBoxMouse.containsMouse ? 0.14 : 0.08)
                             border.width: active ? 0 : 1
                             border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
-                            scale: gameBoxMouse.pressed ? 0.96 : 1
+                            scale: gameBoxMouse.pressed ? 0.94 : 1
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
                                 icon: parent.active ? "gamepad-filled" : "gamepad"
-                                iconSize: 20
+                                iconSize: 19
                                 iconColor: parent.active ? Theme.bg : Theme.fg
                             }
 
@@ -492,118 +541,135 @@ Item {
                             }
                         }
 
-                        // Subtle horizontal hairline separator matching reference box
+                        // Night Light
                         Rectangle {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 4
-                            Layout.rightMargin: 4
-                            height: 1
-                            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+                            readonly property bool active: DisplayProfileService.nightLightActive
+
+                            width: 46
+                            height: 46
+                            radius: 23
+                            color: active
+                                ? (nightBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, nightBoxMouse.containsMouse ? 0.14 : 0.08)
+                            border.width: active ? 0 : 1
+                            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                            scale: nightBoxMouse.pressed ? 0.94 : 1
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: parent.active ? "moon-filled" : "moon"
+                                iconSize: 19
+                                iconColor: parent.active ? Theme.bg : Theme.fg
+                            }
+
+                            ToolTip.visible: nightBoxMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: "Night Light: " + (parent.active ? "On" : "Off")
+
+                            MouseArea {
+                                id: nightBoxMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: DisplayProfileService.nightLightActive = !DisplayProfileService.nightLightActive
+                            }
+
+                            Behavior on color {
+                                ColorAnimation { duration: Constants.animFast }
+                            }
+                            Behavior on scale {
+                                NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                            }
                         }
 
-                        // Bottom Row: Twin Circular Toggles (Caffeine + Do Not Disturb, no text)
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            spacing: 12
+                        // Caffeine
+                        Rectangle {
+                            readonly property bool active: DisplayProfileService.caffeineActive
 
-                            Item {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
+                            width: 46
+                            height: 46
+                            radius: 23
+                            color: active
+                                ? (caffeineBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, caffeineBoxMouse.containsMouse ? 0.14 : 0.08)
+                            border.width: active ? 0 : 1
+                            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                            scale: caffeineBoxMouse.pressed ? 0.94 : 1
 
-                                Rectangle {
-                                    readonly property bool active: DisplayProfileService.caffeineActive
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: parent.active ? "coffee-filled" : "coffee"
+                                iconSize: 19
+                                iconColor: parent.active ? Theme.bg : Theme.fg
+                            }
 
-                                    anchors.centerIn: parent
-                                    width: 44
-                                    height: 44
-                                    radius: 22
-                                    color: active
-                                        ? (caffeineBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
-                                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, caffeineBoxMouse.containsMouse ? 0.14 : 0.08)
-                                    border.width: active ? 0 : 1
-                                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
-                                    scale: caffeineBoxMouse.pressed ? 0.94 : 1
+                            ToolTip.visible: caffeineBoxMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: "Caffeine: " + (parent.active ? "On" : "Off")
 
-                                    SvgIcon {
-                                        anchors.centerIn: parent
-                                        flat: true
-                                        icon: parent.active ? "coffee-filled" : "coffee"
-                                        iconSize: 19
-                                        iconColor: parent.active ? Theme.bg : Theme.fg
-                                    }
+                            MouseArea {
+                                id: caffeineBoxMouse
 
-                                    ToolTip.visible: caffeineBoxMouse.containsMouse
-                                    ToolTip.delay: 500
-                                    ToolTip.text: "Caffeine: " + (parent.active ? "On" : "Off")
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: DisplayProfileService.caffeineActive = !DisplayProfileService.caffeineActive
+                            }
 
-                                    MouseArea {
-                                        id: caffeineBoxMouse
+                            Behavior on color {
+                                ColorAnimation { duration: Constants.animFast }
+                            }
+                            Behavior on scale {
+                                NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
+                            }
+                        }
 
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: DisplayProfileService.caffeineActive = !DisplayProfileService.caffeineActive
-                                    }
+                        // Do Not Disturb
+                        Rectangle {
+                            readonly property bool active: root.notificationService && root.notificationService.dndEnabled
 
-                                    Behavior on color {
-                                        ColorAnimation { duration: Constants.animFast }
-                                    }
-                                    Behavior on scale {
-                                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
-                                    }
+                            width: 46
+                            height: 46
+                            radius: 23
+                            color: active
+                                ? (dndBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
+                                : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, dndBoxMouse.containsMouse ? 0.14 : 0.08)
+                            border.width: active ? 0 : 1
+                            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                            scale: dndBoxMouse.pressed ? 0.94 : 1
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: parent.active ? "bell-off" : "bell"
+                                iconSize: 19
+                                iconColor: parent.active ? Theme.bg : Theme.fg
+                            }
+
+                            ToolTip.visible: dndBoxMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: "Do Not Disturb: " + (parent.active ? "On" : "Off")
+
+                            MouseArea {
+                                id: dndBoxMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.notificationService)
+                                        root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
                                 }
                             }
 
-                            Item {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-
-                                Rectangle {
-                                    readonly property bool active: root.notificationService && root.notificationService.dndEnabled
-
-                                    anchors.centerIn: parent
-                                    width: 44
-                                    height: 44
-                                    radius: 22
-                                    color: active
-                                        ? (dndBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
-                                        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, dndBoxMouse.containsMouse ? 0.14 : 0.08)
-                                    border.width: active ? 0 : 1
-                                    border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
-                                    scale: dndBoxMouse.pressed ? 0.94 : 1
-
-                                    SvgIcon {
-                                        anchors.centerIn: parent
-                                        flat: true
-                                        icon: parent.active ? "bell-off" : "bell"
-                                        iconSize: 19
-                                        iconColor: parent.active ? Theme.bg : Theme.fg
-                                    }
-
-                                    ToolTip.visible: dndBoxMouse.containsMouse
-                                    ToolTip.delay: 500
-                                    ToolTip.text: "Do Not Disturb: " + (parent.active ? "On" : "Off")
-
-                                    MouseArea {
-                                        id: dndBoxMouse
-
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (root.notificationService)
-                                                root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
-                                        }
-                                    }
-
-                                    Behavior on color {
-                                        ColorAnimation { duration: Constants.animFast }
-                                    }
-                                    Behavior on scale {
-                                        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
-                                    }
-                                }
+                            Behavior on color {
+                                ColorAnimation { duration: Constants.animFast }
+                            }
+                            Behavior on scale {
+                                NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutQuad }
                             }
                         }
                     }
@@ -651,28 +717,7 @@ Item {
                 }
             }
 
-            // Secondary Material You Tiles (Night Light + Charge Limit)
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                NightLightControl {
-                    id: nightLightBtn
-
-                    Layout.fillWidth: true
-                    implicitHeight: 54
-                }
-
-                BatteryLimitControl {
-                    id: batteryLimitBtn
-
-                    Layout.fillWidth: true
-                    implicitHeight: 54
-                    isVisible: root.quickSettingsOpen
-                }
-            }
-
-            // Hardware & Capture Row: Fan & RGB + Screenshot (aligned 2-col split)
+            // Hardware Row: Fan & RGB + Charge Limit (aligned 2-col split)
             RowLayout {
                 id: hwCaptureRow
 
@@ -763,89 +808,158 @@ Item {
                     }
                 }
 
-                QuickSettingsTile {
-                    id: screenshotTile
+                BatteryLimitControl {
+                    id: batteryLimitBtn
 
                     Layout.preferredWidth: Math.ceil((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
                     Layout.fillWidth: true
                     implicitHeight: 54
-                    icon: "screenshot-area"
-                    label: "Screenshot"
-                    subtitle: "Capture screen"
-                    onClicked: {
-                        AppState.closeWidget("controlCenter");
-                        AppState.openWidget("screenshot");
-                    }
+                    isVisible: root.quickSettingsOpen
                 }
             }
 
-            // Material 3 Expressive Thick Pill Sliders
+            // Clean Material Sliders (Brightness + Volume)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
 
                 BrightnessSlider {
                     Layout.fillWidth: true
+                    implicitHeight: 36
                     isVisible: root.quickSettingsOpen
                 }
 
                 VolumeSlider {
                     Layout.fillWidth: true
-                }
-
-                ControlSlider {
-                    id: micSlider
-
-                    Layout.fillWidth: true
-                    isMuted: AudioService.micMuted
-                    value: AudioService.micVolume
-                    icon: AudioService.micMuted ? "microphone-off" : "microphone"
-                    onMoved: (val) => {
-                        if (AudioService.micMuted)
-                            AudioService.setMicMuted(false);
-
-                        AudioService.setMicVolume(val);
-                    }
-                    onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
+                    implicitHeight: 36
                 }
             }
 
-            // Tonal Media Output & Input Routing Card
+            // Clean Audio Bar: Mic Mute toggle + Output Selector + Expandable Mic/Input Details
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: devicesCol.implicitHeight + 16
+                implicitHeight: audioCardCol.implicitHeight + 14
                 radius: 20
                 color: Theme.bgSecondary
                 border.width: 1
                 border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
 
                 ColumnLayout {
-                    id: devicesCol
+                    id: audioCardCol
 
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    anchors.topMargin: 8
-                    anchors.bottomMargin: 8
-                    spacing: 4
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    anchors.topMargin: 7
+                    anchors.bottomMargin: 7
+                    spacing: 8
 
-                    ThemedSelect {
-                        id: audioOutputSelect
-
+                    RowLayout {
                         Layout.fillWidth: true
-                        label: "Output"
-                        customSize: Constants.sizeXs
-                        model: root.audioOutputLabels
-                        currentIndex: root.audioOutputIndex
-                        comboWidth: 220
-                        comboRadius: 12
-                        fallbackText: "Select output"
-                        onActivated: (index) => root.selectAudioOutput(index)
+                        spacing: 8
+
+                        // Quick Mic Mute Circle
+                        Rectangle {
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: AudioService.micMuted
+                                ? Theme.accent
+                                : (micQuickMouse.containsMouse ? Theme.bgTertiary : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.07))
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: AudioService.micMuted ? "microphone-off" : "microphone"
+                                iconSize: 15
+                                iconColor: AudioService.micMuted ? Theme.bg : Theme.fg
+                            }
+
+                            ToolTip.visible: micQuickMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: AudioService.micMuted ? "Unmute Mic" : ("Mute Mic (" + Math.round(AudioService.micVolume) + "%)")
+
+                            MouseArea {
+                                id: micQuickMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: AudioService.setMicMuted(!AudioService.micMuted)
+                            }
+                        }
+
+                        ThemedSelect {
+                            id: audioOutputSelect
+
+                            Layout.fillWidth: true
+                            label: "Output"
+                            customSize: Constants.sizeXs
+                            model: root.audioOutputLabels
+                            currentIndex: root.audioOutputIndex
+                            comboWidth: 190
+                            comboRadius: 12
+                            fallbackText: "Select output"
+                            onActivated: (index) => root.selectAudioOutput(index)
+                        }
+
+                        // Expand Mic Slider & Input Dropdown
+                        Rectangle {
+                            width: 28
+                            height: 28
+                            radius: 14
+                            color: audioMoreMouse.containsMouse ? Theme.bgTertiary : "transparent"
+
+                            SvgIcon {
+                                anchors.centerIn: parent
+                                flat: true
+                                icon: "chevron-down"
+                                iconSize: 14
+                                iconColor: root.showAudioDetails ? Theme.accent : Theme.muted
+                                rotation: root.showAudioDetails ? 180 : 0
+
+                                Behavior on rotation {
+                                    NumberAnimation { duration: Constants.animFast }
+                                }
+                            }
+
+                            ToolTip.visible: audioMoreMouse.containsMouse
+                            ToolTip.delay: 500
+                            ToolTip.text: root.showAudioDetails ? "Hide mic controls" : "Mic level & input"
+
+                            MouseArea {
+                                id: audioMoreMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showAudioDetails = !root.showAudioDetails
+                            }
+                        }
+                    }
+
+                    ControlSlider {
+                        id: micSlider
+
+                        visible: root.showAudioDetails
+                        Layout.fillWidth: true
+                        implicitHeight: 34
+                        isMuted: AudioService.micMuted
+                        value: AudioService.micVolume
+                        icon: AudioService.micMuted ? "microphone-off" : "microphone"
+                        onMoved: (val) => {
+                            if (AudioService.micMuted)
+                                AudioService.setMicMuted(false);
+
+                            AudioService.setMicVolume(val);
+                        }
+                        onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
                     }
 
                     ThemedSelect {
                         id: micInputSelect
 
+                        visible: root.showAudioDetails
                         Layout.fillWidth: true
                         label: "Input"
                         customSize: Constants.sizeXs
