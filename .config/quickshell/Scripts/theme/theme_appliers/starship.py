@@ -20,6 +20,7 @@ bg = "{sanitize_color(bg)}"
 fg = "{sanitize_color(fg)}"
 accent = "{sanitize_color(accent)}"
 accentcomplementary = "{sanitize_color(accentcomplementary)}"
+accentComplementary = "{sanitize_color(accentcomplementary)}"
 """
     os.system(f"sed -i '/# --- Quickshell Palette ---/,$d' '{starship_file}'")
     with open(starship_file, "a") as f2:

@@ -14,6 +14,8 @@ import minflair_components as components
 from color_utils import blend_hex, get_brightness, resolve_color, sanitize_color
 from theme_appliers import (
     btop,
+    cava,
+    ghostty,
     gtk,
     hyprland,
     kitty,
@@ -27,12 +29,14 @@ from theme_appliers import (
 
 APPLIERS = {
     "kitty": kitty.apply,
+    "ghostty": ghostty.apply,
     "gtk": gtk.apply,
     "nvim": nvim.apply,
     "hyprland": hyprland.apply,
     "starship": starship.apply,
     "qt": qt.apply,
     "btop": btop.apply,
+    "cava": cava.apply,
     "lazygit": lazygit.apply,
     "obsidian": obsidian.apply,
     "sddm": sddm.apply,

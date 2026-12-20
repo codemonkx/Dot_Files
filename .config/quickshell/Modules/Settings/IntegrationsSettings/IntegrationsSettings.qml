@@ -359,7 +359,7 @@ AppContainer {
                 visible: root.typingStatusMsg !== ""
                 text: root.typingStatusMsg
                 customSize: Constants.sizeXs
-                color: "#EF4444"
+                color: Theme.accentComplementary
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }

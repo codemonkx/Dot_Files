@@ -243,7 +243,7 @@ AppContainer {
             visible: wallpaperRoot.folderStatusMsg !== ""
             text: wallpaperRoot.folderStatusMsg
             customSize: Constants.sizeXs + 2
-            color: wallpaperRoot.folderStatusError ? "#f38ba8" : Theme.accent
+            color: wallpaperRoot.folderStatusError ? Theme.accentComplementary : Theme.accent
             Layout.fillWidth: true
         }
     }

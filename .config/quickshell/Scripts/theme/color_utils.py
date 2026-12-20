@@ -153,3 +153,44 @@ def resolve_color(c, bg_color="#000000", fallback=None):
     if fallback is not None:
         return fallback
     return sanitize_color(s)
+
+
+def terminal_ansi_palette(colors, hue_spread=0):
+    """Build a 16-color terminal ANSI palette from a resolved theme dict.
+
+    Preserves neutral monochrome shades for achromatic accents (e.g. B&W).
+    """
+    bgSecondary = sanitize_color(colors["bgSecondary"])
+    fg = sanitize_color(colors["fg"])
+    muted = sanitize_color(colors["muted"])
+    accent = sanitize_color(colors["accent"])
+    is_dark = colors.get("is_dark", get_brightness(colors["bg"]) <= 0.5)
+
+    r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+    h, s, _ = rgb_to_hsl(r, g, b)
+
+    def tone(hue_shift, light):
+        if s < 0.08:
+            # Neutral monochrome step so B&W themes never turn pink/red
+            lvl = clamp_rgb(round((light if is_dark else (1.0 - light * 0.72)) * 255))
+            return to_hex(lvl, lvl, lvl)
+        return force_hsl((h + hue_shift) % 360, s, light, 0.35, light)
+
+    return {
+        0: bgSecondary,
+        1: tone(0, 0.62),
+        2: tone(hue_spread, 0.58),
+        3: tone(hue_spread * 2, 0.68),
+        4: tone(-hue_spread, 0.60),
+        5: tone(-hue_spread * 2, 0.64),
+        6: tone(hue_spread // 2, 0.70),
+        7: fg,
+        8: muted,
+        9: tone(0, 0.74),
+        10: tone(hue_spread, 0.70),
+        11: tone(hue_spread * 2, 0.78),
+        12: tone(-hue_spread, 0.72),
+        13: tone(-hue_spread * 2, 0.76),
+        14: tone(hue_spread // 2, 0.80),
+        15: fg,
+    }

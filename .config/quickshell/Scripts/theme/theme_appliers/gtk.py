@@ -206,6 +206,17 @@ def apply(home, colors):
         ],
         stderr=subprocess.DEVNULL,
     )
+    icon_theme = "Papirus-Dark" if is_dark else "Papirus-Light"
+    subprocess.run(
+        [
+            "gsettings",
+            "set",
+            "org.gnome.desktop.interface",
+            "icon-theme",
+            icon_theme,
+        ],
+        stderr=subprocess.DEVNULL,
+    )
     subprocess.run(
         [
             "gsettings",
@@ -231,6 +242,15 @@ def apply(home, colors):
                     content,
                     flags=re.MULTILINE,
                 )
+                if re.search(r"^gtk-icon-theme-name=", content, flags=re.MULTILINE):
+                    content = re.sub(
+                        r"^gtk-icon-theme-name=.*",
+                        f"gtk-icon-theme-name={icon_theme}",
+                        content,
+                        flags=re.MULTILINE,
+                    )
+                else:
+                    content = content.rstrip() + f"\ngtk-icon-theme-name={icon_theme}\n"
                 if re.search(r"^gtk-enable-animations=", content, flags=re.MULTILINE):
                     content = re.sub(
                         r"^gtk-enable-animations=.*",
