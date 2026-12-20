@@ -18,20 +18,22 @@ Rectangle {
 
     readonly property bool pressed: dragArea.pressed
     readonly property real norm: Math.max(0, Math.min(1, (value - from) / Math.max(1, to - from)))
-    readonly property real fillW: root.isMuted ? height : Math.max(height, Math.round(width * norm))
+    readonly property real trackW: Math.max(height, width - 52)
+    readonly property real fillW: root.isMuted ? height : Math.max(height, Math.round(trackW * norm))
 
     signal moved(real val)
     signal iconClicked()
 
     // Material 3 / Android QS Thick Expressive Pill Slider
     Layout.fillWidth: true
+    implicitWidth: 320
     implicitHeight: 38
     radius: 19
     color: root.trackColor
     border.width: 0
     clip: true
 
-    // Active filled capsule bar
+    // Active filled capsule bar (stops cleanly before right % readout)
     Rectangle {
         id: fillBar
 
@@ -52,7 +54,7 @@ Rectangle {
 
         anchors.left: parent.left
         anchors.leftMargin: 36
-        anchors.right: parent.right
+        width: Math.max(1, root.trackW - 36)
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         hoverEnabled: true
@@ -105,16 +107,14 @@ Rectangle {
         }
     }
 
-    // Clean percentage badge pinned on right
+    // Clean percentage badge always readable in dedicated right slot
     ThemedText {
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 13
         anchors.verticalCenter: parent.verticalCenter
         text: root.isMuted ? "Muted" : (Math.round(root.value) + root.suffix)
         customSize: 11
         font.weight: Font.Bold
-        color: (!root.enabled || root.isMuted)
-            ? Theme.muted
-            : (root.fillW >= (root.width - 44) ? Theme.bg : Theme.fg)
+        color: (!root.enabled || root.isMuted) ? Theme.muted : Theme.fg
     }
 }

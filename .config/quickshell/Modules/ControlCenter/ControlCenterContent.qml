@@ -7,7 +7,7 @@ import qs.Core.Services
 import qs.Modules.ControlCenter.Widgets.PerformanceWidget
 import qs.Modules.ControlCenter.Widgets.QuickSettings
 
-ColumnLayout {
+Item {
     id: root
 
     property var widget: null
@@ -20,10 +20,10 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeSm
-    implicitWidth: Math.max(380, quickSettings.implicitWidth)
-    implicitHeight: quickSettings.implicitHeight + (performanceWidget.visible ? (performanceWidget.implicitHeight + spacing) : 0)
+    implicitWidth: Math.max(380, contentLayout.implicitWidth)
+    implicitHeight: contentLayout.implicitHeight
     Layout.fillWidth: true
+    Layout.fillHeight: true
 
     Connections {
         function onFullyClosed() {
@@ -34,21 +34,28 @@ ColumnLayout {
         ignoreUnknownSignals: true
     }
 
-    QuickSettings {
-        id: quickSettings
+    ColumnLayout {
+        id: contentLayout
 
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        quickSettingsOpen: root.isWidgetOpen
-        notificationService: root.notificationService
-        extraExpandedHeight: performanceWidget.implicitHeight + root.spacing
-    }
+        anchors.fill: parent
+        spacing: Constants.sizeSm
 
-    PerformanceWidget {
-        id: performanceWidget
+        QuickSettings {
+            id: quickSettings
 
-        Layout.fillWidth: true
-        visible: quickSettings.activePageIndex === 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            quickSettingsOpen: root.isWidgetOpen
+            notificationService: root.notificationService
+            extraExpandedHeight: performanceWidget.implicitHeight + contentLayout.spacing
+        }
+
+        PerformanceWidget {
+            id: performanceWidget
+
+            Layout.fillWidth: true
+            visible: quickSettings.activePageIndex === 0
+        }
     }
 
 }

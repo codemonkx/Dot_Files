@@ -262,7 +262,7 @@ Item {
             root.refreshAudioOutputs();
         }
     }
-    implicitWidth: mainPage.implicitWidth
+    implicitWidth: Math.max(376, mainPage.implicitWidth)
     implicitHeight: {
         if (activePageIndex === 0)
             return mainPage.implicitHeight;
@@ -307,7 +307,7 @@ Item {
                 Rectangle {
                     id: quickModesBox
 
-                    Layout.preferredWidth: Math.floor((topSplitRow.width - topSplitRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     implicitHeight: 124
                     radius: 24
@@ -504,7 +504,7 @@ Item {
 
                 // Right Connectivity Stack (Wi-Fi + Bluetooth, matches 124px box height)
                 ColumnLayout {
-                    Layout.preferredWidth: Math.ceil((topSplitRow.width - topSplitRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     spacing: 8
 
@@ -554,7 +554,7 @@ Item {
                 Rectangle {
                     id: fanRgbTile
 
-                    Layout.preferredWidth: Math.floor((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     implicitHeight: 54
                     radius: 22
@@ -630,7 +630,7 @@ Item {
                 BatteryLimitControl {
                     id: batteryLimitBtn
 
-                    Layout.preferredWidth: Math.ceil((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     implicitHeight: 54
                     isVisible: root.quickSettingsOpen
@@ -669,7 +669,7 @@ Item {
 
                     readonly property bool open: root.expandedAudioTab === "output"
 
-                    Layout.preferredWidth: Math.floor((audioSplitRow.width - audioSplitRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     implicitHeight: 56
                     radius: open ? 18 : 22
@@ -791,7 +791,7 @@ Item {
                     readonly property bool open: root.expandedAudioTab === "input"
                     readonly property bool isMuted: AudioService.micMuted
 
-                    Layout.preferredWidth: Math.ceil((audioSplitRow.width - audioSplitRow.spacing) / 2)
+                    Layout.preferredWidth: 1
                     Layout.fillWidth: true
                     implicitHeight: 56
                     radius: (open || isMuted) ? 18 : 22
