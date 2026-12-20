@@ -283,20 +283,122 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: Constants.sizeLg
+            spacing: Constants.sizeSm
             x: root.activePageIndex === 0 ? 0 : -parent.width
+
+            // Nothing-style Tech Header Strip
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Constants.sizeXs
+
+                ThemedText {
+                    text: "CONTROL // MATRIX"
+                    customSize: Constants.size2Xs
+                    font.bold: true
+                    font.letterSpacing: 1.2
+                    color: Theme.muted
+                    Layout.fillWidth: true
+                }
+
+                // Battery % Telemetry Pill
+                Rectangle {
+                    visible: SystemInfoService.hasBattery
+                    implicitWidth: batRow.implicitWidth + 14
+                    implicitHeight: 26
+                    radius: 8
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: Theme.border
+
+                    RowLayout {
+                        id: batRow
+
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Theme.accent
+                        }
+
+                        ThemedText {
+                            text: SystemInfoService.batteryPercentage
+                            customSize: Constants.size2Xs
+                            font.bold: true
+                            color: Theme.fg
+                        }
+                    }
+                }
+
+                // Quick Settings Button
+                Rectangle {
+                    width: 28
+                    height: 28
+                    radius: 8
+                    color: settingsBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: settingsBtnMouse.containsMouse ? Theme.accent : Theme.border
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        flat: true
+                        icon: "tune"
+                        iconSize: 14
+                        iconColor: settingsBtnMouse.containsMouse ? Theme.accent : Theme.fg
+                    }
+
+                    MouseArea {
+                        id: settingsBtnMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: AppState.openWidget("minflair_settings")
+                    }
+                }
+
+                // Quick Lock Button
+                Rectangle {
+                    width: 28
+                    height: 28
+                    radius: 8
+                    color: lockBtnMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
+                    border.width: 1
+                    border.color: lockBtnMouse.containsMouse ? Theme.accent : Theme.border
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        flat: true
+                        icon: "lock"
+                        iconSize: 14
+                        iconColor: lockBtnMouse.containsMouse ? Theme.accent : Theme.fg
+                    }
+
+                    MouseArea {
+                        id: lockBtnMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Quickshell.execDetached(["qs", "ipc", "call", "lockScreen", "lock"])
+                    }
+                }
+            }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeMd
+                spacing: Constants.sizeSm
 
+                // Connectivity Bento Grid
                 GridLayout {
                     id: topControlsGrid
 
                     Layout.fillWidth: true
                     columns: 2
-                    rowSpacing: Constants.sizeSm
-                    columnSpacing: Constants.sizeSm
+                    rowSpacing: Constants.sizeXs
+                    columnSpacing: Constants.sizeXs
 
                     WifiControl {
                         id: wifiControl
@@ -336,128 +438,198 @@ Item {
 
                 }
 
-                GridLayout {
-                    id: middleControlsGrid
-
+                // System & Hardware Bento Card
+                Rectangle {
                     Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeXs
-                    columnSpacing: Constants.sizeXs
+                    implicitHeight: hwCol.implicitHeight + Constants.sizeMd * 2
+                    radius: 12
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: Theme.border
 
-                    NightLightControl {
-                        id: nightLightBtn
+                    ColumnLayout {
+                        id: hwCol
 
-                        compact: true
-                        Layout.fillWidth: true
-                    }
+                        anchors.fill: parent
+                        anchors.margins: Constants.sizeMd
+                        spacing: Constants.sizeXs
 
-                    CaffeineControl {
-                        id: caffeineBtn
+                        ThemedText {
+                            text: "SYSTEM // HARDWARE"
+                            customSize: Constants.size2Xs
+                            font.bold: true
+                            font.letterSpacing: 1.1
+                            color: Theme.muted
+                        }
 
-                        compact: true
-                        Layout.fillWidth: true
-                    }
+                        GridLayout {
+                            id: middleControlsGrid
 
-                    GameModeControl {
-                        id: gamepadBtn
+                            Layout.fillWidth: true
+                            columns: 2
+                            rowSpacing: Constants.sizeXs
+                            columnSpacing: Constants.sizeXs
 
-                        compact: true
-                        Layout.fillWidth: true
-                    }
+                            NightLightControl {
+                                id: nightLightBtn
 
-                    BatteryLimitControl {
-                        id: batteryLimitBtn
-
-                        compact: true
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                    }
-
-                    // Fan Speed & RGB Keyboard Tile (spans 2 columns)
-                    Rectangle {
-                        id: fanRgbTile
-
-                        Layout.columnSpan: 2
-                        Layout.fillWidth: true
-                        implicitHeight: 54
-                        radius: Constants.sizeLg
-                        color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
-                        border.width: 1
-                        border.color: Theme.border
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Constants.sizeMd
-                            anchors.rightMargin: Constants.sizeMd
-                            spacing: Constants.sizeSm
-
-                            SvgIcon {
-                                flat: true
-                                icon: "tune"
-                                iconSize: Constants.sizeLg
-                                iconColor: Theme.accent
-                            }
-
-                            ColumnLayout {
+                                compact: true
                                 Layout.fillWidth: true
-                                spacing: 2
-
-                                ThemedText {
-                                    text: "Fan & RGB Keyboard"
-                                    customSize: Constants.sizeSm
-                                    font.weight: Font.DemiBold
-                                    color: Theme.fg
-                                }
-
-                                ThemedText {
-                                    text: "Mode: " + fanRgbPage.fanMode.charAt(0).toUpperCase() + fanRgbPage.fanMode.slice(1) + "  •  " + fanRgbPage.cpuRpm + " RPM"
-                                    customSize: Constants.sizeXs
-                                    color: Theme.muted
-                                }
                             }
 
+                            CaffeineControl {
+                                id: caffeineBtn
+
+                                compact: true
+                                Layout.fillWidth: true
+                            }
+
+                            GameModeControl {
+                                id: gamepadBtn
+
+                                compact: true
+                                Layout.fillWidth: true
+                            }
+
+                            BatteryLimitControl {
+                                id: batteryLimitBtn
+
+                                compact: true
+                                Layout.fillWidth: true
+                                isVisible: root.quickSettingsOpen
+                            }
+
+                            // Fan Speed & RGB Keyboard Telemetry Module
                             Rectangle {
-                                width: 14
-                                height: 14
-                                radius: 7
-                                color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
+                                id: fanRgbTile
+
+                                Layout.columnSpan: 2
+                                Layout.fillWidth: true
+                                implicitHeight: 54
+                                radius: 10
+                                color: fanTileMouse.containsMouse
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                                    : Theme.bgTertiary
                                 border.width: 1
-                                border.color: Theme.border
+                                border.color: fanTileMouse.containsMouse ? Theme.accent : Theme.border
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    Rectangle {
+                                        width: 34
+                                        height: 34
+                                        radius: 8
+                                        color: Theme.bgSecondary
+                                        border.width: 1
+                                        border.color: Theme.border
+
+                                        SvgIcon {
+                                            anchors.centerIn: parent
+                                            flat: true
+                                            icon: "tune"
+                                            iconSize: 16
+                                            iconColor: Theme.accent
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        RowLayout {
+                                            spacing: 6
+
+                                            ThemedText {
+                                                text: "FAN & RGB"
+                                                customSize: Constants.sizeSm
+                                                font.bold: true
+                                                color: Theme.fg
+                                            }
+
+                                            Rectangle {
+                                                implicitWidth: modeTag.implicitWidth + 10
+                                                implicitHeight: 16
+                                                radius: 4
+                                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+
+                                                ThemedText {
+                                                    id: modeTag
+
+                                                    anchors.centerIn: parent
+                                                    text: fanRgbPage.fanMode.toUpperCase()
+                                                    customSize: 9
+                                                    font.bold: true
+                                                    font.letterSpacing: 0.6
+                                                    color: Theme.accent
+                                                }
+                                            }
+                                        }
+
+                                        ThemedText {
+                                            text: "CPU " + fanRgbPage.cpuRpm + " RPM  •  GPU " + fanRgbPage.gpuRpm + " RPM"
+                                                + (fanRgbPage.musicSync ? "  •  SYNC" : "")
+                                            customSize: Constants.sizeXs
+                                            color: Theme.muted
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 12
+                                        height: 12
+                                        radius: 6
+                                        color: Qt.rgba(fanRgbPage.rgbR / 255, fanRgbPage.rgbG / 255, fanRgbPage.rgbB / 255, 1.0)
+                                        border.width: 1
+                                        border.color: Theme.border
+                                    }
+
+                                    SvgIcon {
+                                        flat: true
+                                        icon: "chevron-right"
+                                        iconSize: 14
+                                        iconColor: Theme.muted
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: fanTileMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activePageIndex = 3
+                                }
                             }
-
-                            SvgIcon {
-                                flat: true
-                                icon: "chevron-right"
-                                iconSize: Constants.sizeMd
-                                iconColor: Theme.muted
-                            }
-                        }
-
-                        MouseArea {
-                            id: fanTileMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.activePageIndex = 3
                         }
                     }
-
                 }
 
-                Card {
+                // Levels & Audio Routing Bento Card
+                Rectangle {
                     Layout.fillWidth: true
-                    cardRadius: Constants.sizeLg
-                    useBorder: true
-                    borderColor: Theme.border
-                    backgroundColor: Theme.bgSecondary
-                    contentPadding: Constants.sizeMd
+                    implicitHeight: sliderCol.implicitHeight + Constants.sizeMd * 2
+                    radius: 12
+                    color: Theme.bgSecondary
+                    border.width: 1
+                    border.color: Theme.border
 
                     ColumnLayout {
                         id: sliderCol
 
                         anchors.fill: parent
-                        spacing: Constants.sizeSm
+                        anchors.margins: Constants.sizeMd
+                        spacing: Constants.sizeXs
+
+                        ThemedText {
+                            text: "LEVELS // ROUTING"
+                            customSize: Constants.size2Xs
+                            font.bold: true
+                            font.letterSpacing: 1.1
+                            color: Theme.muted
+                        }
 
                         BrightnessSlider {
                             Layout.fillWidth: true
@@ -513,11 +685,8 @@ Item {
                             fallbackText: "Select microphone"
                             onActivated: (index) => root.selectMicInput(index)
                         }
-
                     }
-
                 }
-
             }
 
             Behavior on x {

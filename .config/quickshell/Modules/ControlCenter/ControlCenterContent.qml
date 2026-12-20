@@ -20,10 +20,10 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeMd
+    spacing: Constants.sizeSm
     implicitWidth: Math.max(380, quickSettings.implicitWidth)
+    implicitHeight: quickSettings.implicitHeight + (performanceWidget.visible ? (performanceWidget.implicitHeight + spacing) : 0)
     Layout.fillWidth: true
-    Layout.fillHeight: true
 
     Connections {
         function onFullyClosed() {

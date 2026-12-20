@@ -1,82 +1,113 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
-import qs.Core.Windows
 
-Card {
+Rectangle {
     id: root
 
-    property string powerProfile: SystemInfoService.powerProfile
-    property var profilesList: {
-        let m = ["power-saver", "balanced"];
+    readonly property string powerProfile: SystemInfoService.powerProfile
+    readonly property var profilesList: {
+        let list = [
+            { "id": "power-saver", "label": "ECO",      "desc": "Battery priority" },
+            { "id": "balanced",    "label": "BALANCED", "desc": "Adaptive clock" }
+        ];
         if (SystemInfoService.hasPerformanceProfile)
-            m.push("performance");
-
-        return m;
+            list.push({ "id": "performance", "label": "PERF", "desc": "Max clock" });
+        return list;
     }
 
-    cardRadius: Constants.sizeLg
-    useBorder: true
-    borderColor: Theme.border
-    backgroundColor: Theme.bgSecondary
-    contentPadding: Constants.sizeMd
+    implicitHeight: mainCol.implicitHeight + Constants.sizeMd * 2
+    radius: 12
+    color: Theme.bgSecondary
+    border.width: 1
+    border.color: Theme.border
 
     ColumnLayout {
+        id: mainCol
+
         anchors.fill: parent
-        spacing: Constants.sizeLg
+        anchors.margins: Constants.sizeMd
+        spacing: Constants.sizeXs
 
-        ThemedSelect {
-            id: profileSelect
+        RowLayout {
+            Layout.fillWidth: true
 
-            label: "Performance Mode"
-            comboWidth: 140
-            description: {
-                let p = root.powerProfile;
-                if (p === "power-saver")
-                    return "Limits CPU and saves battery";
-
-                if (p === "balanced")
-                    return "Standard balanced profile";
-
-                if (p === "performance")
-                    return "Maximum system performance";
-
-                return "";
+            ThemedText {
+                text: "POWER // PROFILE"
+                customSize: Constants.size2Xs
+                font.bold: true
+                font.letterSpacing: 1.1
+                color: Theme.muted
+                Layout.fillWidth: true
             }
-            model: root.profilesList
-            Component.onCompleted: {
-                for (let i = 0; i < root.profilesList.length; i++) {
-                    if (root.profilesList[i] === SystemInfoService.powerProfile) {
-                        profileSelect.currentIndex = i;
-                        return ;
-                    }
+
+            ThemedText {
+                text: {
+                    if (root.powerProfile === "power-saver") return "LOW POWER";
+                    if (root.powerProfile === "performance") return "MAX BOOST";
+                    return "STANDARD";
                 }
-                profileSelect.currentIndex = 0;
+                customSize: Constants.size2Xs
+                font.bold: true
+                font.letterSpacing: 0.8
+                color: Theme.accent
             }
-            onActivated: (index) => {
-                SystemInfoService.applyProfile(root.profilesList[index]);
-            }
-
-            Connections {
-                function onPowerProfileChanged() {
-                    for (let i = 0; i < root.profilesList.length; i++) {
-                        if (root.profilesList[i] === SystemInfoService.powerProfile) {
-                            profileSelect.currentIndex = i;
-                            return ;
-                        }
-                    }
-                    profileSelect.currentIndex = 0;
-                }
-
-                target: SystemInfoService
-            }
-
         }
 
-    }
+        // 1-Click Segmented Bento Bar
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
 
+            Repeater {
+                model: root.profilesList
+
+                delegate: Rectangle {
+                    readonly property bool isCurrent: root.powerProfile === modelData.id
+
+                    Layout.fillWidth: true
+                    implicitHeight: 38
+                    radius: 8
+                    color: isCurrent
+                        ? Theme.accent
+                        : (segMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
+                    border.width: 1
+                    border.color: isCurrent ? Theme.accent : Theme.border
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: isCurrent ? Theme.bg : Theme.muted
+                            opacity: isCurrent ? 1.0 : 0.45
+                        }
+
+                        ThemedText {
+                            text: modelData.label
+                            customSize: Constants.sizeXs
+                            font.bold: true
+                            font.letterSpacing: 0.6
+                            color: isCurrent ? Theme.bg : Theme.fg
+                        }
+                    }
+
+                    MouseArea {
+                        id: segMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: SystemInfoService.applyProfile(modelData.id)
+                    }
+                }
+            }
+        }
+    }
 }
