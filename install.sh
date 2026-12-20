@@ -322,12 +322,18 @@ open(p, "w").write(txt)
         ok "All core official packages are already installed."
     fi
 
-    # Essential AUR packages
+    # Essential AUR / extra packages
     AUR_PKGS=()
     if ! pacman -Q quickshell &>/dev/null && ! pacman -Q quickshell-git &>/dev/null; then
         AUR_PKGS+=(quickshell-git)
     fi
-    for aur_pkg in awww-daemon hyprpicker hyprsunset wlrctl bibata-cursor-theme; do
+    if ! command -v awww-daemon &>/dev/null && ! pacman -Q awww &>/dev/null && ! pacman -Q awww-git &>/dev/null; then
+        AUR_PKGS+=(awww)
+    fi
+    if ! pacman -Q bibata-cursor-theme-bin &>/dev/null && ! pacman -Q bibata-cursor-theme &>/dev/null; then
+        AUR_PKGS+=(bibata-cursor-theme-bin)
+    fi
+    for aur_pkg in hyprpicker hyprsunset; do
         if ! pacman -Q "$aur_pkg" &>/dev/null; then
             AUR_PKGS+=("$aur_pkg")
         fi
@@ -336,8 +342,8 @@ open(p, "w").write(txt)
     if [ ${#AUR_PKGS[@]} -gt 0 ] && [ "$DRY_RUN" = false ] && [ -n "$AUR_HELPER" ]; then
         info "Installing core AUR packages: ${AUR_PKGS[*]}..."
         $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}" || {
-            warn "Attempting fallback installation with quickshell..."
-            $AUR_HELPER -S --needed --noconfirm quickshell awww-daemon hyprpicker hyprsunset wlrctl || true
+            warn "Attempting fallback installation..."
+            $AUR_HELPER -S --needed --noconfirm quickshell awww hyprpicker hyprsunset || true
         }
         ok "Core AUR packages satisfied."
     else
