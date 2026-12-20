@@ -261,7 +261,7 @@ Item {
         }
     }
     implicitWidth: mainPage.implicitWidth
-    implicitHeight: mainPage.implicitHeight + (activePageIndex !== 0 ? extraExpandedHeight : 0)
+    implicitHeight: activePageIndex === 0 ? mainPage.implicitHeight : Math.max(mainPage.implicitHeight + extraExpandedHeight, 560)
 
     Timer {
         id: resetPageTimer
@@ -486,17 +486,18 @@ Item {
                     border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
 
                     GridLayout {
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        anchors.margins: 11
                         columns: 2
-                        rowSpacing: 12
-                        columnSpacing: 18
+                        rowSpacing: 10
+                        columnSpacing: 10
 
                         // Game Mode
                         Rectangle {
                             readonly property bool active: DisplayProfileService.gameModeActive
 
-                            width: 46
-                            height: 46
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             radius: 23
                             color: active
                                 ? (gameBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
@@ -541,8 +542,8 @@ Item {
                         Rectangle {
                             readonly property bool active: DisplayProfileService.nightLightActive
 
-                            width: 46
-                            height: 46
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             radius: 23
                             color: active
                                 ? (nightBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
@@ -584,8 +585,8 @@ Item {
                         Rectangle {
                             readonly property bool active: DisplayProfileService.caffeineActive
 
-                            width: 46
-                            height: 46
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             radius: 23
                             color: active
                                 ? (caffeineBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
@@ -627,8 +628,8 @@ Item {
                         Rectangle {
                             readonly property bool active: root.notificationService && root.notificationService.dndEnabled
 
-                            width: 46
-                            height: 46
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             radius: 23
                             color: active
                                 ? (dndBoxMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent)
@@ -726,33 +727,25 @@ Item {
                     Layout.preferredWidth: Math.floor((hwCaptureRow.width - hwCaptureRow.spacing) / 2)
                     Layout.fillWidth: true
                     implicitHeight: 54
-                    radius: 20
+                    radius: 22
                     color: fanTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary
                     border.width: 1
                     border.color: fanTileMouse.containsMouse
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                        ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14)
                         : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05)
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 11
+                        anchors.leftMargin: 13
                         anchors.rightMargin: 10
-                        spacing: 6
+                        spacing: 9
 
-                        Rectangle {
-                            width: 32
-                            height: 32
-                            radius: 16
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                        SvgIcon {
+                            flat: true
+                            icon: "tune"
+                            iconSize: 18
+                            iconColor: fanTileMouse.containsMouse ? Theme.fg : Theme.muted
                             Layout.alignment: Qt.AlignVCenter
-
-                            SvgIcon {
-                                anchors.centerIn: parent
-                                flat: true
-                                icon: "tune"
-                                iconSize: 15
-                                iconColor: Theme.accent
-                            }
                         }
 
                         ColumnLayout {
@@ -885,16 +878,24 @@ Item {
                             }
                         }
 
+                        ThemedText {
+                            text: "Output"
+                            customSize: Constants.sizeXs
+                            font.weight: Font.Medium
+                            color: Theme.muted
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
                         ThemedSelect {
                             id: audioOutputSelect
 
                             Layout.fillWidth: true
-                            label: "Output"
+                            label: ""
                             customSize: Constants.sizeXs
                             model: root.audioOutputLabels
                             currentIndex: root.audioOutputIndex
-                            comboWidth: 190
-                            comboRadius: 12
+                            comboWidth: 238
+                            comboRadius: 14
                             fallbackText: "Select output"
                             onActivated: (index) => root.selectAudioOutput(index)
                         }
@@ -952,19 +953,42 @@ Item {
                         onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
                     }
 
-                    ThemedSelect {
-                        id: micInputSelect
-
+                    RowLayout {
                         visible: root.showAudioDetails
                         Layout.fillWidth: true
-                        label: "Input"
-                        customSize: Constants.sizeXs
-                        model: root.micInputLabels
-                        currentIndex: root.micInputIndex
-                        comboWidth: 220
-                        comboRadius: 12
-                        fallbackText: "Select microphone"
-                        onActivated: (index) => root.selectMicInput(index)
+                        spacing: 8
+
+                        Item {
+                            width: 32
+                            height: 1
+                        }
+
+                        ThemedText {
+                            text: "Input"
+                            customSize: Constants.sizeXs
+                            font.weight: Font.Medium
+                            color: Theme.muted
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        ThemedSelect {
+                            id: micInputSelect
+
+                            Layout.fillWidth: true
+                            label: ""
+                            customSize: Constants.sizeXs
+                            model: root.micInputLabels
+                            currentIndex: root.micInputIndex
+                            comboWidth: 238
+                            comboRadius: 14
+                            fallbackText: "Select microphone"
+                            onActivated: (index) => root.selectMicInput(index)
+                        }
+
+                        Item {
+                            width: 28
+                            height: 1
+                        }
                     }
                 }
             }

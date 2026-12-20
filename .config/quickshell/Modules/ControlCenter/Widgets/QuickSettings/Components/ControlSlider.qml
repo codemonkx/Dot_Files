@@ -27,10 +27,8 @@ Rectangle {
     implicitHeight: 38
     radius: 19
     color: Theme.bgSecondary
-    border.width: 1
-    border.color: (dragArea.pressed || dragArea.containsMouse)
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-        : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+    border.width: (dragArea.pressed || dragArea.containsMouse) ? 1 : 0
+    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
     clip: true
 
     // Active filled capsule bar
