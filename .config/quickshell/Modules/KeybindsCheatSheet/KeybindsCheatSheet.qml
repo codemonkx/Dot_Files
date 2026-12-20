@@ -228,7 +228,7 @@ AppWindow {
     onComputedBindsChanged: {
         root.displayedBinds = root.computedBinds;
     }
-    widgetId: "minflair_keybinds"
+    widgetId: "shell_keybinds"
     windowTitle: "Keybinds Cheat Sheet"
     contentPadding: 0
     onIsOpenChanged: {

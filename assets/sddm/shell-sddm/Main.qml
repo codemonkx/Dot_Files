@@ -19,7 +19,7 @@ Item {
     property color bgSecondaryColor: "#0fa38fd8"
     property color bgTertiaryColor: "#05a38fd8"
     // Translucent surface for floating cards and pills, so the blurred
-    // wallpaper stays visible behind them (matches the Minflair LockScreen).
+    // wallpaper stays visible behind them (matches the Shell LockScreen).
     property color bgGlassColor: Qt.rgba(bgColor.r, bgColor.g, bgColor.b, bgColor.a * 0.45)
     property color bgAccentColor: "#268265cc"
     property color bgAccentComplementaryColor: "#26cc64c8"

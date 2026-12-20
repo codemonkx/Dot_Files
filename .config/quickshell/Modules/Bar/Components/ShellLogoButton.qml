@@ -11,12 +11,12 @@ BarButton {
     property bool enableIntervalAnim: true
 
     widgetId: "dashboard"
-    implicitWidth: minflair.implicitWidth
-    implicitHeight: minflair.implicitHeight
+    implicitWidth: shell.implicitWidth
+    implicitHeight: shell.implicitHeight
     height: implicitHeight
 
-    AnimatedMinflair {
-        id: minflair
+    AnimatedShellLogo {
+        id: shell
 
         anchors.centerIn: parent
         iconSize: root.iconSize

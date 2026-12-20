@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import minflair_components as components
+import shell_components as components
 
 from color_utils import blend_hex, get_brightness, resolve_color, sanitize_color
 from theme_appliers import (

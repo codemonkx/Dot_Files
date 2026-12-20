@@ -85,7 +85,7 @@ QtObject {
         // printf, so quotes, newlines or shell metacharacters in a file name can
         // never break the command or inject code.
         // The SDDM cache is only written when the sddm component is enabled.
-        wallpaperSaveProc.command = ["sh", "-c", "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' \"$1\" > \"$HOME/.cache/quickshell/current_wallpaper\" && if ! grep -qxF sddm \"$HOME/.config/minflair/preferences.conf\" 2>/dev/null; then mkdir -p /var/tmp/sddm-theme && printf '%s' \"$2\" > /var/tmp/sddm-theme/current_wallpaper; fi && python3 \"$3\" 2>/dev/null || true", "minflair-wallpaper", cacheVal, wallName, Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
+        wallpaperSaveProc.command = ["sh", "-c", "mkdir -p \"$HOME/.cache/quickshell\" && printf '%s' \"$1\" > \"$HOME/.cache/quickshell/current_wallpaper\" && if ! grep -qxF sddm \"$HOME/.config/desktop-shell/preferences.conf\" 2>/dev/null; then mkdir -p /var/tmp/sddm-theme && printf '%s' \"$2\" > /var/tmp/sddm-theme/current_wallpaper; fi && python3 \"$3\" 2>/dev/null || true", "shell-wallpaper", cacheVal, wallName, Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
         wallpaperSaveProc.startDetached();
     }
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import minflair_components as components
+import shell_components as components
 
 
 def update_gtk(home: Path, full_font: str) -> None:
@@ -211,7 +211,7 @@ def apply_kitty_font(kitty_font, home=None, is_enabled=None):
 
     The ``font-sync`` component controls the propagation to external
     applications and the ``kitty`` component says whether Kitty is managed
-    by Minflair at all. Both have to be enabled for the font to reach
+    by Shell at all. Both have to be enabled for the font to reach
     Kitty.
     """
     home = home or Path.home()

@@ -479,18 +479,18 @@ if [ "$INSTALL_ACTION" != "pkgs_only" ]; then
         find "$HOME/.config/hypr" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
         find "$HOME/.config/quickshell" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
 
-        # Install Minflair Settings desktop entry
+        # Install Shell Settings desktop entry
         mkdir -p "$HOME/.local/share/applications"
-        cat << DESKTOP > "$HOME/.local/share/applications/minflair-settings.desktop"
+        cat << DESKTOP > "$HOME/.local/share/applications/shell-settings.desktop"
 [Desktop Entry]
 Name=Settings
 Comment=Configure Hyprland, Quickshell bar, wallpaper, and system preferences
-Exec=$HOME/.config/quickshell/Modules/Settings/scripts/open_minflair_settings.sh
+Exec=$HOME/.config/quickshell/Modules/Settings/scripts/open_shell_settings.sh
 Icon=preferences-system
 Terminal=false
 Type=Application
 Categories=Settings;System;DesktopSettings;
-Keywords=hyprland;quickshell;minflair;theme;wallpaper;bar;settings;
+Keywords=hyprland;quickshell;shell;theme;wallpaper;bar;settings;
 StartupNotify=false
 DESKTOP
     fi
@@ -560,13 +560,13 @@ if [ "$DRY_RUN" = false ]; then
     # NetworkManager (Wi-Fi & Ethernet)
     sudo systemctl enable --now NetworkManager.service 2>/dev/null || true
 
-    # Display Manager (deploy minflair-sddm theme and enable sddm if no display manager is already active)
-    if [ -d "$DOTFILES_DIR/assets/sddm/minflair-sddm" ] && command -v sddm &>/dev/null; then
-        info "Installing minflair-sddm login theme..."
+    # Display Manager (deploy shell-sddm theme and enable sddm if no display manager is already active)
+    if [ -d "$DOTFILES_DIR/assets/sddm/shell-sddm" ] && command -v sddm &>/dev/null; then
+        info "Installing shell-sddm login theme..."
         sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d
-        sudo cp -rf "$DOTFILES_DIR/assets/sddm/minflair-sddm" /usr/share/sddm/themes/
-        printf "[Theme]\nCurrent=minflair-sddm\n" | sudo tee /etc/sddm.conf.d/minflair.conf >/dev/null
-        ok "SDDM theme (minflair-sddm) configured."
+        sudo cp -rf "$DOTFILES_DIR/assets/sddm/shell-sddm" /usr/share/sddm/themes/
+        printf "[Theme]\nCurrent=shell-sddm\n" | sudo tee /etc/sddm.conf.d/shell-sddm.conf >/dev/null
+        ok "SDDM theme (shell-sddm) configured."
     fi
 
     if [ ! -e /etc/systemd/system/display-manager.service ] && systemctl list-unit-files | grep -q "sddm.service"; then

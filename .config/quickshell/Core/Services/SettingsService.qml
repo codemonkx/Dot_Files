@@ -309,7 +309,7 @@ Item {
 EOF
 mv -f ~/.cache/quickshell/settings_prefs.json.tmp ~/.cache/quickshell/settings_prefs.json
 chmod 600 ~/.cache/quickshell/settings_prefs.json
-if ! grep -qxF sddm \"$HOME/.config/minflair/preferences.conf\" 2>/dev/null; then
+if ! grep -qxF sddm \"$HOME/.config/desktop-shell/preferences.conf\" 2>/dev/null; then
   umask 022 && mkdir -p /var/tmp/sddm-theme
   cat << 'EOF' > /var/tmp/sddm-theme/settings_prefs.json.tmp
 " + JSON.stringify(sddmData) + "
@@ -564,7 +564,7 @@ fi"];
     Process {
         id: hyprScaleApplyProc
 
-        command: ["sh", "-c", "\"$1\" \"$2\"", "minflair-hypr-scale", Quickshell.shellDir + "/Scripts/system/hypr_scale.sh", "" + settingsService.hyprScale]
+        command: ["sh", "-c", "\"$1\" \"$2\"", "shell-hypr-scale", Quickshell.shellDir + "/Scripts/system/hypr_scale.sh", "" + settingsService.hyprScale]
     }
 
     Process {

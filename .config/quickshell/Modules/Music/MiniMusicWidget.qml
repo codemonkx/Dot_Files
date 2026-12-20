@@ -134,7 +134,7 @@ Item {
                             enabled: (!SettingsService.musicPlayer || SettingsService.musicPlayer === "" || SettingsService.musicPlayer === "none")
                             onClicked: {
                                 AppState.pendingSettingsTab = 4;
-                                AppState.openWidget("minflair_settings");
+                                AppState.openWidget("shell_settings");
                             }
                         }
 

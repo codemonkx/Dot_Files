@@ -151,11 +151,11 @@ hl.bind("CTRL + ALT + C", hl.dsp.exec_cmd("qs ipc call widgets toggle calendar")
 -- ## Quickshell Apps
 
 -- # Toggle Settings
-hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("qs ipc call widgets toggle minflair_settings"))
+hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("qs ipc call widgets toggle shell_settings"))
 -- # Toggle Package Manager
 hl.bind("CTRL + ALT + P", hl.dsp.exec_cmd("qs ipc call widgets toggle packagemanager"))
 -- # Toggle Keybinds Cheat Sheet
-hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("qs ipc call widgets toggle minflair_keybinds"))
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("qs ipc call widgets toggle shell_keybinds"))
 -- # Toggle Pomodoro
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("qs ipc call widgets toggle pomodoro"))
 

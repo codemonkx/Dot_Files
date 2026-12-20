@@ -1,7 +1,7 @@
 <h2 align="center">🗼 Tokyo Night SDDM 🗼</h2>
 
 <p align="center">
-A sleek, modern, and reactive SDDM theme tailored for the <a href="https://github.com/t4lentles5/minflair"><b>Minflair</b></a> desktop environment, featuring dynamic color scheme and wallpaper synchronization.
+A sleek, modern, and reactive SDDM theme tailored for the <a href="https://github.com/t4lentles5/shell"><b>Shell</b></a> desktop environment, featuring dynamic color scheme and wallpaper synchronization.
 </p>
 
 ---
@@ -13,7 +13,7 @@ A sleek, modern, and reactive SDDM theme tailored for the <a href="https://githu
   - Circular avatar with automatic `~/.face` detection and user initial fallback.
   - Portable multi-user support with a dropdown selector.
   - Interactive login feedback and shake animation on failed authentication.
-- 🎨 **Dynamic Theming**: Automatically synchronizes with <a href="https://github.com/t4lentles5/minflair">Minflair</a> (Quickshell) colors and wallpapers via `/var/tmp/sddm-theme/`, with static fallbacks in `theme.conf`.
+- 🎨 **Dynamic Theming**: Automatically synchronizes with <a href="https://github.com/t4lentles5/shell">Shell</a> (Quickshell) colors and wallpapers via `/var/tmp/sddm-theme/`, with static fallbacks in `theme.conf`.
 - ⚙️ **Top Bar Controls**:
   - Time-adaptive greeting pill.
   - Desktop session selector (Hyprland, Wayland, X11, etc.).

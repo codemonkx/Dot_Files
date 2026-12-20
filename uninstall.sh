@@ -40,7 +40,7 @@ if [ -n "$LATEST_BACKUP" ] && [ -d "$LATEST_BACKUP" ]; then
         systemctl --user stop workspace-autocollapse.service 2>/dev/null || true
         systemctl --user disable workspace-autocollapse.service 2>/dev/null || true
         rm -f "$HOME/.config/systemd/user/workspace-autocollapse.service" 2>/dev/null || true
-        rm -f "$HOME/.local/share/applications/minflair-settings.desktop" 2>/dev/null || true
+        rm -f "$HOME/.local/share/applications/shell-settings.desktop" 2>/dev/null || true
 
         for d in "${CONFIG_DIRS[@]}"; do
             rm -rf "$HOME/.config/$d"
@@ -62,7 +62,7 @@ if [[ "$remove_choice" =~ ^[Yy]$ ]]; then
     systemctl --user stop workspace-autocollapse.service 2>/dev/null || true
     systemctl --user disable workspace-autocollapse.service 2>/dev/null || true
     rm -f "$HOME/.config/systemd/user/workspace-autocollapse.service" 2>/dev/null || true
-    rm -f "$HOME/.local/share/applications/minflair-settings.desktop" 2>/dev/null || true
+    rm -f "$HOME/.local/share/applications/shell-settings.desktop" 2>/dev/null || true
 
     for d in "${CONFIG_DIRS[@]}"; do
         if [ -e "$HOME/.config/$d" ] || [ -L "$HOME/.config/$d" ]; then

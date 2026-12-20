@@ -282,7 +282,7 @@ IslandBackground {
             implicitWidth: Constants.sizeXl
             implicitHeight: Constants.sizeXl
 
-            AnimatedMinflair {
+            AnimatedShellLogo {
                 anchors.centerIn: parent
                 iconSize: Constants.sizeXl
             }

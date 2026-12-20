@@ -199,7 +199,7 @@ Item {
             notificationProc.running = true;
         }
         if (soundEnabled) {
-            soundProc.command = ["sh", "-c", "paplay \"$1\" 2>/dev/null || canberra-gtk-play -i \"$2\" 2>/dev/null || true", "minflair-pomodoro", soundFile, canberraId];
+            soundProc.command = ["sh", "-c", "paplay \"$1\" 2>/dev/null || canberra-gtk-play -i \"$2\" 2>/dev/null || true", "shell-pomodoro", soundFile, canberraId];
             soundProc.running = false;
             soundProc.running = true;
         }

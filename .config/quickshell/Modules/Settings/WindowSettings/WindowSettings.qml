@@ -165,7 +165,7 @@ AppContainer {
             Process {
                 id: hyprScaleApplyProc
 
-                command: ["sh", "-c", "\"$1\" \"$2\"", "minflair-hypr-scale", Quickshell.shellDir + "/Scripts/system/hypr_scale.sh", "" + SettingsService.hyprScale]
+                command: ["sh", "-c", "\"$1\" \"$2\"", "shell-hypr-scale", Quickshell.shellDir + "/Scripts/system/hypr_scale.sh", "" + SettingsService.hyprScale]
             }
 
         }

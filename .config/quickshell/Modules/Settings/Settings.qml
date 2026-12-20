@@ -84,7 +84,7 @@ AppWindow {
     })
     readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[0]
 
-    widgetId: "minflair_settings"
+    widgetId: "shell_settings"
     windowTitle: "Settings"
     contentPadding: 0
     onIsOpenChanged: {

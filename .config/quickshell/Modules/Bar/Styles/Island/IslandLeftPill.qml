@@ -65,7 +65,7 @@ IslandBackground {
                 Layout.preferredWidth: root.logoGlyphW
                 Layout.preferredHeight: root.logoGlyphW
 
-                AnimatedMinflair {
+                AnimatedShellLogo {
                     anchors.centerIn: parent
                     iconSize: root.logoGlyphW
                 }

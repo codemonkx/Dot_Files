@@ -28,8 +28,8 @@ Rectangle {
         anchors.leftMargin: root.contentMargin
         spacing: Constants.sizeXs
 
-        MinflairButton {
-            id: minflairBtn
+        ShellLogoButton {
+            id: shellLogoBtn
 
             Layout.alignment: Qt.AlignVCenter
         }

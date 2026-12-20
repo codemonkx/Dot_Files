@@ -347,7 +347,7 @@ Item {
 
                     ThemedButton {
                         text: "Overlay"
-                        onClicked: AppState.openWidget("minflair_keybinds")
+                        onClicked: AppState.openWidget("shell_keybinds")
                     }
 
                     ThemedButton {

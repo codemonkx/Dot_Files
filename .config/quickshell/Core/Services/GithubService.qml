@@ -178,7 +178,7 @@ Item {
         // appears in process listings or /proc/<pid>/cmdline.
         command: ["python3", Quickshell.shellDir + "/Core/Services/scripts/fetch_github_info.py", ("" + githubService.username).trim()]
         environment: ({
-            "MINFLAIR_GITHUB_TOKEN": githubService.getCleanToken()
+            "SHELL_GITHUB_TOKEN": githubService.getCleanToken()
         })
         onExited: (exitCode) => {
             if (exitCode === 0) {
@@ -219,7 +219,7 @@ Item {
         // appears in process listings or /proc/<pid>/cmdline.
         command: ["python3", Quickshell.shellDir + "/Core/Services/scripts/fetch_github_contributions.py", ("" + githubService.username).trim()]
         environment: ({
-            "MINFLAIR_GITHUB_TOKEN": githubService.getCleanToken()
+            "SHELL_GITHUB_TOKEN": githubService.getCleanToken()
         })
         onExited: (exitCode) => {
             if (exitCode === 0) {

@@ -78,7 +78,7 @@ Item {
 
     // Standalone application windows
     WidgetLoader {
-        widgetId: "minflair_keybinds"
+        widgetId: "shell_keybinds"
         exclusive: false
 
         sourceComponent: Component {
@@ -90,7 +90,7 @@ Item {
     }
 
     WidgetLoader {
-        widgetId: "minflair_settings"
+        widgetId: "shell_settings"
         exclusive: false
 
         sourceComponent: Component {
