@@ -837,43 +837,45 @@ Item {
 
                 // Audio Output Tile
                 Rectangle {
+                    id: outTile
+
                     readonly property bool open: root.expandedAudioTab === "output"
 
                     Layout.preferredWidth: Math.floor((audioSplitRow.width - audioSplitRow.spacing) / 2)
                     Layout.fillWidth: true
-                    implicitHeight: 54
+                    implicitHeight: 56
                     radius: open ? 18 : 22
                     color: open
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20)
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
                         : (outTileMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary)
                     border.width: 1
                     border.color: open
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
                         : (outTileMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05))
                     scale: outTileMouse.pressed ? 0.97 : 1
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 9
-                        anchors.rightMargin: 10
-                        spacing: 8
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 7
 
                         // Clickable Output Mute Circle
                         Rectangle {
-                            width: 34
-                            height: 34
-                            radius: 17
+                            width: 32
+                            height: 32
+                            radius: 16
                             color: volumeSlider.muted
                                 ? Theme.accent
-                                : (outIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08))
+                                : (outIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.09))
                             Layout.alignment: Qt.AlignVCenter
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
                                 icon: volumeSlider.muted ? "volume-off" : "volume"
-                                iconSize: 16
-                                iconColor: volumeSlider.muted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
+                                iconSize: 15
+                                iconColor: volumeSlider.muted ? Theme.bg : Theme.fg
                             }
 
                             ToolTip.visible: outIconMouse.containsMouse
@@ -893,13 +895,13 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            spacing: 0
+                            spacing: 1
 
                             ThemedText {
                                 text: volumeSlider.muted ? "Out Muted" : "Output"
                                 customSize: Constants.sizeSm
-                                font.weight: Font.DemiBold
-                                color: parent.parent.parent.open ? Theme.accent : Theme.fg
+                                font.weight: Font.Bold
+                                color: Theme.fg
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -907,7 +909,7 @@ Item {
                             ThemedText {
                                 text: root.activeOutputTitle
                                 customSize: 11
-                                color: Theme.muted
+                                color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.78)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -917,8 +919,8 @@ Item {
                             flat: true
                             icon: "chevron-down"
                             iconSize: 13
-                            iconColor: parent.parent.open ? Theme.accent : Theme.muted
-                            rotation: parent.parent.open ? 180 : 0
+                            iconColor: outTile.open ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.70)
+                            rotation: outTile.open ? 180 : 0
 
                             Behavior on rotation {
                                 NumberAnimation { duration: Constants.animFast }
@@ -930,7 +932,7 @@ Item {
                         id: outTileMouse
 
                         anchors.left: parent.left
-                        anchors.leftMargin: 44
+                        anchors.leftMargin: 42
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
@@ -956,53 +958,55 @@ Item {
 
                 // Microphone Input Tile (Left icon = quick mute, Tile = mic level & input picker)
                 Rectangle {
+                    id: micTile
+
                     readonly property bool open: root.expandedAudioTab === "input"
                     readonly property bool isMuted: AudioService.micMuted
 
                     Layout.preferredWidth: Math.ceil((audioSplitRow.width - audioSplitRow.spacing) / 2)
                     Layout.fillWidth: true
-                    implicitHeight: 54
+                    implicitHeight: 56
                     radius: (open || isMuted) ? 18 : 22
                     color: {
                         if (isMuted)
                             return micBodyMouse.containsMouse ? Qt.lighter(Theme.accent, 1.06) : Theme.accent;
                         if (open)
-                            return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.20);
+                            return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22);
                         return micBodyMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary;
                     }
                     border.width: isMuted ? 0 : 1
                     border.color: open
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
                         : (micBodyMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.05))
                     scale: (micBodyMouse.pressed || micIconMouse.pressed) ? 0.97 : 1
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 9
-                        anchors.rightMargin: 10
-                        spacing: 8
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 7
 
                         // Clickable Mic Mute Pill Badge
                         Rectangle {
-                            width: 34
-                            height: 34
-                            radius: 17
-                            color: parent.parent.isMuted
-                                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.16)
-                                : (micIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08))
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: micTile.isMuted
+                                ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18)
+                                : (micIconMouse.containsMouse ? Theme.bg : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.09))
                             Layout.alignment: Qt.AlignVCenter
 
                             SvgIcon {
                                 anchors.centerIn: parent
                                 flat: true
-                                icon: parent.parent.parent.isMuted ? "microphone-off" : "microphone"
-                                iconSize: 16
-                                iconColor: parent.parent.parent.isMuted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
+                                icon: micTile.isMuted ? "microphone-off" : "microphone"
+                                iconSize: 15
+                                iconColor: micTile.isMuted ? Theme.bg : Theme.fg
                             }
 
                             ToolTip.visible: micIconMouse.containsMouse
                             ToolTip.delay: 450
-                            ToolTip.text: parent.parent.isMuted ? "Unmute Mic" : "Mute Mic"
+                            ToolTip.text: micTile.isMuted ? "Unmute Mic" : "Mute Mic"
 
                             MouseArea {
                                 id: micIconMouse
@@ -1017,13 +1021,13 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            spacing: 0
+                            spacing: 1
 
                             ThemedText {
-                                text: parent.parent.parent.isMuted ? "Mic Muted" : ("Mic · " + Math.round(AudioService.micVolume) + "%")
+                                text: micTile.isMuted ? "Mic Muted" : ("Mic · " + Math.round(AudioService.micVolume) + "%")
                                 customSize: Constants.sizeSm
-                                font.weight: Font.DemiBold
-                                color: parent.parent.parent.isMuted ? Theme.bg : (parent.parent.parent.open ? Theme.accent : Theme.fg)
+                                font.weight: Font.Bold
+                                color: micTile.isMuted ? Theme.bg : Theme.fg
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -1031,7 +1035,9 @@ Item {
                             ThemedText {
                                 text: root.activeMicTitle
                                 customSize: 11
-                                color: parent.parent.parent.isMuted ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.80) : Theme.muted
+                                color: micTile.isMuted
+                                    ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.88)
+                                    : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.78)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -1041,8 +1047,10 @@ Item {
                             flat: true
                             icon: "chevron-down"
                             iconSize: 13
-                            iconColor: parent.parent.isMuted ? Theme.bg : (parent.parent.open ? Theme.accent : Theme.muted)
-                            rotation: parent.parent.open ? 180 : 0
+                            iconColor: micTile.isMuted
+                                ? Theme.bg
+                                : (micTile.open ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.70))
+                            rotation: micTile.open ? 180 : 0
 
                             Behavior on rotation {
                                 NumberAnimation { duration: Constants.animFast }
@@ -1054,7 +1062,7 @@ Item {
                         id: micBodyMouse
 
                         anchors.left: parent.left
-                        anchors.leftMargin: 44
+                        anchors.leftMargin: 42
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
@@ -1103,7 +1111,7 @@ Item {
 
                         ThemedText {
                             text: root.expandedAudioTab === "output" ? "Output Devices" : "Microphone Level & Input"
-                            customSize: Constants.sizeXs
+                            customSize: Constants.sizeSm
                             font.bold: true
                             color: Theme.fg
                             Layout.fillWidth: true
@@ -1161,14 +1169,14 @@ Item {
                             readonly property bool isAvail: modelData.available !== false
 
                             Layout.fillWidth: true
-                            implicitHeight: 36
+                            implicitHeight: 40
                             radius: 14
-                            opacity: isAvail ? 1.0 : 0.5
+                            opacity: isAvail ? 1.0 : 0.55
                             color: isCur
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
                                 : (devRowMouse.containsMouse ? Theme.bgTertiary : Theme.bg)
                             border.width: isCur ? 1 : 0
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
 
                             RowLayout {
                                 anchors.fill: parent
@@ -1177,17 +1185,17 @@ Item {
                                 spacing: 8
 
                                 Rectangle {
-                                    width: 7
-                                    height: 7
+                                    width: 8
+                                    height: 8
                                     radius: 4
-                                    color: isCur ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.22)
+                                    color: isCur ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.28)
                                 }
 
                                 ThemedText {
                                     text: modelData.title || ""
-                                    customSize: Constants.sizeXs
+                                    customSize: Constants.sizeSm
                                     font.weight: isCur ? Font.Bold : Font.Medium
-                                    color: isCur ? Theme.accent : Theme.fg
+                                    color: Theme.fg
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -1195,15 +1203,15 @@ Item {
                                 ThemedText {
                                     visible: !isAvail
                                     text: "Unplugged"
-                                    customSize: 10
-                                    color: Theme.muted
+                                    customSize: 11
+                                    color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.72)
                                 }
 
                                 SvgIcon {
                                     visible: isCur
                                     flat: true
                                     icon: "check"
-                                    iconSize: 13
+                                    iconSize: 14
                                     iconColor: Theme.accent
                                 }
                             }
