@@ -564,9 +564,12 @@ if [ "$DRY_RUN" = false ]; then
     # Display Manager (deploy shell-sddm theme and enable sddm if no display manager is already active)
     if [ -d "$DOTFILES_DIR/assets/sddm/shell-sddm" ] && command -v sddm &>/dev/null; then
         info "Installing shell-sddm login theme..."
-        sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d
+        sudo mkdir -p /usr/share/sddm/themes /etc/sddm.conf.d /var/lib/sddm
         sudo cp -rf "$DOTFILES_DIR/assets/sddm/shell-sddm" /usr/share/sddm/themes/
         printf "[Theme]\nCurrent=shell-sddm\n" | sudo tee /etc/sddm.conf.d/shell-sddm.conf >/dev/null
+        if [ ! -f /var/lib/sddm/state.conf ] && [ -f /usr/share/wayland-sessions/hyprland.desktop ]; then
+            printf "[Last]\nSession=/usr/share/wayland-sessions/hyprland.desktop\n" | sudo tee /var/lib/sddm/state.conf >/dev/null
+        fi
         ok "SDDM theme (shell-sddm) configured."
     fi
 

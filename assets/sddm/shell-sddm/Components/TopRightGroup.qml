@@ -11,12 +11,34 @@ RowLayout {
 
     spacing: 12
 
+    function resolveDefaultSessionIndex() {
+        if (typeof sessionModel === "undefined" || !sessionModel)
+            return 0;
+        var count = sessionModel.rowCount ? sessionModel.rowCount() : 0;
+        var lastIdx = (sessionModel.lastIndex !== undefined) ? sessionModel.lastIndex : 0;
+        if (lastIdx > 0 && lastIdx < count)
+            return lastIdx;
+        for (var i = 0; i < count; i++) {
+            var idx = sessionModel.index(i, 0);
+            var name = (sessionModel.data(idx, Qt.DisplayRole) || "").toString().toLowerCase();
+            if (name === "hyprland")
+                return i;
+        }
+        for (var j = 0; j < count; j++) {
+            var idx2 = sessionModel.index(j, 0);
+            var name2 = (sessionModel.data(idx2, Qt.DisplayRole) || "").toString().toLowerCase();
+            if (name2.indexOf("hyprland") !== -1)
+                return j;
+        }
+        return (lastIdx >= 0 && lastIdx < count) ? lastIdx : 0;
+    }
+
     ComboBox {
         id: sessionCombo
 
         visible: false
         model: (typeof sessionModel !== "undefined") ? sessionModel : null
-        currentIndex: (typeof sessionModel !== "undefined" && sessionModel.lastIndex !== undefined) ? sessionModel.lastIndex : 0
+        currentIndex: topRightRoot.resolveDefaultSessionIndex()
         textRole: "name"
     }
 
