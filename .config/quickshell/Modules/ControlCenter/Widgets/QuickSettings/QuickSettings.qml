@@ -53,8 +53,22 @@ Item {
         return out;
     }
 
+    // Track stream nodes without reading n.properties/n.audio inside the tracker
+    // binding, avoiding a bind/unbind loop when PipeWire enumerates node props.
     PwObjectTracker {
-        objects: root.quickSettingsOpen ? root.appAudioStreams : []
+        objects: {
+            if (!root.quickSettingsOpen || root.expandedAudioTab !== "output" || !Pipewire.nodes || !Pipewire.nodes.values)
+                return [];
+
+            let out = [];
+            let vals = Pipewire.nodes.values;
+            for (let i = 0; i < vals.length; i++) {
+                let n = vals[i];
+                if (n && n.isStream)
+                    out.push(n);
+            }
+            return out;
+        }
     }
 
     function refreshAudioOutputs() {
