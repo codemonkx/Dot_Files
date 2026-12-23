@@ -28,12 +28,11 @@ Item {
         let temp = (state ? displayProfileService.nightLightTemperature : displayProfileService.nightLightCoolTemperature).toString();
         nightLightProc.command = [
             "sh", "-c",
-            "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || true; else exec hyprsunset -t \"$1\"; fi",
+            "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || { pkill -x hyprsunset 2>/dev/null || true; setsid -f hyprsunset -t \"$1\" >/dev/null 2>&1; }; else setsid -f hyprsunset -t \"$1\" >/dev/null 2>&1; fi",
             "hyprsunset-ctl",
             temp
         ];
-        nightLightProc.running = false;
-        nightLightProc.running = true;
+        nightLightProc.startDetached();
     }
 
     function applyCaffeine(state) {
