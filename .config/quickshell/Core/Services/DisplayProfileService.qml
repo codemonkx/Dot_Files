@@ -9,7 +9,7 @@ Item {
 
     property bool nightLightActive: false
     property int nightLightTemperature: 4500
-    property int nightLightCoolTemperature: 7500
+    property int nightLightCoolTemperature: 9500
     property bool caffeineActive: false
     property bool gameModeActive: false
     property bool gameModeDaemonDetected: false

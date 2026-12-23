@@ -251,7 +251,7 @@ AppContainer {
             from: 6500
             to: 9500
             stepSize: 250
-            defaultValue: 7500
+            defaultValue: 9500
             suffix: " K"
             decimals: 0
             value: DisplayProfileService.nightLightCoolTemperature
