@@ -186,7 +186,7 @@ Item {
 
         property var lines: []
 
-        command: ["python3", "-c", "import json, os; sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json'); srcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']; exts=('.jpg','.jpeg','.png','.webp','.gif'); seen=set();\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   if f.lower().endswith(exts):\n    p=os.path.join(r,f)\n    if p not in seen: seen.add(p); print(p)"]
+        command: ["python3", "-c", "import hashlib, json, os, subprocess\nsf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json')\nsrcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']\nimg_exts=('.jpg','.jpeg','.png','.webp','.gif')\nvid_exts=('.mp4','.webm','.mkv','.mov','.m4v')\ntdir=os.path.expanduser('~/.cache/quickshell/video_thumbs')\nos.makedirs(tdir, exist_ok=True)\nseen=set()\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   fl=f.lower()\n   if not (fl.endswith(img_exts) or fl.endswith(vid_exts)): continue\n   p=os.path.join(r,f)\n   if p in seen: continue\n   seen.add(p)\n   is_vid=fl.endswith(vid_exts)\n   is_live='1' if (is_vid or fl.endswith('.gif')) else '0'\n   thumb=p\n   if is_vid:\n    h=hashlib.sha256(p.encode()).hexdigest()[:16]\n    thumb=os.path.join(tdir, h+'.jpg')\n    if not os.path.isfile(thumb):\n     subprocess.run(['ffmpeg','-y','-loglevel','error','-ss','00:00:01','-i',p,'-vframes','1','-q:v','3',thumb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n     if not os.path.isfile(thumb):\n      subprocess.run(['ffmpeg','-y','-loglevel','error','-i',p,'-vframes','1','-q:v','3',thumb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n     if not os.path.isfile(thumb): thumb=p\n   print(p + '|' + thumb + '|' + is_live)"]
         onExited: function(exitCode) {
             let sortedLines = lines.sort(function(a, b) {
                 return a.name.localeCompare(b.name);
@@ -214,14 +214,19 @@ Item {
             onRead: function(data) {
                 let linesArr = data.split('\n');
                 for (let i = 0; i < linesArr.length; i++) {
-                    let rawPath = linesArr[i].trim();
-                    if (rawPath !== "") {
+                    let line = linesArr[i].trim();
+                    if (line !== "") {
+                        let fields = line.split('|');
+                        let rawPath = fields[0];
+                        let thumbPath = (fields.length > 1 && fields[1]) ? fields[1] : rawPath;
+                        let isLive = (fields.length > 2 && fields[2] === "1");
                         let parts = rawPath.split('/');
                         let fileName = parts[parts.length - 1];
                         loadWallpapersProc.lines.push({
-                            "filePath": "file://" + rawPath,
+                            "filePath": "file://" + thumbPath,
                             "rawPath": rawPath,
-                            "name": fileName
+                            "name": fileName,
+                            "isLive": isLive
                         });
                     }
                 }

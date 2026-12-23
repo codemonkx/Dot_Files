@@ -48,7 +48,7 @@ QtObject {
         wallpaperApplyProc.running = false;
         let rMode = HyprlandService.wpResizeMode || "crop";
         let gravity = HyprlandService.wpCropGravity || "center";
-        let cmd = ["awww", "img", rawPath, "--resize", rMode];
+        let cmd = [Quickshell.shellDir + "/Scripts/apply_wallpaper.sh", rawPath, "--resize", rMode];
         if (rMode === "crop")
             cmd.push("--crop-gravity", gravity);
 
@@ -61,7 +61,7 @@ QtObject {
         wallpaperApplyProc.running = false;
         let rMode = HyprlandService.wpResizeMode || "crop";
         let gravity = HyprlandService.wpCropGravity || "center";
-        let cmd = ["awww", "img", rawPath, "--resize", rMode];
+        let cmd = [Quickshell.shellDir + "/Scripts/apply_wallpaper.sh", rawPath, "--resize", rMode];
         if (rMode === "crop")
             cmd.push("--crop-gravity", gravity);
 
@@ -112,7 +112,7 @@ QtObject {
     }
 
     randomWallpaperProc: Process {
-        command: ["python3", "-c", "import json, os, random; sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json'); srcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']; exts=('.jpg','.jpeg','.png','.webp','.gif'); imgs=[];\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   if f.lower().endswith(exts): imgs.append(os.path.join(r,f))\nif imgs: print(random.choice(imgs))"]
+        command: ["python3", "-c", "import json, os, random; sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json'); srcs=json.load(open(sf)) if os.path.exists(sf) else ['~/Pictures/Wallpapers']; exts=('.jpg','.jpeg','.png','.webp','.gif','.mp4','.webm','.mkv','.mov','.m4v'); imgs=[];\nfor s in srcs:\n d=os.path.normpath(os.path.expanduser(str(s).strip()))\n if not os.path.isdir(d): continue\n for r,_,fs in os.walk(d):\n  if '.git' in r: continue\n  for f in fs:\n   if f.lower().endswith(exts): imgs.append(os.path.join(r,f))\nif imgs: print(random.choice(imgs))"]
         onExited: function(exitCode) {
             if (exitCode === 0) {
                 let path = randomWallOutput.text.trim();
@@ -131,7 +131,7 @@ QtObject {
     }
 
     wallpaperLoader: Process {
-        command: ["python3", "-c", "import os, subprocess, json\np=''\ntry:\n out=subprocess.check_output(['awww','query'], stderr=subprocess.DEVNULL, text=True)\n for line in out.splitlines():\n  if 'image:' in line:\n   cand=line.split('image:',1)[1].strip()\n   if os.path.isfile(cand): p=cand; break\nexcept Exception: pass\nif not p:\n cf=os.path.expanduser('~/.cache/quickshell/current_wallpaper')\n if os.path.isfile(cf):\n  name=open(cf).read().strip()\n  if os.path.isfile(name): p=name\n  elif name:\n   sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json')\n   srcs=json.load(open(sf)) if os.path.isfile(sf) else ['~/Pictures/Wallpapers']\n   for s in srcs:\n    d=os.path.normpath(os.path.expanduser(str(s).strip()))\n    for r,_,fs in os.walk(d):\n     if name in fs: p=os.path.join(r,name); break\n    if p: break\nif p: print(p)"]
+        command: ["python3", "-c", "import os, subprocess, json\np=''\ntry:\n subprocess.check_call(['pgrep','-x','mpvpaper'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n cf=os.path.expanduser('~/.cache/quickshell/current_wallpaper')\n if os.path.isfile(cf):\n  cand=open(cf).read().strip()\n  if os.path.isfile(cand): p=cand\nexcept Exception: pass\nif not p:\n try:\n  out=subprocess.check_output(['awww','query'], stderr=subprocess.DEVNULL, text=True)\n  for line in out.splitlines():\n   if 'image:' in line:\n    cand=line.split('image:',1)[1].strip()\n    if os.path.isfile(cand) and not cand.endswith('live_thumb.jpg'): p=cand; break\n except Exception: pass\nif not p:\n cf=os.path.expanduser('~/.cache/quickshell/current_wallpaper')\n if os.path.isfile(cf):\n  name=open(cf).read().strip()\n  if os.path.isfile(name): p=name\n  elif name:\n   sf=os.path.expanduser('~/.config/hypr/wallpaper_sources.json')\n   srcs=json.load(open(sf)) if os.path.isfile(sf) else ['~/Pictures/Wallpapers']\n   for s in srcs:\n    d=os.path.normpath(os.path.expanduser(str(s).strip()))\n    for r,_,fs in os.walk(d):\n     if name in fs: p=os.path.join(r,name); break\n    if p: break\nif p: print(p)"]
         onExited: function(exitCode) {
             if (exitCode === 0) {
                 let fullPath = wallpaperLoaderOutput.text.trim();

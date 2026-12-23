@@ -13,6 +13,7 @@ Item {
     required property string name
     required property string filePath
     required property string rawPath
+    property bool isLive: false
     readonly property bool isCurrent: ListView.isCurrentItem || (targetView && targetView.currentIndex === index)
     readonly property bool isApplied: {
         let cur = WallpaperManager.currentWallpaper ? WallpaperManager.currentWallpaper.trim() : "";
@@ -110,6 +111,30 @@ Item {
 
             }
 
+        }
+
+        Rectangle {
+            visible: delegateRoot.isLive
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: Constants.sizeSm
+            width: liveBadgeText.implicitWidth + 12
+            height: 18
+            radius: 9
+            color: Qt.rgba(Theme.black.r, Theme.black.g, Theme.black.b, 0.72)
+            border.width: 1
+            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.75)
+            z: 11
+
+            ThemedText {
+                id: liveBadgeText
+
+                anchors.centerIn: parent
+                text: "LIVE"
+                customSize: 9
+                font.bold: true
+                color: Theme.accent
+            }
         }
 
         ThemedText {

@@ -357,6 +357,9 @@ open(p, "w").write(txt)
     if ! command -v awww-daemon &>/dev/null && ! pacman -Q awww &>/dev/null && ! pacman -Q awww-git &>/dev/null; then
         AUR_PKGS+=(awww)
     fi
+    if ! command -v mpvpaper &>/dev/null && ! pacman -Q mpvpaper &>/dev/null; then
+        AUR_PKGS+=(mpvpaper)
+    fi
     if ! pacman -Q bibata-cursor-theme-bin &>/dev/null && ! pacman -Q bibata-cursor-theme &>/dev/null; then
         AUR_PKGS+=(bibata-cursor-theme-bin)
     fi
@@ -370,7 +373,7 @@ open(p, "w").write(txt)
         info "Installing core AUR packages: ${AUR_PKGS[*]}..."
         $AUR_HELPER -S --needed --noconfirm "${AUR_PKGS[@]}" || {
             warn "Attempting fallback installation..."
-            $AUR_HELPER -S --needed --noconfirm quickshell awww hyprpicker hyprsunset || true
+            $AUR_HELPER -S --needed --noconfirm quickshell awww mpvpaper hyprpicker hyprsunset || true
         }
         ok "Core AUR packages satisfied."
     else
