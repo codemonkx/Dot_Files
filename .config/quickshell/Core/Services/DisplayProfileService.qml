@@ -9,6 +9,7 @@ Item {
 
     property bool nightLightActive: false
     property int nightLightTemperature: 4500
+    property int nightLightCoolTemperature: 7500
     property bool caffeineActive: false
     property bool gameModeActive: false
     property bool gameModeDaemonDetected: false
@@ -24,21 +25,15 @@ Item {
     }
 
     function applyNightLight(state) {
-        let temp = displayProfileService.nightLightTemperature.toString();
-        if (state) {
-            nightLightProc.command = [
-                "sh", "-c",
-                "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || true; else exec hyprsunset -t \"$1\"; fi",
-                "hyprsunset-ctl",
-                temp
-            ];
-            nightLightProc.running = false;
-            nightLightProc.running = true;
-        } else {
-            nightLightProc.running = false;
-            pkillSunsetProc.running = false;
-            pkillSunsetProc.running = true;
-        }
+        let temp = (state ? displayProfileService.nightLightTemperature : displayProfileService.nightLightCoolTemperature).toString();
+        nightLightProc.command = [
+            "sh", "-c",
+            "if pgrep -x hyprsunset >/dev/null 2>&1; then hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || true; else exec hyprsunset -t \"$1\"; fi",
+            "hyprsunset-ctl",
+            temp
+        ];
+        nightLightProc.running = false;
+        nightLightProc.running = true;
     }
 
     function applyCaffeine(state) {
@@ -69,7 +64,18 @@ Item {
         if (gameModeActive)
             applyGameMode(true);
 
+        applyNightLight(nightLightActive);
     }
+
+    Connections {
+        function onSettingsLoadedChanged() {
+            if (SettingsService.settingsLoaded)
+                applyNightLight(nightLightActive);
+        }
+
+        target: SettingsService
+    }
+
     onNightLightActiveChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
@@ -82,6 +88,14 @@ Item {
 
         if (nightLightActive)
             applyNightLight(true);
+
+    }
+    onNightLightCoolTemperatureChanged: {
+        if (SettingsService.settingsLoaded)
+            SettingsService.saveSettings();
+
+        if (!nightLightActive)
+            applyNightLight(false);
 
     }
     onCaffeineActiveChanged: {

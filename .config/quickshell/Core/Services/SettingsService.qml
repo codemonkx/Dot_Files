@@ -261,6 +261,7 @@ Item {
                 "caffeineActive": DisplayProfileService.caffeineActive,
                 "gameModeActive": DisplayProfileService.gameModeActive,
                 "nightLightTemperature": DisplayProfileService.nightLightTemperature,
+                "nightLightCoolTemperature": DisplayProfileService.nightLightCoolTemperature,
                 "keyboardLayout": HyprlandService.keyboardLayout,
                 "wpAutoShuffle": HyprlandService.wpAutoShuffle,
                 "wpShuffleInterval": HyprlandService.wpShuffleInterval,
@@ -379,6 +380,9 @@ fi"];
 
                         if (prefs.nightLightTemperature !== undefined)
                             DisplayProfileService.nightLightTemperature = prefs.nightLightTemperature;
+
+                        if (prefs.nightLightCoolTemperature !== undefined)
+                            DisplayProfileService.nightLightCoolTemperature = prefs.nightLightCoolTemperature;
 
                         if (prefs.keyboardLayout !== undefined)
                             HyprlandService.keyboardLayout = prefs.keyboardLayout;

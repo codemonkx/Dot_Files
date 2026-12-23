@@ -225,25 +225,38 @@ AppContainer {
 
         SettingToggle {
             label: "Night Light / Color Temp"
-            description: "Apply custom screen color temperature (warm or cool) via hyprsunset"
+            description: "Off uses Cool (normal) tone; On switches to Warm Night Light via hyprsunset"
             bindTarget: DisplayProfileService
             bindProperty: "nightLightActive"
         }
 
         SettingSpinBox {
-            label: "Color Temperature"
-            description: "Lower values look warmer; above 6500 K gives a cooler, crisper white"
+            label: "Warm Temperature (On)"
+            description: "Color temperature used when Night Light is turned On"
             from: 2500
-            to: 9000
+            to: 6500
             stepSize: 250
             defaultValue: 4500
             suffix: " K"
             decimals: 0
-            enabled: DisplayProfileService.nightLightActive
-            opacity: enabled ? 1 : 0.5
             value: DisplayProfileService.nightLightTemperature
             onMoved: (val) => {
                 DisplayProfileService.nightLightTemperature = Math.round(val);
+            }
+        }
+
+        SettingSpinBox {
+            label: "Cool Temperature (Off / Normal)"
+            description: "Color temperature used when Night Light is Off"
+            from: 6500
+            to: 9500
+            stepSize: 250
+            defaultValue: 7500
+            suffix: " K"
+            decimals: 0
+            value: DisplayProfileService.nightLightCoolTemperature
+            onMoved: (val) => {
+                DisplayProfileService.nightLightCoolTemperature = Math.round(val);
             }
         }
 
