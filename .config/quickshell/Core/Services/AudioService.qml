@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import qs.Core
 import qs.Core.Services
@@ -147,6 +148,37 @@ Item {
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSource]
+    }
+
+    Timer {
+        id: micPortSyncDebounce
+
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (!micPortSyncProc.running) {
+                micPortSyncProc.command = ["python3", Quickshell.shellDir + "/Scripts/sync_headset_mic.py"];
+                micPortSyncProc.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: micPortSyncProc
+    }
+
+    Process {
+        id: audioJackWatcher
+
+        running: true
+        command: ["sh", "-c", "python3 \"$1\" --init >/dev/null 2>&1 || true; exec pactl subscribe", "jack-watch", Quickshell.shellDir + "/Scripts/sync_headset_mic.py"]
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (line && (line.indexOf("on sink") !== -1 || line.indexOf("on card") !== -1))
+                    micPortSyncDebounce.restart();
+            }
+        }
     }
 
 }
